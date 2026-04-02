@@ -9,6 +9,7 @@ object SettingsManager {
     private const val KEY_ROOT_FOLDERS = "root_folders"
     private const val KEY_GRID_COLUMNS_PORTRAIT = "grid_columns_portrait"
     private const val KEY_GRID_COLUMNS_LANDSCAPE = "grid_columns_landscape"
+    private const val KEY_HORIZONTAL_SCROLL = "horizontal_scroll"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -48,5 +49,13 @@ object SettingsManager {
 
     fun getGridColumnsLandscape(context: Context): Int {
         return getPrefs(context).getInt(KEY_GRID_COLUMNS_LANDSCAPE, 0)
+    }
+
+    fun setHorizontalScroll(context: Context, horizontal: Boolean) {
+        getPrefs(context).edit { putBoolean(KEY_HORIZONTAL_SCROLL, horizontal) }
+    }
+
+    fun isHorizontalScroll(context: Context): Boolean {
+        return getPrefs(context).getBoolean(KEY_HORIZONTAL_SCROLL, false)
     }
 }

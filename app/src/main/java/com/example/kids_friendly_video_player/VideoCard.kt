@@ -39,7 +39,11 @@ import com.example.kids_friendly_video_player.ui.theme.DarkCardBackground
 import java.util.Locale
 
 @Composable
-fun VideoCard(video: VideoItem, getPlaylist: () -> List<VideoItem>) {
+fun VideoCard(
+    video: VideoItem, 
+    getPlaylist: () -> List<VideoItem>,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     
     // Interaction state for scale effect
@@ -73,8 +77,7 @@ fun VideoCard(video: VideoItem, getPlaylist: () -> List<VideoItem>) {
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .graphicsLayer {
                 val s = scaleState.value
                 scaleX = s
