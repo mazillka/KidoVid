@@ -121,18 +121,6 @@ class PlayerActivity : ComponentActivity() {
                         seekTo(progress.first)
                         prepare()
                         playWhenReady = true
-                        
-                        addListener(object : Player.Listener {
-                            override fun onIsPlayingChanged(playing: Boolean) {
-                                isPlaying = playing
-                                if (!playing) showOverlay = true
-                            }
-                            override fun onPlaybackStateChanged(state: Int) {
-                                if (state == Player.STATE_READY) {
-                                    totalDuration = duration
-                                }
-                            }
-                        })
                     }
             }.also { player = it }
 
@@ -151,6 +139,33 @@ class PlayerActivity : ComponentActivity() {
                 exoPlayer.play()
                 currentVideo = video
                 showOverlay = false
+            }
+
+            // ExoPlayer Listener for auto-next
+            LaunchedEffect(exoPlayer, playlist) {
+                val listener = object : Player.Listener {
+                    override fun onIsPlayingChanged(playing: Boolean) {
+                        isPlaying = playing
+                        if (!playing && exoPlayer.playbackState != Player.STATE_ENDED) {
+                            showOverlay = true
+                        }
+                    }
+
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == Player.STATE_READY) {
+                            totalDuration = exoPlayer.duration
+                        } else if (state == Player.STATE_ENDED) {
+                            val currentIndex = playlist.indexOfFirst { it.filePath == currentVideo.filePath }
+                            if (currentIndex != -1 && currentIndex < playlist.size - 1) {
+                                val nextVideo = playlist[currentIndex + 1]
+                                playVideo(nextVideo)
+                            } else {
+                                showOverlay = true
+                            }
+                        }
+                    }
+                }
+                exoPlayer.addListener(listener)
             }
 
             // Sync progress - Increased interval for low-end hardware (less storage pressure)
