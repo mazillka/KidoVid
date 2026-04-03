@@ -7,12 +7,12 @@ plugins {
 
 android {
     namespace = "com.example.kids_friendly_video_player"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.example.kids_friendly_video_player"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
