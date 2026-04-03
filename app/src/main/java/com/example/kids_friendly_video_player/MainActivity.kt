@@ -105,7 +105,6 @@ class MainActivity : ComponentActivity() {
                     
                     var gridColumnsPortrait by remember { mutableIntStateOf(SettingsManager.getGridColumnsPortrait(context)) }
                     var gridColumnsLandscape by remember { mutableIntStateOf(SettingsManager.getGridColumnsLandscape(context)) }
-                    var horizontalScroll by remember { mutableStateOf(SettingsManager.isHorizontalScroll(context)) }
                     
                     val configuration = LocalConfiguration.current
                     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -183,82 +182,39 @@ class MainActivity : ComponentActivity() {
                                     onSettingsClicked = { showLock = true }
                                 )
 
-                                if (horizontalScroll) {
-                                    LazyHorizontalGrid(
-                                        state = gridState,
-                                        rows = if (currentGridColumns == 0) GridCells.Adaptive(minSize = 240.dp) else GridCells.Fixed(currentGridColumns),
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer { clip = true },
-                                        contentPadding = PaddingValues(16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                                    ) {
-                                        if (categories.isEmpty()) {
-                                            item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
-                                                Box(
-                                                    modifier = Modifier.fillMaxHeight().width(300.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        "No folders added. Go to settings to add video folders.",
-                                                        style = MaterialTheme.typography.bodyLarge,
-                                                        color = Color.White,
-                                                        modifier = Modifier.clickable { showLock = true },
-                                                        textAlign = TextAlign.Center
-                                                    )
-                                                }
+                                LazyVerticalGrid(
+                                    state = gridState,
+                                    columns = if (currentGridColumns == 0) GridCells.Adaptive(minSize = 240.dp) else GridCells.Fixed(currentGridColumns),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer { clip = true },
+                                    contentPadding = PaddingValues(16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                                ) {
+                                    if (categories.isEmpty()) {
+                                        item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
+                                            Box(
+                                                modifier = Modifier.fillMaxWidth().padding(top = 100.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    "No folders added. Go to settings to add video folders.",
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    color = Color.White,
+                                                    modifier = Modifier.clickable { showLock = true },
+                                                    textAlign = TextAlign.Center
+                                                )
                                             }
-                                        }
-
-                                        items(
-                                            items = displayVideos,
-                                            key = { it.filePath },
-                                            contentType = { "video" }
-                                        ) { video ->
-                                            val itemWidth = if (isLandscape) 320.dp else 260.dp
-                                            VideoCard(
-                                                video = video, 
-                                                getPlaylist = { displayVideos },
-                                                modifier = Modifier.width(itemWidth)
-                                            )
                                         }
                                     }
-                                } else {
-                                    LazyVerticalGrid(
-                                        state = gridState,
-                                        columns = if (currentGridColumns == 0) GridCells.Adaptive(minSize = 240.dp) else GridCells.Fixed(currentGridColumns),
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .graphicsLayer { clip = true },
-                                        contentPadding = PaddingValues(16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                                    ) {
-                                        if (categories.isEmpty()) {
-                                            item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
-                                                Box(
-                                                    modifier = Modifier.fillMaxWidth().padding(top = 100.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        "No folders added. Go to settings to add video folders.",
-                                                        style = MaterialTheme.typography.bodyLarge,
-                                                        color = Color.White,
-                                                        modifier = Modifier.clickable { showLock = true },
-                                                        textAlign = TextAlign.Center
-                                                    )
-                                                }
-                                            }
-                                        }
 
-                                        items(
-                                            items = displayVideos,
-                                            key = { it.filePath },
-                                            contentType = { "video" }
-                                        ) { video ->
-                                            VideoCard(video, { displayVideos }, modifier = Modifier.fillMaxWidth())
-                                        }
+                                    items(
+                                        items = displayVideos,
+                                        key = { it.filePath },
+                                        contentType = { "video" }
+                                    ) { video ->
+                                        VideoCard(video, { displayVideos }, modifier = Modifier.fillMaxWidth())
                                     }
                                 }
                             }
@@ -286,11 +242,6 @@ class MainActivity : ComponentActivity() {
                                     onGridColumnsLandscapeChanged = {
                                         gridColumnsLandscape = it
                                         SettingsManager.setGridColumnsLandscape(context, it)
-                                    },
-                                    horizontalScroll = horizontalScroll,
-                                    onHorizontalScrollChanged = {
-                                        horizontalScroll = it
-                                        SettingsManager.setHorizontalScroll(context, it)
                                     }
                                 )
                             }
@@ -365,9 +316,7 @@ fun FolderSettingsDialog(
     gridColumnsPortrait: Int,
     onGridColumnsPortraitChanged: (Int) -> Unit,
     gridColumnsLandscape: Int,
-    onGridColumnsLandscapeChanged: (Int) -> Unit,
-    horizontalScroll: Boolean,
-    onHorizontalScrollChanged: (Boolean) -> Unit
+    onGridColumnsLandscapeChanged: (Int) -> Unit
 ) {
     val context = LocalContext.current
     var folders by remember { mutableStateOf(SettingsManager.getRootFolders(context)) }
@@ -435,23 +384,9 @@ fun FolderSettingsDialog(
                 Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
                 Spacer(Modifier.height(16.dp))
 
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("Horizontal Scroll", color = Color.White, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = horizontalScroll,
-                        onCheckedChange = onHorizontalScrollChanged,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = KidsBlue,
-                            checkedTrackColor = KidsBlue.copy(alpha = 0.5f)
-                        )
-                    )
-                }
-
+                SettingsGridOption("Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
                 Spacer(Modifier.height(12.dp))
-                
-                SettingsGridOption(if (horizontalScroll) "Rows (Portrait)" else "Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
-                Spacer(Modifier.height(12.dp))
-                SettingsGridOption(if (horizontalScroll) "Rows (Landscape)" else "Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
+                SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
                 
                 Spacer(Modifier.height(24.dp))
                 Button(
