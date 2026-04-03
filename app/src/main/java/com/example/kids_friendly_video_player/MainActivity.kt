@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -58,6 +59,7 @@ import java.io.File
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
         // Initialize Global ImageLoader with persistent Disk Cache
@@ -94,7 +96,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val categories = remember { mutableStateListOf<VideoCategory>() }
                     var selectedCategory by remember { mutableStateOf<VideoCategory?>(null) }
-                    var isLoading by remember { mutableStateOf(false) }
+                    var isLoading by remember { mutableStateOf(true) }
                     var hasPermission by remember { mutableStateOf(false) }
                     var shuffleTrigger by remember { mutableStateOf(0) }
                     var showSettings by remember { mutableStateOf(false) }
@@ -121,6 +123,8 @@ class MainActivity : ComponentActivity() {
                         if (isGranted) {
                             hasPermission = true
                         } else {
+                            hasPermission = false
+                            isLoading = false
                             Toast.makeText(context, "Permission required to show videos", Toast.LENGTH_LONG).show()
                         }
                     }
@@ -135,30 +139,32 @@ class MainActivity : ComponentActivity() {
 
                     LaunchedEffect(hasPermission, refreshTrigger) {
                         if (hasPermission) {
+                            isLoading = true
                             categories.clear()
                             selectedCategory = null
                             VideoScanner.scanCategories(context)
-                                .onStart { isLoading = true }
-                                .onCompletion { isLoading = false }
+                                .onCompletion { 
+                                    isLoading = false 
+                                }
                                 .collect { category ->
                                     categories.add(category)
                                 }
                         }
                     }
 
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.TopCenter
-                    ) {
-                        if (isLoading && categories.isEmpty()) {
-                            CircularProgressIndicator(color = KidsBlue, modifier = Modifier.align(Alignment.Center))
-                        } else {
+                    // Keep splash screen visible until loading is done
+                    splashScreen.setKeepOnScreenCondition { isLoading }
+
+                    if (!isLoading) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
                             // Optimize displayVideos calculation
                             val displayVideos = remember(selectedCategory, categories.size, shuffleTrigger) {
                                 if (selectedCategory == null) {
-                                    // Use a simpler approach while loading to avoid heavy computations
                                     val allVideos = categories.flatMap { it.videos }
-                                    if (isLoading) allVideos else allVideos.shuffled()
+                                    allVideos.shuffled()
                                 } else {
                                     selectedCategory?.videos ?: emptyList()
                                 }
@@ -188,7 +194,7 @@ class MainActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(24.dp)
                                     ) {
-                                        if (categories.isEmpty() && !isLoading) {
+                                        if (categories.isEmpty()) {
                                             item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
                                                 Box(
                                                     modifier = Modifier.fillMaxHeight().width(300.dp),
@@ -217,17 +223,6 @@ class MainActivity : ComponentActivity() {
                                                 modifier = Modifier.width(itemWidth)
                                             )
                                         }
-
-                                        if (isLoading && categories.isNotEmpty()) {
-                                            item(span = { GridItemSpan(maxLineSpan) }, key = "loading_more") {
-                                                Box(
-                                                    modifier = Modifier.fillMaxHeight().padding(16.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    CircularProgressIndicator(color = KidsBlue)
-                                                }
-                                            }
-                                        }
                                     }
                                 } else {
                                     LazyVerticalGrid(
@@ -240,7 +235,7 @@ class MainActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(24.dp)
                                     ) {
-                                        if (categories.isEmpty() && !isLoading) {
+                                        if (categories.isEmpty()) {
                                             item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
                                                 Box(
                                                     modifier = Modifier.fillMaxWidth().padding(top = 100.dp),
@@ -264,52 +259,41 @@ class MainActivity : ComponentActivity() {
                                         ) { video ->
                                             VideoCard(video, { displayVideos }, modifier = Modifier.fillMaxWidth())
                                         }
-
-                                        if (isLoading && categories.isNotEmpty()) {
-                                            item(span = { GridItemSpan(maxLineSpan) }, key = "loading_more") {
-                                                Box(
-                                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    CircularProgressIndicator(color = KidsBlue)
-                                                }
-                                            }
-                                        }
                                     }
                                 }
                             }
-                        }
 
-                        if (showLock) {
-                            ParentalLockDialog(
-                                onDismiss = { showLock = false },
-                                onUnlocked = { 
-                                    showLock = false
-                                    showSettings = true 
-                                }
-                            )
-                        }
+                            if (showLock) {
+                                ParentalLockDialog(
+                                    onDismiss = { showLock = false },
+                                    onUnlocked = { 
+                                        showLock = false
+                                        showSettings = true 
+                                    }
+                                )
+                            }
 
-                        if (showSettings) {
-                            FolderSettingsDialog(
-                                onDismiss = { showSettings = false },
-                                onFoldersChanged = { refreshTrigger++ },
-                                gridColumnsPortrait = gridColumnsPortrait,
-                                onGridColumnsPortraitChanged = { 
-                                    gridColumnsPortrait = it
-                                    SettingsManager.setGridColumnsPortrait(context, it)
-                                },
-                                gridColumnsLandscape = gridColumnsLandscape,
-                                onGridColumnsLandscapeChanged = {
-                                    gridColumnsLandscape = it
-                                    SettingsManager.setGridColumnsLandscape(context, it)
-                                },
-                                horizontalScroll = horizontalScroll,
-                                onHorizontalScrollChanged = {
-                                    horizontalScroll = it
-                                    SettingsManager.setHorizontalScroll(context, it)
-                                }
-                            )
+                            if (showSettings) {
+                                FolderSettingsDialog(
+                                    onDismiss = { showSettings = false },
+                                    onFoldersChanged = { refreshTrigger++ },
+                                    gridColumnsPortrait = gridColumnsPortrait,
+                                    onGridColumnsPortraitChanged = { 
+                                        gridColumnsPortrait = it
+                                        SettingsManager.setGridColumnsPortrait(context, it)
+                                    },
+                                    gridColumnsLandscape = gridColumnsLandscape,
+                                    onGridColumnsLandscapeChanged = {
+                                        gridColumnsLandscape = it
+                                        SettingsManager.setGridColumnsLandscape(context, it)
+                                    },
+                                    horizontalScroll = horizontalScroll,
+                                    onHorizontalScrollChanged = {
+                                        horizontalScroll = it
+                                        SettingsManager.setHorizontalScroll(context, it)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
