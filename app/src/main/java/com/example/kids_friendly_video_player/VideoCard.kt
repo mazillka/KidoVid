@@ -163,8 +163,7 @@ fun VideoCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp, start = 4.dp, end = 4.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.Top
         ) {
             Text(
                 text = video.title,
@@ -174,12 +173,6 @@ fun VideoCard(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
-            )
-            Icon(
-                imageVector = Icons.Default.MoreVert,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.6f),
-                modifier = Modifier.size(20.dp)
             )
         }
     }
