@@ -60,16 +60,16 @@ fun VideoCard(
         if (video.duration > 0) video.lastPosition.toFloat() / video.duration else 0f
     }
 
-    // Optimized ImageRequest
+    // Optimized ImageRequest for low-end hardware
     val imageRequest = remember(video.filePath, video.previewTimestamp) {
         ImageRequest.Builder(context)
             .data(video.filePath)
             .decoderFactory(VideoFrameDecoder.Factory())
             .videoFrameMillis(video.previewTimestamp)
             .size(Size(320, 180)) 
-            .bitmapConfig(Bitmap.Config.RGB_565) 
-            .precision(Precision.INEXACT) 
-            .allowHardware(true) 
+            .bitmapConfig(Bitmap.Config.RGB_565) // 50% less memory than ARGB_8888
+            .precision(Precision.INEXACT)        // Faster loading, less CPU
+            .allowHardware(true)                 // Use GPU memory
             .crossfade(true)
             .diskCachePolicy(CachePolicy.ENABLED)
             .memoryCachePolicy(CachePolicy.ENABLED)

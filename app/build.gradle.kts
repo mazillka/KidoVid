@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.symbol.processor)
 }
 
 android {
@@ -68,4 +69,9 @@ dependencies {
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.material)
+
+    // Room
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 }

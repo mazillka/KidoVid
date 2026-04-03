@@ -14,6 +14,8 @@ object VideoScanner {
     fun scanCategories(context: Context): Flow<VideoCategory> = flow {
         val supportedExtensions = listOf("mp4", "mkv", "avi", "mov", "webm")
         val rootUris = SettingsManager.getRootFolders(context)
+        val database = VideoDatabase.getDatabase(context)
+        val videoDao = database.videoDao()
 
         for (uriString in rootUris) {
             val rootUri = Uri.parse(uriString)
@@ -34,7 +36,7 @@ object VideoScanner {
                 for (fileDoc in files) {
                     if (fileDoc.isDirectory) {
                         val videos = mutableListOf<VideoItem>()
-                        findVideosInDocumentRecursively(context, fileDoc, supportedExtensions, videos)
+                        findVideosInDocumentRecursively(context, fileDoc, supportedExtensions, videos, videoDao)
                         
                         if (videos.isNotEmpty()) {
                             emit(VideoCategory(name = fileDoc.name ?: "Unknown", videos = videos))
@@ -42,7 +44,7 @@ object VideoScanner {
                     } else if (fileDoc.isFile) {
                         val name = fileDoc.name?.lowercase(Locale.ROOT) ?: ""
                         if (extensionsMatch(name, supportedExtensions)) {
-                            rootVideos.add(createVideoItem(context, fileDoc))
+                            rootVideos.add(createOrGetVideoItem(context, fileDoc, videoDao))
                         }
                     }
                 }
@@ -54,22 +56,38 @@ object VideoScanner {
         }
     }.flowOn(Dispatchers.IO)
 
-    private fun createVideoItem(context: Context, fileDoc: DocumentFile): VideoItem {
+    private suspend fun createOrGetVideoItem(
+        context: Context, 
+        fileDoc: DocumentFile, 
+        videoDao: VideoDao
+    ): VideoItem {
         val filePath = fileDoc.uri.toString()
+        val lastModified = fileDoc.lastModified()
+        
+        // Try to get from cache first
+        val cached = videoDao.getVideo(filePath)
+        if (cached != null && cached.lastModified == lastModified) {
+            return VideoItem(
+                filePath = cached.filePath,
+                title = cached.title,
+                thumbnail = cached.thumbnail,
+                lastPosition = cached.lastPosition,
+                duration = cached.duration,
+                previewTimestamp = cached.previewTimestamp
+            )
+        }
+
+        // If not in cache or outdated, scan metadata
         val progress = ProgressManager.getProgress(context, filePath)
         var preview = ProgressManager.getPreviewTimestamp(context, filePath)
         var duration = progress.second
 
-        if (preview == -1L) {
-            if (duration <= 0) {
-                duration = getDuration(context, fileDoc.uri)
-                ProgressManager.saveProgress(context, filePath, progress.first, duration)
-            }
+        if (preview == -1L || duration <= 0) {
+            duration = getDuration(context, fileDoc.uri)
             preview = if (duration > 0) duration / 2 else 1000L
-            ProgressManager.savePreviewTimestamp(context, filePath, preview)
         }
         
-        return VideoItem(
+        val videoItem = VideoItem(
             filePath = filePath,
             title = fileDoc.name?.substringBeforeLast(".") ?: "Unknown",
             thumbnail = filePath,
@@ -77,6 +95,20 @@ object VideoScanner {
             duration = duration,
             previewTimestamp = preview
         )
+
+        // Save to cache
+        videoDao.insertVideo(VideoEntity(
+            filePath = videoItem.filePath,
+            title = videoItem.title,
+            thumbnail = videoItem.thumbnail,
+            lastPosition = videoItem.lastPosition,
+            duration = videoItem.duration,
+            previewTimestamp = videoItem.previewTimestamp,
+            folderPath = fileDoc.parentFile?.uri?.toString() ?: "",
+            lastModified = lastModified
+        ))
+        
+        return videoItem
     }
 
     private fun getDuration(context: Context, uri: Uri): Long {
@@ -102,19 +134,20 @@ object VideoScanner {
         return extensions.contains(ext)
     }
 
-    private fun findVideosInDocumentRecursively(
+    private suspend fun findVideosInDocumentRecursively(
         context: Context,
         directory: DocumentFile,
         extensions: List<String>,
-        result: MutableList<VideoItem>
+        result: MutableList<VideoItem>,
+        videoDao: VideoDao
     ) {
         directory.listFiles().forEach { fileDoc ->
             if (fileDoc.isDirectory) {
-                findVideosInDocumentRecursively(context, fileDoc, extensions, result)
+                findVideosInDocumentRecursively(context, fileDoc, extensions, result, videoDao)
             } else if (fileDoc.isFile) {
                 val name = fileDoc.name?.lowercase(Locale.ROOT) ?: ""
                 if (extensionsMatch(name, extensions)) {
-                    result.add(createVideoItem(context, fileDoc))
+                    result.add(createOrGetVideoItem(context, fileDoc, videoDao))
                 }
             }
         }

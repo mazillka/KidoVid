@@ -1,6 +1,7 @@
 package com.example.kids_friendly_video_player
 
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -44,10 +45,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import coil.decode.VideoFrameDecoder
+import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.request.videoFrameMillis
 import coil.size.Precision
@@ -101,25 +104,36 @@ class PlayerActivity : ComponentActivity() {
             var totalDuration by remember { mutableLongStateOf(0L) }
             
             val exoPlayer = remember {
-                ExoPlayer.Builder(context).build().apply {
-                    val progress = ProgressManager.getProgress(context, currentVideo.filePath)
-                    setMediaItem(MediaItem.fromUri(currentVideo.filePath))
-                    seekTo(progress.first)
-                    prepare()
-                    playWhenReady = true
-                    
-                    addListener(object : Player.Listener {
-                        override fun onIsPlayingChanged(playing: Boolean) {
-                            isPlaying = playing
-                            if (!playing) showOverlay = true
-                        }
-                        override fun onPlaybackStateChanged(state: Int) {
-                            if (state == Player.STATE_READY) {
-                                totalDuration = duration
+                // Low-end memory tuning: Reduce buffer sizes
+                val loadControl = DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(
+                        15000, // Min buffer 15s
+                        30000, // Max buffer 30s
+                        500,   // Buffer for playback 0.5s
+                        1000   // Buffer for re-playback 1s
+                    ).build()
+
+                ExoPlayer.Builder(context)
+                    .setLoadControl(loadControl)
+                    .build().apply {
+                        val progress = ProgressManager.getProgress(context, currentVideo.filePath)
+                        setMediaItem(MediaItem.fromUri(currentVideo.filePath))
+                        seekTo(progress.first)
+                        prepare()
+                        playWhenReady = true
+                        
+                        addListener(object : Player.Listener {
+                            override fun onIsPlayingChanged(playing: Boolean) {
+                                isPlaying = playing
+                                if (!playing) showOverlay = true
                             }
-                        }
-                    })
-                }
+                            override fun onPlaybackStateChanged(state: Int) {
+                                if (state == Player.STATE_READY) {
+                                    totalDuration = duration
+                                }
+                            }
+                        })
+                    }
             }.also { player = it }
 
             // Common logic for selecting a video
@@ -139,7 +153,7 @@ class PlayerActivity : ComponentActivity() {
                 showOverlay = false
             }
 
-            // Sync progress
+            // Sync progress - Increased interval for low-end hardware (less storage pressure)
             LaunchedEffect(exoPlayer, currentVideo) {
                 while (true) {
                     currentPosition = exoPlayer.currentPosition
@@ -154,7 +168,7 @@ class PlayerActivity : ComponentActivity() {
                             totalDuration
                         )
                     }
-                    delay(500)
+                    delay(2000) // Increased from 500ms
                 }
             }
 
@@ -441,6 +455,7 @@ private fun formatTime(millis: Long): String {
     return String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> Unit) {
     val context = LocalContext.current
@@ -450,7 +465,11 @@ fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> 
             .decoderFactory(VideoFrameDecoder.Factory())
             .videoFrameMillis(video.previewTimestamp)
             .size(Size(320, 180))
-            .precision(Precision.INEXACT)
+            .bitmapConfig(Bitmap.Config.RGB_565) // Memory optimization
+            .precision(Precision.INEXACT)        // Performance optimization
+            .allowHardware(true)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .memoryCachePolicy(CachePolicy.ENABLED)
             .build()
     }
 
