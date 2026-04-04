@@ -53,7 +53,7 @@ fun KidsTopBar(
             item {
                 CategoryChip(
                     text = "All",
-                    icon = Icons.Rounded.Looks, // Rainbow-like icon
+                    icon = Icons.Rounded.WbSunny,
                     isSelected = selectedCategory == null,
                     onClick = { onCategorySelected(null) }
                 )
@@ -147,6 +147,6 @@ private fun getCategoryIcon(name: String): ImageVector {
         "learning" -> Icons.Rounded.Lightbulb
         "explore" -> Icons.Rounded.Explore
         "other" -> Icons.Rounded.Folder
-        else -> Icons.Rounded.Category
+        else -> Icons.Rounded.Folder
     }
 }
