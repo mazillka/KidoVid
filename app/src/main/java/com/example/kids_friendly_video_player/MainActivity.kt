@@ -499,13 +499,17 @@ fun FolderSettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    Button(
-                        onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = KidsBlue),
+                    Surface(
+                        modifier = Modifier.clickable { onDismiss() },
                         shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+                        color = Color.White // Same white-on-blue style as selected category
                     ) {
-                        Text("Close", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Done", 
+                            color = Color.Black, 
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                        )
                     }
                 }
                 
@@ -550,14 +554,19 @@ fun FolderSettingsDialog(
                         SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
                         
                         Spacer(Modifier.height(32.dp))
-                        Button(
-                            onClick = onDismiss,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = KidsBlue),
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onDismiss() },
                             shape = RoundedCornerShape(20.dp),
-                            contentPadding = PaddingValues(vertical = 12.dp)
+                            color = Color.White
                         ) {
-                            Text("Close", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Box(
+                                modifier = Modifier.padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("Done", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                            }
                         }
                     }
                 }
@@ -605,16 +614,23 @@ fun FolderListSimple(
             }
         }
         
-        Button(
-            onClick = { launcher.launch(null) },
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = KidsGreen),
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .clickable { launcher.launch(null) },
             shape = RoundedCornerShape(16.dp),
-            contentPadding = PaddingValues(vertical = 12.dp)
+            color = Color(0xFF1E215C) // Deep blue, same as unselected category
         ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Add Folder", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color.White)
+                Spacer(Modifier.width(8.dp))
+                Text("Add Folder", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
         }
     }
 }
