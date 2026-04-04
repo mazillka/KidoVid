@@ -40,7 +40,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -255,53 +260,172 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
-    val targetString = remember { (1..3).map { (0..9).random() }.joinToString("") }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    
+    val num1 = remember { (3..8).random() }
+    val num2 = remember { (4..9).random() }
+    val result = num1 * num2
     var input by remember { mutableStateOf("") }
     
-    Dialog(onDismissRequest = onDismiss) {
+    val buttonSize = if (isLandscape) 48.dp else 68.dp
+    val fontSize = if (isLandscape) 18.sp else 24.sp
+    
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = DarkCardBackground,
-            modifier = Modifier.width(220.dp)
+            modifier = Modifier
+                .width(if (isLandscape) 500.dp else 320.dp)
+                .padding(16.dp)
+                .wrapContentHeight()
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier
+                    .padding(if (isLandscape) 12.dp else 20.dp)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Parental Lock", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Spacer(Modifier.height(12.dp))
                 Text(
-                    "Enter numbers to access settings:",
-                    textAlign = TextAlign.Center,
-                    color = Color.White.copy(alpha = 0.7f),
-                    fontSize = 13.sp
+                    "Parental Gate", 
+                    fontSize = if (isLandscape) 18.sp else 22.sp, 
+                    fontWeight = FontWeight.Bold, 
+                    color = Color.White
                 )
-                Spacer(Modifier.height(8.dp))
-                Text(targetString, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = KidsBlue, letterSpacing = 8.sp)
-                Spacer(Modifier.height(16.dp))
                 
-                // Simple number pad
-                val numbers = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    modifier = Modifier.height(240.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(numbers) { num ->
-                        Button(
-                            onClick = { 
-                                input += num
-                                if (input == targetString) onUnlocked()
-                                else if (input.length >= 3) input = ""
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.05f)),
-                            shape = CircleShape,
-                            modifier = Modifier.size(52.dp),
-                            contentPadding = PaddingValues(0.dp)
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Text(num, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "$num1 × $num2 = ?", 
+                                fontSize = 32.sp, 
+                                fontWeight = FontWeight.ExtraBold, 
+                                color = KidsBlue
+                            )
+                            if (input.isNotEmpty()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    "Answer: $input", 
+                                    color = Color.White, 
+                                    fontSize = 18.sp, 
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
+                        
+                        Box(modifier = Modifier.padding(start = 16.dp)) {
+                            NumberPadView(
+                                onNumberClick = { if (input.length < 3) input += it },
+                                onClearClick = { input = "" },
+                                onOkClick = {
+                                    if (input == result.toString()) onUnlocked()
+                                    else input = ""
+                                },
+                                buttonSize = buttonSize,
+                                fontSize = fontSize
+                            )
+                        }
+                    }
+                } else {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Solve to enter settings",
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 14.sp
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "$num1 × $num2 = ?", 
+                        fontSize = 40.sp, 
+                        fontWeight = FontWeight.ExtraBold, 
+                        color = KidsBlue
+                    )
+                    Spacer(Modifier.height(20.dp))
+                    
+                    NumberPadView(
+                        onNumberClick = { if (input.length < 3) input += it },
+                        onClearClick = { input = "" },
+                        onOkClick = {
+                            if (input == result.toString()) onUnlocked()
+                            else input = ""
+                        },
+                        buttonSize = buttonSize,
+                        fontSize = fontSize
+                    )
+                    
+                    if (input.isNotEmpty()) {
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            "Answer: $input", 
+                            color = Color.White, 
+                            fontSize = 20.sp, 
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun NumberPadView(
+    onNumberClick: (String) -> Unit,
+    onClearClick: () -> Unit,
+    onOkClick: () -> Unit,
+    buttonSize: androidx.compose.ui.unit.Dp,
+    fontSize: androidx.compose.ui.unit.TextUnit
+) {
+    val rows = listOf(
+        listOf("1", "2", "3"),
+        listOf("4", "5", "6"),
+        listOf("7", "8", "9"),
+        listOf("C", "0", "OK")
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { item ->
+                    Button(
+                        onClick = { 
+                            when (item) {
+                                "C" -> onClearClick()
+                                "OK" -> onOkClick()
+                                else -> onNumberClick(item)
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = when(item) {
+                                "OK" -> KidsGreen.copy(alpha = 0.2f)
+                                "C" -> KidsRed.copy(alpha = 0.2f)
+                                else -> Color.White.copy(alpha = 0.05f)
+                            }
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.size(buttonSize),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(
+                            text = item, 
+                            fontSize = if (item == "OK") (fontSize.value * 0.7f).sp else fontSize, 
+                            fontWeight = FontWeight.Bold,
+                            color = when(item) {
+                                "OK" -> KidsGreen
+                                "C" -> KidsRed
+                                else -> Color.White
+                            }
+                        )
                     }
                 }
             }
@@ -319,6 +443,8 @@ fun FolderSettingsDialog(
     onGridColumnsLandscapeChanged: (Int) -> Unit
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     var folders by remember { mutableStateOf(SettingsManager.getRootFolders(context)) }
     
     val launcher = rememberLauncherForActivityResult(
@@ -336,66 +462,117 @@ fun FolderSettingsDialog(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = DarkCardBackground,
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f)
+            modifier = Modifier
+                .fillMaxWidth(if (isLandscape) 0.95f else 0.9f)
+                .fillMaxHeight(if (isLandscape) 0.85f else 0.9f)
         ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Spacer(Modifier.height(24.dp))
-                
-                Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
-                Spacer(Modifier.height(12.dp))
-                
-                androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.weight(1f)) {
-                    items(folders.toList()) { folderUri ->
-                        val folderName = remember(folderUri) {
-                            DocumentFile.fromTreeUri(context, android.net.Uri.parse(folderUri))?.name ?: "Unknown Folder"
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Folder, contentDescription = null, tint = KidsYellow)
-                            Spacer(Modifier.width(12.dp))
-                            Text(folderName, modifier = Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            IconButton(onClick = {
-                                SettingsManager.removeRootFolder(context, folderUri)
-                                folders = SettingsManager.getRootFolders(context)
-                                onFoldersChanged()
-                            }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Remove", tint = KidsRed)
-                            }
-                        }
-                    }
-                    item {
-                        Button(
-                            onClick = { launcher.launch(null) },
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = KidsGreen)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Add Video Folder")
-                        }
-                    }
-                }
-                
-                Divider(modifier = Modifier.padding(vertical = 16.dp), color = Color.White.copy(alpha = 0.1f))
-                
-                Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
-                Spacer(Modifier.height(16.dp))
-
-                SettingsGridOption("Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
-                Spacer(Modifier.height(12.dp))
-                SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
-                
-                Spacer(Modifier.height(24.dp))
-                Button(
-                    onClick = onDismiss,
+            Column(modifier = Modifier.padding(if (isLandscape) 20.dp else 24.dp)) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = KidsBlue)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Close")
+                    Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    if (isLandscape) {
+                        Button(
+                            onClick = onDismiss,
+                            colors = ButtonDefaults.buttonColors(containerColor = KidsBlue),
+                            contentPadding = PaddingValues(horizontal = 24.dp)
+                        ) {
+                            Text("Close")
+                        }
+                    }
                 }
+                Spacer(Modifier.height(if (isLandscape) 12.dp else 24.dp))
+                
+                if (isLandscape) {
+                    Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        // Left side: Folders
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
+                            Spacer(Modifier.height(8.dp))
+                            FolderList(folders, context, launcher, { folders = it; onFoldersChanged() })
+                        }
+                        
+                        // Right side: Appearance
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
+                            Spacer(Modifier.height(16.dp))
+                            SettingsGridOption("Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
+                            Spacer(Modifier.height(12.dp))
+                            SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
+                        }
+                    }
+                } else {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
+                        Spacer(Modifier.height(12.dp))
+                        
+                        Box(modifier = Modifier.weight(0.6f)) {
+                            FolderList(folders, context, launcher, { folders = it; onFoldersChanged() })
+                        }
+                        
+                        Divider(modifier = Modifier.padding(vertical = 16.dp), color = Color.White.copy(alpha = 0.1f))
+                        
+                        Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
+                        Spacer(Modifier.height(16.dp))
+
+                        SettingsGridOption("Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
+                        Spacer(Modifier.height(12.dp))
+                        SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
+                    }
+                    
+                    Spacer(Modifier.height(24.dp))
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = KidsBlue)
+                    ) {
+                        Text("Close")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FolderList(
+    folders: Set<String>, 
+    context: Context, 
+    launcher: androidx.activity.result.ActivityResultLauncher<Uri?>,
+    onUpdate: (Set<String>) -> Unit
+) {
+    androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.fillMaxSize()) {
+        items(folders.toList()) { folderUri ->
+            val folderName = remember(folderUri) {
+                DocumentFile.fromTreeUri(context, android.net.Uri.parse(folderUri))?.name ?: "Unknown Folder"
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Folder, contentDescription = null, tint = KidsYellow, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(folderName, modifier = Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
+                IconButton(onClick = {
+                    SettingsManager.removeRootFolder(context, folderUri)
+                    onUpdate(SettingsManager.getRootFolders(context))
+                }, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = KidsRed, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+        item {
+            Button(
+                onClick = { launcher.launch(null) },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = KidsGreen),
+                contentPadding = PaddingValues(vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Add Folder", fontSize = 14.sp)
             }
         }
     }
