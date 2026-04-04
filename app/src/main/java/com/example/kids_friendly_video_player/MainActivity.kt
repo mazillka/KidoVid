@@ -291,14 +291,20 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
             ) {
                 Text(
                     "Parental Gate", 
-                    fontSize = if (isLandscape) 18.sp else 22.sp, 
+                    fontSize = if (isLandscape) 20.sp else 24.sp, 
                     fontWeight = FontWeight.Bold, 
                     color = Color.White
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Solve to enter settings",
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 14.sp
                 )
                 
                 if (isLandscape) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
@@ -312,14 +318,23 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
                                 fontWeight = FontWeight.ExtraBold, 
                                 color = KidsBlue
                             )
-                            if (input.isNotEmpty()) {
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    "Answer: $input", 
-                                    color = Color.White, 
-                                    fontSize = 18.sp, 
-                                    fontWeight = FontWeight.Bold
-                                )
+                            Spacer(Modifier.height(8.dp))
+                            // Display input right under the expression
+                            Box(
+                                modifier = Modifier
+                                    .width(80.dp)
+                                    .height(40.dp)
+                                    .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (input.isNotEmpty()) {
+                                    Text(
+                                        input, 
+                                        color = Color.White, 
+                                        fontSize = 24.sp, 
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
                         
@@ -337,20 +352,32 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
                         }
                     }
                 } else {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Solve to enter settings",
-                        color = Color.White.copy(alpha = 0.6f),
-                        fontSize = 14.sp
-                    )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(24.dp))
                     Text(
                         "$num1 × $num2 = ?", 
-                        fontSize = 40.sp, 
+                        fontSize = 44.sp, 
                         fontWeight = FontWeight.ExtraBold, 
                         color = KidsBlue
                     )
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(12.dp))
+                    // Display input right under the expression
+                    Box(
+                        modifier = Modifier
+                            .width(120.dp)
+                            .height(56.dp)
+                            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (input.isNotEmpty()) {
+                            Text(
+                                input, 
+                                color = Color.White, 
+                                fontSize = 36.sp, 
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
                     
                     NumberPadView(
                         onNumberClick = { if (input.length < 3) input += it },
@@ -362,16 +389,6 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
                         buttonSize = buttonSize,
                         fontSize = fontSize
                     )
-                    
-                    if (input.isNotEmpty()) {
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            "Answer: $input", 
-                            color = Color.White, 
-                            fontSize = 20.sp, 
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                 }
             }
         }
@@ -458,40 +475,52 @@ fun FolderSettingsDialog(
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = DarkCardBackground,
             modifier = Modifier
-                .fillMaxWidth(if (isLandscape) 0.95f else 0.9f)
-                .fillMaxHeight(if (isLandscape) 0.85f else 0.9f)
+                .fillMaxWidth(if (isLandscape) 0.85f else 0.9f)
+                .fillMaxHeight(if (isLandscape) 0.85f else 0.85f)
+                .padding(16.dp)
         ) {
-            Column(modifier = Modifier.padding(if (isLandscape) 20.dp else 24.dp)) {
+            Column(
+                modifier = Modifier
+                    .padding(if (isLandscape) 20.dp else 24.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    if (isLandscape) {
-                        Button(
-                            onClick = onDismiss,
-                            colors = ButtonDefaults.buttonColors(containerColor = KidsBlue),
-                            contentPadding = PaddingValues(horizontal = 24.dp)
-                        ) {
-                            Text("Close")
-                        }
+                    Button(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.buttonColors(containerColor = KidsBlue),
+                        shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+                    ) {
+                        Text("Close", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
-                Spacer(Modifier.height(if (isLandscape) 12.dp else 24.dp))
+                
+                Spacer(Modifier.height(if (isLandscape) 16.dp else 24.dp))
                 
                 if (isLandscape) {
-                    Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(), 
+                        horizontalArrangement = Arrangement.spacedBy(32.dp)
+                    ) {
                         // Left side: Folders
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1.2f)) {
                             Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
-                            Spacer(Modifier.height(8.dp))
-                            FolderList(folders, context, launcher, { folders = it; onFoldersChanged() })
+                            Spacer(Modifier.height(12.dp))
+                            FolderListSimple(folders, context, launcher, { folders = it; onFoldersChanged() })
                         }
                         
                         // Right side: Appearance
@@ -499,36 +528,37 @@ fun FolderSettingsDialog(
                             Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
                             Spacer(Modifier.height(16.dp))
                             SettingsGridOption("Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(16.dp))
                             SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
                         }
                     }
                 } else {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column {
                         Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
                         Spacer(Modifier.height(12.dp))
+                        FolderListSimple(folders, context, launcher, { folders = it; onFoldersChanged() })
                         
-                        Box(modifier = Modifier.weight(0.6f)) {
-                            FolderList(folders, context, launcher, { folders = it; onFoldersChanged() })
-                        }
-                        
-                        Divider(modifier = Modifier.padding(vertical = 16.dp), color = Color.White.copy(alpha = 0.1f))
+                        Spacer(Modifier.height(32.dp))
+                        Divider(color = Color.White.copy(alpha = 0.1f))
+                        Spacer(Modifier.height(24.dp))
                         
                         Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
                         Spacer(Modifier.height(16.dp))
 
                         SettingsGridOption("Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(16.dp))
                         SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
-                    }
-                    
-                    Spacer(Modifier.height(24.dp))
-                    Button(
-                        onClick = onDismiss,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = KidsBlue)
-                    ) {
-                        Text("Close")
+                        
+                        Spacer(Modifier.height(32.dp))
+                        Button(
+                            onClick = onDismiss,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = KidsBlue),
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(vertical = 12.dp)
+                        ) {
+                            Text("Close", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -537,58 +567,94 @@ fun FolderSettingsDialog(
 }
 
 @Composable
-fun FolderList(
+fun FolderListSimple(
     folders: Set<String>, 
     context: Context, 
     launcher: androidx.activity.result.ActivityResultLauncher<Uri?>,
     onUpdate: (Set<String>) -> Unit
 ) {
-    androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.fillMaxSize()) {
-        items(folders.toList()) { folderUri ->
+    Column(modifier = Modifier.fillMaxWidth()) {
+        folders.forEach { folderUri ->
             val folderName = remember(folderUri) {
                 DocumentFile.fromTreeUri(context, android.net.Uri.parse(folderUri))?.name ?: "Unknown Folder"
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                    .padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Folder, contentDescription = null, tint = KidsYellow, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Folder, contentDescription = null, tint = KidsYellow, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(12.dp))
-                Text(folderName, modifier = Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
+                Text(
+                    folderName, 
+                    modifier = Modifier.weight(1f), 
+                    color = Color.White, 
+                    maxLines = 1, 
+                    overflow = TextOverflow.Ellipsis, 
+                    fontSize = 16.sp
+                )
                 IconButton(onClick = {
                     SettingsManager.removeRootFolder(context, folderUri)
                     onUpdate(SettingsManager.getRootFolders(context))
-                }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = KidsRed, modifier = Modifier.size(20.dp))
+                }) {
+                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = KidsRed, modifier = Modifier.size(22.dp))
                 }
             }
         }
-        item {
-            Button(
-                onClick = { launcher.launch(null) },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = KidsGreen),
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Add Folder", fontSize = 14.sp)
-            }
+        
+        Button(
+            onClick = { launcher.launch(null) },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = KidsGreen),
+            shape = RoundedCornerShape(16.dp),
+            contentPadding = PaddingValues(vertical = 12.dp)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Add Folder", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
 fun SettingsGridOption(label: String, value: Int, onValueChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f), color = Color.White)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (value > 0) onValueChange(value - 1) }) {
-                Icon(Icons.Default.Remove, contentDescription = null, tint = Color.White)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            val parts = label.split(" (")
+            if (parts.size == 2) {
+                Text(parts[0], color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text("(${parts[1]}", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
+            } else {
+                Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             }
-            Text(if (value == 0) "Auto" else value.toString(), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp), textAlign = TextAlign.Center)
-            IconButton(onClick = { if (value < 10) onValueChange(value + 1) }) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = { if (value > 0) onValueChange(value - 1) },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = Color.White)
+            }
+            Text(
+                text = if (value == 0) "Auto" else value.toString(),
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                modifier = Modifier.width(44.dp),
+                textAlign = TextAlign.Center
+            )
+            IconButton(
+                onClick = { if (value < 10) onValueChange(value + 1) },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Increase", tint = Color.White)
             }
         }
     }
