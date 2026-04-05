@@ -3,6 +3,8 @@ package com.example.kids_friendly_video_player
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 object ProgressManager {
     private const val PREFS_NAME = "video_progress_prefs"
@@ -14,25 +16,25 @@ object ProgressManager {
         }
     }
 
-    fun saveProgress(context: Context, filePath: String, position: Long, duration: Long) {
+    suspend fun saveProgress(context: Context, filePath: String, position: Long, duration: Long) = withContext(Dispatchers.IO) {
         getPrefs(context).edit {
             putLong("${filePath}_pos", position)
-                .putLong("${filePath}_dur", duration)
+            putLong("${filePath}_dur", duration)
         }
     }
 
-    fun getProgress(context: Context, filePath: String): Pair<Long, Long> {
+    suspend fun getProgress(context: Context, filePath: String): Pair<Long, Long> = withContext(Dispatchers.IO) {
         val prefs = getPrefs(context)
         val pos = prefs.getLong("${filePath}_pos", 0L)
         val dur = prefs.getLong("${filePath}_dur", 0L)
-        return Pair(pos, dur)
+        Pair(pos, dur)
     }
 
-    fun savePreviewTimestamp(context: Context, filePath: String, timestamp: Long) {
+    suspend fun savePreviewTimestamp(context: Context, filePath: String, timestamp: Long) = withContext(Dispatchers.IO) {
         getPrefs(context).edit { putLong("${filePath}_preview", timestamp) }
     }
 
-    fun getPreviewTimestamp(context: Context, filePath: String): Long {
-        return getPrefs(context).getLong("${filePath}_preview", -1L)
+    suspend fun getPreviewTimestamp(context: Context, filePath: String): Long = withContext(Dispatchers.IO) {
+        getPrefs(context).getLong("${filePath}_preview", -1L)
     }
 }

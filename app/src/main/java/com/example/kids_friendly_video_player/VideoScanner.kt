@@ -64,7 +64,7 @@ object VideoScanner {
         val filePath = fileDoc.uri.toString()
         val lastModified = fileDoc.lastModified()
         
-        // Try to get from cache first
+        // Cache hit — return as-is (may show placeholder if thumb not yet extracted)
         val cached = videoDao.getVideo(filePath)
         if (cached != null && cached.lastModified == lastModified) {
             return VideoItem(
@@ -77,26 +77,21 @@ object VideoScanner {
             )
         }
 
-        // If not in cache or outdated, scan metadata
+        // Not in cache or file changed — extract metadata in one retriever pass
         val progress = ProgressManager.getProgress(context, filePath)
-        var preview = ProgressManager.getPreviewTimestamp(context, filePath)
-        var duration = progress.second
 
-        if (preview == -1L || duration <= 0) {
-            duration = getDuration(context, fileDoc.uri)
-            preview = if (duration > 0) duration / 2 else 1000L
-        }
-        
+        val (duration, actualThumb) = extractDurationAndThumbnail(context, fileDoc.uri, filePath)
+        val preview = if (duration > 0) duration / 2 else 1000L
+
         val videoItem = VideoItem(
             filePath = filePath,
             title = fileDoc.name?.substringBeforeLast(".") ?: "Unknown",
-            thumbnail = filePath,
+            thumbnail = actualThumb ?: filePath,
             lastPosition = progress.first,
             duration = duration,
             previewTimestamp = preview
         )
 
-        // Save to cache
         videoDao.insertVideo(VideoEntity(
             filePath = videoItem.filePath,
             title = videoItem.title,
@@ -107,23 +102,58 @@ object VideoScanner {
             folderPath = fileDoc.parentFile?.uri?.toString() ?: "",
             lastModified = lastModified
         ))
-        
+
         return videoItem
     }
 
-    private fun getDuration(context: Context, uri: Uri): Long {
+    /**
+     * Opens MediaMetadataRetriever ONCE to extract both duration and a thumbnail frame.
+     * Previously this was two separate retriever opens (getDuration + extractAndSaveThumbnail).
+     */
+    private fun extractDurationAndThumbnail(context: Context, uri: Uri, filePath: String): Pair<Long, String?> {
         var retriever: MediaMetadataRetriever? = null
         return try {
             retriever = MediaMetadataRetriever()
             retriever.setDataSource(context, uri)
+
             val time = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-            time?.toLong() ?: 0L
+            val duration = time?.toLong() ?: 0L
+            val previewTimeUs = if (duration > 0) (duration / 2) * 1000L else 1_000_000L
+
+            val bitmap = retriever.getFrameAtTime(previewTimeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            val thumbPath = if (bitmap != null) {
+                // Scale down to thumbnail dimensions BEFORE saving.
+                // Without this, we'd save the raw video frame at full resolution
+                // (e.g. 1920×1080 = ~500KB JPG). At 320×180 it's ~20-35KB —
+                // a 15x reduction that makes disk reads and JPEG decoding dramatically
+                // faster, especially on slow eMMC storage found in low-end devices.
+                val targetW = 320
+                val targetH = 180
+                val scaled = if (bitmap.width > targetW || bitmap.height > targetH) {
+                    val scale = minOf(targetW.toFloat() / bitmap.width, targetH.toFloat() / bitmap.height)
+                    val w = (bitmap.width * scale).toInt().coerceAtLeast(1)
+                    val h = (bitmap.height * scale).toInt().coerceAtLeast(1)
+                    val s = android.graphics.Bitmap.createScaledBitmap(bitmap, w, h, false)
+                    bitmap.recycle()
+                    s
+                } else bitmap
+
+                val thumbsDir = java.io.File(context.cacheDir, "video_thumbs")
+                if (!thumbsDir.exists()) thumbsDir.mkdirs()
+                val thumbFile = java.io.File(thumbsDir, "${filePath.hashCode()}.jpg")
+                thumbFile.outputStream().use { out ->
+                    // Quality 72: ~30% smaller than 85, imperceptible for thumbnails
+                    scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, out)
+                }
+                scaled.recycle()
+                thumbFile.absolutePath
+            } else null
+
+            Pair(duration, thumbPath)
         } catch (e: Exception) {
-            0L
+            Pair(0L, null)
         } finally {
-            try {
-                retriever?.release()
-            } catch (e: Exception) {}
+            try { retriever?.release() } catch (e: Exception) {}
         }
     }
 

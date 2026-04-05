@@ -1,12 +1,14 @@
 package com.example.kids_friendly_video_player
 
+import androidx.compose.runtime.Immutable
 import java.io.Serializable
 
+@Immutable
 data class VideoItem(
     val filePath: String,
     val title: String,
     val thumbnail: String,
-    var lastPosition: Long = 0,
-    var duration: Long = 0,
-    var previewTimestamp: Long = -1L
+    val lastPosition: Long = 0,
+    val duration: Long = 0,
+    val previewTimestamp: Long = -1L
 ) : Serializable

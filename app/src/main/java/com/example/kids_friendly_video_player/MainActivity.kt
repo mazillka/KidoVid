@@ -15,13 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,12 +48,15 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
 import coil.Coil
 import coil.ImageLoader
-import coil.decode.VideoFrameDecoder
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import coil.request.CachePolicy
+import coil.request.ImageRequest
+import coil.size.Size
 import com.example.kids_friendly_video_player.ui.theme.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -67,23 +64,21 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        // Initialize Global ImageLoader with persistent Disk Cache
+        // Initialize Global ImageLoader
         val imageLoader = ImageLoader.Builder(this)
-            .components {
-                add(VideoFrameDecoder.Factory())
-            }
+            .decoderDispatcher(Dispatchers.IO.limitedParallelism(2))
+            .fetcherDispatcher(Dispatchers.IO.limitedParallelism(2))
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(0.15) // Slightly less memory to avoid pressure
+                    .maxSizePercent(0.15)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(File(cacheDir, "video_previews"))
-                    .maxSizeBytes(512 * 1024 * 1024)
+                    .maxSizeBytes(100L * 1024 * 1024)
                     .build()
             }
-            .crossfade(true)
             .build()
         Coil.setImageLoader(imageLoader)
 
@@ -146,17 +141,31 @@ class MainActivity : ComponentActivity() {
                             isLoading = true
                             categories.clear()
                             selectedCategory = null
+                            val imageLoader = Coil.imageLoader(context)
                             VideoScanner.scanCategories(context)
-                                .onCompletion { 
-                                    isLoading = false 
+                                .onCompletion {
+                                    isLoading = false
                                 }
                                 .collect { category ->
                                     categories.add(category)
+                                    category.videos.forEach { video ->
+                                        if (video.thumbnail != video.filePath) {
+                                            imageLoader.enqueue(
+                                                ImageRequest.Builder(context)
+                                                    .data(video.thumbnail)
+                                                    .memoryCacheKey(video.thumbnail)
+                                                    .memoryCachePolicy(CachePolicy.ENABLED)
+                                                    .size(Size(320, 180))
+                                                    .bitmapConfig(android.graphics.Bitmap.Config.RGB_565)
+                                                    .allowHardware(true)
+                                                    .build()
+                                            )
+                                        }
+                                    }
                                 }
                         }
                     }
 
-                    // Keep splash screen visible until loading is done
                     splashScreen.setKeepOnScreenCondition { isLoading }
 
                     if (!isLoading) {
@@ -164,17 +173,18 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.TopCenter
                         ) {
-                            // Optimize displayVideos calculation
-                            val displayVideos = remember(selectedCategory, categories.size, shuffleTrigger) {
-                                if (selectedCategory == null) {
-                                    val allVideos = categories.flatMap { it.videos }
-                                    allVideos.shuffled()
-                                } else {
-                                    selectedCategory?.videos ?: emptyList()
+                            val displayVideos by produceState<List<VideoItem>>(emptyList(), selectedCategory, shuffleTrigger, categories.size) {
+                                value = withContext(Dispatchers.Default) {
+                                    if (selectedCategory == null) {
+                                        categories.flatMap { it.videos }.shuffled()
+                                    } else {
+                                        selectedCategory?.videos ?: emptyList()
+                                    }
                                 }
                             }
 
                             val gridState = rememberLazyGridState()
+                            val getPlaylist: () -> List<VideoItem> = remember(displayVideos) { { displayVideos } }
 
                             Column(modifier = Modifier.fillMaxSize()) {
                                 KidsTopBar(
@@ -190,9 +200,7 @@ class MainActivity : ComponentActivity() {
                                 LazyVerticalGrid(
                                     state = gridState,
                                     columns = if (currentGridColumns == 0) GridCells.Adaptive(minSize = 240.dp) else GridCells.Fixed(currentGridColumns),
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer { clip = true },
+                                    modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(24.dp)
@@ -219,7 +227,13 @@ class MainActivity : ComponentActivity() {
                                         key = { it.filePath },
                                         contentType = { "video" }
                                     ) { video ->
-                                        VideoCard(video, { displayVideos }, modifier = Modifier.fillMaxWidth())
+                                        VideoCard(
+                                            video = video, 
+                                            getPlaylist = getPlaylist,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .animateItem()
+                                        )
                                     }
                                 }
                             }
@@ -319,7 +333,6 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
                                 color = KidsBlue
                             )
                             Spacer(Modifier.height(8.dp))
-                            // Display input right under the expression
                             Box(
                                 modifier = Modifier
                                     .width(80.dp)
@@ -360,7 +373,6 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
                         color = KidsBlue
                     )
                     Spacer(Modifier.height(12.dp))
-                    // Display input right under the expression
                     Box(
                         modifier = Modifier
                             .width(120.dp)
@@ -492,7 +504,6 @@ fun FolderSettingsDialog(
                     .padding(if (isLandscape) 20.dp else 24.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -502,7 +513,7 @@ fun FolderSettingsDialog(
                     Surface(
                         modifier = Modifier.clickable { onDismiss() },
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White // Same white-on-blue style as selected category
+                        color = Color.White
                     ) {
                         Text(
                             "Done", 
@@ -520,14 +531,12 @@ fun FolderSettingsDialog(
                         modifier = Modifier.fillMaxWidth(), 
                         horizontalArrangement = Arrangement.spacedBy(32.dp)
                     ) {
-                        // Left side: Folders
                         Column(modifier = Modifier.weight(1.2f)) {
                             Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
                             Spacer(Modifier.height(12.dp))
                             FolderListSimple(folders, context, launcher, { folders = it; onFoldersChanged() })
                         }
                         
-                        // Right side: Appearance
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
                             Spacer(Modifier.height(16.dp))
@@ -543,7 +552,7 @@ fun FolderSettingsDialog(
                         FolderListSimple(folders, context, launcher, { folders = it; onFoldersChanged() })
                         
                         Spacer(Modifier.height(32.dp))
-                        Divider(color = Color.White.copy(alpha = 0.1f))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
                         Spacer(Modifier.height(24.dp))
                         
                         Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
@@ -620,7 +629,7 @@ fun FolderListSimple(
                 .padding(top = 12.dp)
                 .clickable { launcher.launch(null) },
             shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF1E215C) // Deep blue, same as unselected category
+            color = Color(0xFF1E215C)
         ) {
             Row(
                 modifier = Modifier.padding(vertical = 12.dp),
