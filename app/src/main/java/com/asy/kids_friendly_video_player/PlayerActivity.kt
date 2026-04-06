@@ -1,4 +1,4 @@
-package com.example.kids_friendly_video_player
+package com.asy.kids_friendly_video_player
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.annotation.OptIn
 import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,11 +48,9 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
-import coil.decode.VideoFrameDecoder
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
-import coil.size.Size
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -71,6 +68,8 @@ class PlayerActivity : ComponentActivity() {
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
         windowInsetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
         windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+
+        window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
 
         val initialVideo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getSerializableExtra("video", VideoItem::class.java)
@@ -109,10 +108,11 @@ class PlayerActivity : ComponentActivity() {
                 val loadControl = DefaultLoadControl.Builder()
                     .setBufferDurationsMs(
                         /* minBufferMs          */ 5_000,
-                        /* maxBufferMs          */ 12_000,
+                        /* maxBufferMs          */ 8_000, // Reduced from 12k for low-RAM devices
                         /* bufferForPlaybackMs  */ 500,
                         /* bufferForPlaybackAfterRebufferMs */ 1_000
                     )
+                    .setPrioritizeTimeOverSizeThresholds(true)
                     .build()
 
                 ExoPlayer.Builder(context)
@@ -179,17 +179,18 @@ class PlayerActivity : ComponentActivity() {
             LaunchedEffect(exoPlayer, currentVideo) {
                 while (true) {
                     delay(3000)
-                    currentPosition = exoPlayer.currentPosition
                     if (exoPlayer.duration > 0) {
+                        currentPosition = exoPlayer.currentPosition
                         totalDuration = exoPlayer.duration
-                    }
-                    if (isPlaying) {
-                        ProgressManager.saveProgress(
-                            context,
-                            currentVideo.filePath,
-                            currentPosition,
-                            totalDuration
-                        )
+                        
+                        if (isPlaying) {
+                            ProgressManager.saveProgress(
+                                context,
+                                currentVideo.filePath,
+                                currentPosition,
+                                totalDuration
+                            )
+                        }
                     }
                 }
             }
@@ -334,8 +335,8 @@ class PlayerActivity : ComponentActivity() {
                     // Portrait List below the player
                     columnScope.AnimatedVisibility(
                         visible = showOverlay,
-                        enter = androidx.compose.animation.expandVertically() + fadeIn(),
-                        exit = androidx.compose.animation.shrinkVertically() + fadeOut(),
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
                         modifier = Modifier.weight(0.6f)
                     ) {
                         Column(
@@ -496,16 +497,14 @@ private fun formatTime(millis: Long): String {
 @Composable
 fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> Unit) {
     val context = LocalContext.current
-    val hasCachedThumb = remember(video.thumbnail) { video.thumbnail != video.filePath }
     val imageRequest = remember(video.thumbnail) {
-        if (!hasCachedThumb) null
-        else ImageRequest.Builder(context)
+        ImageRequest.Builder(context)
             .data(video.thumbnail)
             .memoryCacheKey(video.thumbnail)
             .diskCacheKey(video.thumbnail)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .diskCachePolicy(CachePolicy.ENABLED)
-            .size(Size(320, 180))
+            .size(320, 180)
             .bitmapConfig(Bitmap.Config.RGB_565)
             .precision(Precision.INEXACT)
             .allowHardware(true)
@@ -521,19 +520,15 @@ fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> 
                 .aspectRatio(16f / 9f)
                 .clickable { onClick() },
             shape = RoundedCornerShape(12.dp),
-            border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, Color.Red) else null
+            border = if (isSelected) BorderStroke(2.dp, Color.Red) else null
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                if (hasCachedThumb && imageRequest != null) {
-                    AsyncImage(
-                        model = imageRequest,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF1A1A2E)))
-                }
+                AsyncImage(
+                    model = imageRequest,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
                 
                 val durationText = remember(video.duration) { formatTime(video.duration) }
                 if (video.duration > 0) {

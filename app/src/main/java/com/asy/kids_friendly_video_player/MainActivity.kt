@@ -1,22 +1,24 @@
-package com.example.kids_friendly_video_player
+package com.asy.kids_friendly_video_player
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
+import android.util.Log
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -24,9 +26,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -48,12 +48,16 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
 import coil.Coil
 import coil.ImageLoader
+import coil.decode.VideoFrameDecoder
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
-import coil.request.CachePolicy
-import coil.request.ImageRequest
-import coil.size.Size
-import com.example.kids_friendly_video_player.ui.theme.*
+import com.asy.kids_friendly_video_player.ui.theme.DarkBackground
+import com.asy.kids_friendly_video_player.ui.theme.DarkCardBackground
+import com.asy.kids_friendly_video_player.ui.theme.KidsBlue
+import com.asy.kids_friendly_video_player.ui.theme.KidsGreen
+import com.asy.kids_friendly_video_player.ui.theme.KidsRed
+import com.asy.kids_friendly_video_player.ui.theme.KidsYellow
+import com.asy.kids_friendly_video_player.ui.theme.KidsfriendlyvideoplayerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.withContext
@@ -63,14 +67,34 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+        windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+
+        window.decorView.setOnApplyWindowInsetsListener { view, insets ->
+            val windowInsetsController = WindowCompat.getInsetsController(window, view)
+            windowInsetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+            windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            view.onApplyWindowInsets(insets)
+        }
 
         // Initialize Global ImageLoader
         val imageLoader = ImageLoader.Builder(this)
+            .components {
+                add(VideoFrameDecoder.Factory())
+            }
+            // Reduced parallelism for low-end devices like SM-T220
             .decoderDispatcher(Dispatchers.IO.limitedParallelism(2))
-            .fetcherDispatcher(Dispatchers.IO.limitedParallelism(2))
+            .fetcherDispatcher(Dispatchers.IO.limitedParallelism(3))
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(0.15)
+                    .maxSizePercent(0.10) // Lower memory footprint
                     .build()
             }
             .diskCache {
@@ -81,11 +105,6 @@ class MainActivity : ComponentActivity() {
             }
             .build()
         Coil.setImageLoader(imageLoader)
-
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
-        windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
         setContent {
             KidsfriendlyvideoplayerTheme {
@@ -101,15 +120,29 @@ class MainActivity : ComponentActivity() {
                     var shuffleTrigger by remember { mutableStateOf(0) }
                     var showSettings by remember { mutableStateOf(false) }
                     var showLock by remember { mutableStateOf(false) }
-                    var refreshTrigger by remember { mutableStateOf(0) }
-                    
-                    var gridColumnsPortrait by remember { mutableIntStateOf(SettingsManager.getGridColumnsPortrait(context)) }
-                    var gridColumnsLandscape by remember { mutableIntStateOf(SettingsManager.getGridColumnsLandscape(context)) }
-                    
+                    var refreshTrigger by remember { mutableIntStateOf(0) }
+
+                    var gridColumnsPortrait by remember {
+                        mutableIntStateOf(
+                            SettingsManager.getGridColumnsPortrait(
+                                context
+                            )
+                        )
+                    }
+                    var gridColumnsLandscape by remember {
+                        mutableIntStateOf(
+                            SettingsManager.getGridColumnsLandscape(
+                                context
+                            )
+                        )
+                    }
+
                     val configuration = LocalConfiguration.current
-                    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    val currentGridColumns = if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
-                    
+                    val isLandscape =
+                        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                    val currentGridColumns =
+                        if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
+
                     val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         Manifest.permission.READ_MEDIA_VIDEO
                     } else {
@@ -119,17 +152,18 @@ class MainActivity : ComponentActivity() {
                     val launcher = rememberLauncherForActivityResult(
                         ActivityResultContracts.RequestPermission()
                     ) { isGranted ->
-                        if (isGranted) {
-                            hasPermission = true
-                        } else {
-                            hasPermission = false
+                        hasPermission = isGranted
+                        if (!isGranted) {
                             isLoading = false
-                            Toast.makeText(context, "Permission required to show videos", Toast.LENGTH_LONG).show()
                         }
                     }
 
                     LaunchedEffect(Unit) {
-                        if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+                        if (ContextCompat.checkSelfPermission(
+                                context,
+                                permission
+                            ) == PackageManager.PERMISSION_GRANTED
+                        ) {
                             hasPermission = true
                         } else {
                             launcher.launch(permission)
@@ -141,27 +175,12 @@ class MainActivity : ComponentActivity() {
                             isLoading = true
                             categories.clear()
                             selectedCategory = null
-                            val imageLoader = Coil.imageLoader(context)
                             VideoScanner.scanCategories(context)
                                 .onCompletion {
                                     isLoading = false
                                 }
                                 .collect { category ->
                                     categories.add(category)
-                                    category.videos.forEach { video ->
-                                        if (video.thumbnail != video.filePath) {
-                                            imageLoader.enqueue(
-                                                ImageRequest.Builder(context)
-                                                    .data(video.thumbnail)
-                                                    .memoryCacheKey(video.thumbnail)
-                                                    .memoryCachePolicy(CachePolicy.ENABLED)
-                                                    .size(Size(320, 180))
-                                                    .bitmapConfig(android.graphics.Bitmap.Config.RGB_565)
-                                                    .allowHardware(true)
-                                                    .build()
-                                            )
-                                        }
-                                    }
                                 }
                         }
                     }
@@ -173,10 +192,20 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.TopCenter
                         ) {
-                            val displayVideos by produceState<List<VideoItem>>(emptyList(), selectedCategory, shuffleTrigger, categories.size) {
+                            val displayVideos by produceState(
+                                emptyList<VideoItem>(),
+                                selectedCategory,
+                                shuffleTrigger,
+                                categories.size
+                            ) {
                                 value = withContext(Dispatchers.Default) {
+                                    // Copy to a snapshot list to avoid ConcurrentModificationException
+                                    // while the scanner is adding items to 'categories'
+                                    val snapshot = categories.toList()
                                     if (selectedCategory == null) {
-                                        categories.flatMap { it.videos }.shuffled()
+                                        snapshot.flatMap { it.videos }
+                                            .distinctBy { it.filePath }
+                                            .shuffled()
                                     } else {
                                         selectedCategory?.videos ?: emptyList()
                                     }
@@ -184,13 +213,14 @@ class MainActivity : ComponentActivity() {
                             }
 
                             val gridState = rememberLazyGridState()
-                            val getPlaylist: () -> List<VideoItem> = remember(displayVideos) { { displayVideos } }
+                            val getPlaylist: () -> List<VideoItem> =
+                                remember(displayVideos) { { displayVideos } }
 
                             Column(modifier = Modifier.fillMaxSize()) {
                                 KidsTopBar(
                                     categories = categories,
                                     selectedCategory = selectedCategory,
-                                    onCategorySelected = { 
+                                    onCategorySelected = {
                                         selectedCategory = it
                                         if (it == null) shuffleTrigger++
                                     },
@@ -199,23 +229,31 @@ class MainActivity : ComponentActivity() {
 
                                 LazyVerticalGrid(
                                     state = gridState,
-                                    columns = if (currentGridColumns == 0) GridCells.Adaptive(minSize = 240.dp) else GridCells.Fixed(currentGridColumns),
+                                    columns = if (currentGridColumns == 0) GridCells.Adaptive(
+                                        minSize = 240.dp
+                                    ) else GridCells.Fixed(currentGridColumns),
                                     modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(24.dp)
                                 ) {
                                     if (categories.isEmpty()) {
-                                        item(span = { GridItemSpan(maxLineSpan) }, key = "empty_state") {
+                                        item(
+                                            span = { GridItemSpan(maxLineSpan) },
+                                            key = "empty_state"
+                                        ) {
                                             Box(
-                                                modifier = Modifier.fillMaxWidth().padding(top = 100.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                                    .padding(top = 100.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
                                                     "No folders added. Go to settings to add video folders.",
                                                     style = MaterialTheme.typography.bodyLarge,
                                                     color = Color.White,
-                                                    modifier = Modifier.clickable { showLock = true },
+                                                    modifier = Modifier.clickable {
+                                                        showLock = true
+                                                    },
                                                     textAlign = TextAlign.Center
                                                 )
                                             }
@@ -228,11 +266,10 @@ class MainActivity : ComponentActivity() {
                                         contentType = { "video" }
                                     ) { video ->
                                         VideoCard(
-                                            video = video, 
+                                            video = video,
                                             getPlaylist = getPlaylist,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .animateItem()
                                         )
                                     }
                                 }
@@ -241,9 +278,9 @@ class MainActivity : ComponentActivity() {
                             if (showLock) {
                                 ParentalLockDialog(
                                     onDismiss = { showLock = false },
-                                    onUnlocked = { 
+                                    onUnlocked = {
                                         showLock = false
-                                        showSettings = true 
+                                        showSettings = true
                                     }
                                 )
                             }
@@ -253,7 +290,7 @@ class MainActivity : ComponentActivity() {
                                     onDismiss = { showSettings = false },
                                     onFoldersChanged = { refreshTrigger++ },
                                     gridColumnsPortrait = gridColumnsPortrait,
-                                    onGridColumnsPortraitChanged = { 
+                                    onGridColumnsPortraitChanged = {
                                         gridColumnsPortrait = it
                                         SettingsManager.setGridColumnsPortrait(context, it)
                                     },
@@ -412,8 +449,8 @@ fun NumberPadView(
     onNumberClick: (String) -> Unit,
     onClearClick: () -> Unit,
     onOkClick: () -> Unit,
-    buttonSize: androidx.compose.ui.unit.Dp,
-    fontSize: androidx.compose.ui.unit.TextUnit
+    buttonSize: Dp,
+    fontSize: TextUnit
 ) {
     val rows = listOf(
         listOf("1", "2", "3"),
@@ -480,10 +517,17 @@ fun FolderSettingsDialog(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
         uri?.let { treeUri ->
-            context.contentResolver.takePersistableUriPermission(treeUri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            SettingsManager.addRootFolder(context, treeUri.toString())
-            folders = SettingsManager.getRootFolders(context)
-            onFoldersChanged()
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    treeUri, 
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                SettingsManager.addRootFolder(context, treeUri.toString())
+                folders = SettingsManager.getRootFolders(context)
+                onFoldersChanged()
+            } catch (e: Exception) {
+                Log.e("KidsVideoPlayer", "Failed to add folder", e)
+            }
         }
     }
 
@@ -534,7 +578,10 @@ fun FolderSettingsDialog(
                         Column(modifier = Modifier.weight(1.2f)) {
                             Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
                             Spacer(Modifier.height(12.dp))
-                            FolderListSimple(folders, context, launcher, { folders = it; onFoldersChanged() })
+                            FolderListSimple(folders, context, launcher) {
+                                folders = it
+                                onFoldersChanged()
+                            }
                         }
                         
                         Column(modifier = Modifier.weight(1f)) {
@@ -549,7 +596,10 @@ fun FolderSettingsDialog(
                     Column {
                         Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
                         Spacer(Modifier.height(12.dp))
-                        FolderListSimple(folders, context, launcher, { folders = it; onFoldersChanged() })
+                        FolderListSimple(folders, context, launcher) {
+                            folders = it
+                            onFoldersChanged()
+                        }
                         
                         Spacer(Modifier.height(32.dp))
                         HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
@@ -588,13 +638,17 @@ fun FolderSettingsDialog(
 fun FolderListSimple(
     folders: Set<String>, 
     context: Context, 
-    launcher: androidx.activity.result.ActivityResultLauncher<Uri?>,
+    launcher: ActivityResultLauncher<Uri?>,
     onUpdate: (Set<String>) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         folders.forEach { folderUri ->
             val folderName = remember(folderUri) {
-                DocumentFile.fromTreeUri(context, android.net.Uri.parse(folderUri))?.name ?: "Unknown Folder"
+                if (folderUri.startsWith("content://")) {
+                    DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: "Unknown Folder"
+                } else {
+                    File(folderUri).name
+                }
             }
             Row(
                 modifier = Modifier

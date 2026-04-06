@@ -1,4 +1,4 @@
-package com.example.kids_friendly_video_player
+package com.asy.kids_friendly_video_player
 
 import android.content.Context
 import androidx.room.*
@@ -33,7 +33,7 @@ interface VideoDao {
     suspend fun getVideo(filePath: String): VideoEntity?
 }
 
-@Database(entities = [VideoEntity::class], version = 1)
+@Database(entities = [VideoEntity::class], version = 2)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
 
@@ -47,7 +47,9 @@ abstract class VideoDatabase : RoomDatabase() {
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
-                ).build()
+                )
+                .fallbackToDestructiveMigration()
+                .build()
                 INSTANCE = instance
                 instance
             }

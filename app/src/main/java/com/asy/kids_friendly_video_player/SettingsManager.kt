@@ -1,8 +1,10 @@
-package com.example.kids_friendly_video_player
+package com.asy.kids_friendly_video_player
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Environment
 import androidx.core.content.edit
+import java.io.File
 
 object SettingsManager {
     private const val PREFS_NAME = "settings_prefs"
@@ -32,7 +34,11 @@ object SettingsManager {
     }
 
     fun getRootFolders(context: Context): Set<String> {
-        return getPrefs(context).getStringSet(KEY_ROOT_FOLDERS, emptySet()) ?: emptySet()
+        val folders = getPrefs(context).getStringSet(KEY_ROOT_FOLDERS, null)
+        if (folders == null) {
+            return emptySet()
+        }
+        return folders
     }
 
     fun setGridColumnsPortrait(context: Context, columns: Int) {

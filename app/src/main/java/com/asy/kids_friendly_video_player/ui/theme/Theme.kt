@@ -1,4 +1,4 @@
-package com.example.kids_friendly_video_player.ui.theme
+package com.asy.kids_friendly_video_player.ui.theme
 
 import android.app.Activity
 import android.os.Build

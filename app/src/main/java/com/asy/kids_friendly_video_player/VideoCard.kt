@@ -1,4 +1,4 @@
-package com.example.kids_friendly_video_player
+package com.asy.kids_friendly_video_player
 
 import android.content.Intent
 import android.graphics.Bitmap
@@ -26,13 +26,13 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Size
-import com.example.kids_friendly_video_player.ui.theme.KidsRed
-import com.example.kids_friendly_video_player.ui.theme.DarkCardBackground
+import com.asy.kids_friendly_video_player.ui.theme.KidsRed
+import com.asy.kids_friendly_video_player.ui.theme.DarkCardBackground
 import java.util.Locale
 
 @Composable
 fun VideoCard(
-    video: VideoItem, 
+    video: VideoItem,
     getPlaylist: () -> List<VideoItem>,
     modifier: Modifier = Modifier,
     onClickOverride: (() -> Unit)? = null
@@ -69,35 +69,25 @@ fun VideoCard(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // Never pass raw video URIs to AsyncImage — that triggers VideoFrameDecoder
-                // (MediaMetadataRetriever native mutex) which blocks ALL threads including UI.
-                if (video.thumbnail != video.filePath) {
-                    val imageRequest = remember(video.thumbnail) {
-                        ImageRequest.Builder(context)
-                            .data(video.thumbnail)
-                            .memoryCacheKey(video.thumbnail)
-                            .diskCacheKey(video.thumbnail)
-                            .memoryCachePolicy(CachePolicy.ENABLED)
-                            .diskCachePolicy(CachePolicy.ENABLED)
-                            .size(Size(320, 180))
-                            .bitmapConfig(Bitmap.Config.RGB_565)
-                            .precision(Precision.INEXACT)
-                            .allowHardware(true)
-                            .build()
-                    }
-                    AsyncImage(
-                        model = imageRequest,
-                        contentDescription = video.title,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(DarkCardBackground)
-                    )
+                val imageRequest = remember(video.thumbnail) {
+                    ImageRequest.Builder(context)
+                        .data(video.thumbnail)
+                        .memoryCacheKey(video.thumbnail)
+                        .diskCacheKey(video.thumbnail)
+                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .diskCachePolicy(CachePolicy.ENABLED)
+                        .size(Size(320, 180))
+                        .bitmapConfig(Bitmap.Config.RGB_565)
+                        .precision(Precision.INEXACT)
+                        .allowHardware(true)
+                        .build()
                 }
+                AsyncImage(
+                    model = imageRequest,
+                    contentDescription = video.title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
 
                 if (video.duration > 0) {
                     val durationText = remember(video.duration) {
