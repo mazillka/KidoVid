@@ -5,9 +5,17 @@ A lightweight, safe, and easy-to-use Android video player designed specifically 
 ## Features
 
 - **Safe Browsing**: Simple, colorful UI built with Jetpack Compose, optimized for kids.
-- **Parental Lock**: Secure access to settings via a numeric parental gate.
+- **Parental Lock**: Secure access to settings via a numeric parental gate with dynamic problem refreshing.
+- **Full-Page Settings**: Comprehensive settings screen for folder management, appearance, and timer.
 - **Folder Management**: Parents can select specific folders from device storage to include in the app.
 - **Smart Categorization**: Automatically organizes videos into categories like Shows, Music, Learning, and Explore based on folder names.
+- **Auto-Saving**: All settings persist immediately as they are changed.
+- **Reactive Scanning**: The video library automatically refreshes when folders or premium status change, with a visual loading indicator.
+- **Premium Features**: 
+    - Unlimited video library (free limit: 7 videos).
+    - Unlimited favorites (free limit: 3 favorites).
+    - Sleep Timer for automatic app closing.
+    - Exclusive Premium Themes (Dark, Light, OLED, and Color).
 - **Seamless Playback**: 
     - Auto-plays the next video in the playlist.
     - Remembers playback progress for every video.
