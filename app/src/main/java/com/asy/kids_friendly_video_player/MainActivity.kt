@@ -526,10 +526,17 @@ class MainActivity : ComponentActivity() {
         val configuration = LocalConfiguration.current
         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        val num1 = remember { (3..8).random() }
-        val num2 = remember { (4..9).random() }
-        val result = num1 + num2
+        var num1 by remember { mutableStateOf((3..8).random()) }
+        var num2 by remember { mutableStateOf((4..9).random()) }
+        var result by remember { mutableStateOf(num1 + num2) }
         var input by remember { mutableStateOf("") }
+
+        fun refreshProblem() {
+            num1 = (3..8).random()
+            num2 = (4..9).random()
+            result = num1 + num2
+            input = ""
+        }
 
         val buttonSize = if (isLandscape) 48.dp else 68.dp
         val fontSize = if (isLandscape) 18.sp else 24.sp
@@ -609,7 +616,7 @@ class MainActivity : ComponentActivity() {
                                     onClearClick = { input = "" },
                                     onOkClick = {
                                         if (input == result.toString()) onUnlocked()
-                                        else input = ""
+                                        else refreshProblem()
                                     },
                                     buttonSize = buttonSize,
                                     fontSize = fontSize
@@ -651,7 +658,7 @@ class MainActivity : ComponentActivity() {
                             onClearClick = { input = "" },
                             onOkClick = {
                                 if (input == result.toString()) onUnlocked()
-                                else input = ""
+                                else refreshProblem()
                             },
                             buttonSize = buttonSize,
                             fontSize = fontSize
