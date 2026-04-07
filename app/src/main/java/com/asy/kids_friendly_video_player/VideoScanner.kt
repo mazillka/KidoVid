@@ -139,16 +139,14 @@ object VideoScanner {
         
         val cached = videoDao.getVideo(filePath)
         if (cached != null && cached.lastModified == lastModified) {
-            if (cached.thumbnail != filePath) {
-                return VideoItem(
-                    filePath = cached.filePath,
-                    title = cached.title,
-                    thumbnail = cached.thumbnail,
-                    lastPosition = cached.lastPosition,
-                    duration = cached.duration,
-                    previewTimestamp = cached.previewTimestamp
-                )
-            }
+            return VideoItem(
+                filePath = cached.filePath,
+                title = cached.title,
+                thumbnail = cached.thumbnail,
+                lastPosition = cached.lastPosition,
+                duration = cached.duration,
+                previewTimestamp = cached.previewTimestamp
+            )
         }
 
         val progress = ProgressManager.getProgress(context, filePath)
@@ -191,16 +189,14 @@ object VideoScanner {
         
         val cached = videoDao.getVideo(filePath)
         if (cached != null && cached.lastModified == lastModified) {
-            if (cached.thumbnail != filePath) {
-                return VideoItem(
-                    filePath = cached.filePath,
-                    title = cached.title,
-                    thumbnail = cached.thumbnail,
-                    lastPosition = cached.lastPosition,
-                    duration = cached.duration,
-                    previewTimestamp = cached.previewTimestamp
-                )
-            }
+            return VideoItem(
+                filePath = cached.filePath,
+                title = cached.title,
+                thumbnail = cached.thumbnail,
+                lastPosition = cached.lastPosition,
+                duration = cached.duration,
+                previewTimestamp = cached.previewTimestamp
+            )
         }
 
         val progress = ProgressManager.getProgress(context, filePath)

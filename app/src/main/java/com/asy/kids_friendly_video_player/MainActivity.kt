@@ -8,8 +8,11 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -72,118 +75,105 @@ class MainActivity : ComponentActivity() {
         }
 
         window.decorView.setOnApplyWindowInsetsListener { view, insets ->
-            val windowInsetsController = WindowCompat.getInsetsController(window, view)
-            windowInsetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
-            windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+            insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             view.onApplyWindowInsets(insets)
         }
 
-        // Initialize Global ImageLoader
-        val imageLoader = ImageLoader.Builder(this)
-            .components {
-                add(VideoFrameDecoder.Factory())
-            }
-            // Reduced parallelism for low-end devices like SM-T220
-            .decoderDispatcher(Dispatchers.IO.limitedParallelism(2))
-            .fetcherDispatcher(Dispatchers.IO.limitedParallelism(3))
-            .memoryCache {
-                MemoryCache.Builder(this)
-                    .maxSizePercent(0.10) // Lower memory footprint
-                    .build()
-            }
-            .diskCache {
-                DiskCache.Builder()
-                    .directory(File(cacheDir, "video_previews"))
-                    .maxSizeBytes(100L * 1024 * 1024)
-                    .build()
-            }
-            .build()
-        Coil.setImageLoader(imageLoader)
-
         setContent {
-            var themeMode by remember { mutableStateOf(SettingsManager.getThemeMode(this)) }
+            val context = LocalContext.current
+            var themeMode by remember { mutableStateOf(SettingsManager.getThemeMode(context)) }
+            var folders by remember { mutableStateOf(SettingsManager.getRootFolders(context)) }
+            var refreshTrigger by remember { mutableIntStateOf(0) }
+            var isLoading by remember { mutableStateOf(true) }
+            val categories = remember { mutableStateListOf<VideoCategory>() }
+            var selectedCategory by remember { mutableStateOf<VideoCategory?>(null) }
+            var shuffleTrigger by remember { mutableStateOf(0) }
+            var showSettings by remember { mutableStateOf(false) }
+            var showLock by remember { mutableStateOf(false) }
+
+            val folderPickerLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocumentTree()
+            ) { uri: Uri? ->
+                Log.d("KidsVideoPlayer", "Folder picker result: $uri")
+                uri?.let { treeUri ->
+                    try {
+                        context.contentResolver.takePersistableUriPermission(
+                            treeUri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                        SettingsManager.addRootFolder(context, treeUri.toString())
+                        folders = SettingsManager.getRootFolders(context)
+                        refreshTrigger++
+                    } catch (e: Exception) {
+                        Log.e("KidsVideoPlayer", "Failed to add folder", e)
+                    }
+                }
+            }
+
+            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_VIDEO
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+
+            var hasPermission by remember {
+                mutableStateOf(
+                    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+                )
+            }
+
+            val permissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { isGranted ->
+                hasPermission = isGranted
+                if (!isGranted) {
+                    isLoading = false
+                }
+            }
+
+            LaunchedEffect(hasPermission) {
+                if (!hasPermission) {
+                    permissionLauncher.launch(permission)
+                }
+            }
+
+            LaunchedEffect(hasPermission, refreshTrigger) {
+                if (hasPermission) {
+                    isLoading = true
+                    val scannedCategories = mutableListOf<VideoCategory>()
+                    VideoScanner.scanCategories(context)
+                        .onCompletion {
+                            categories.clear()
+                            categories.addAll(scannedCategories)
+                            isLoading = false
+                        }
+                        .collect { category ->
+                            scannedCategories.add(category)
+                        }
+                }
+            }
+
+            splashScreen.setKeepOnScreenCondition { isLoading }
+
+            var gridColumnsPortrait by remember {
+                mutableIntStateOf(SettingsManager.getGridColumnsPortrait(context))
+            }
+            var gridColumnsLandscape by remember {
+                mutableIntStateOf(SettingsManager.getGridColumnsLandscape(context))
+            }
+
+            val configuration = LocalConfiguration.current
+            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val currentGridColumns = if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
 
             KidsFriendlyVideoPlayerTheme(themeMode = themeMode) {
-                val context = LocalContext.current
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val categories = remember { mutableStateListOf<VideoCategory>() }
-                    var selectedCategory by remember { mutableStateOf<VideoCategory?>(null) }
-                    var isLoading by remember { mutableStateOf(true) }
-                    var hasPermission by remember { mutableStateOf(false) }
-                    var shuffleTrigger by remember { mutableStateOf(0) }
-                    var showSettings by remember { mutableStateOf(false) }
-                    var showLock by remember { mutableStateOf(false) }
-                    var refreshTrigger by remember { mutableIntStateOf(0) }
-
-                    var gridColumnsPortrait by remember {
-                        mutableIntStateOf(
-                            SettingsManager.getGridColumnsPortrait(
-                                context
-                            )
-                        )
-                    }
-                    var gridColumnsLandscape by remember {
-                        mutableIntStateOf(
-                            SettingsManager.getGridColumnsLandscape(
-                                context
-                            )
-                        )
-                    }
-
-                    val configuration = LocalConfiguration.current
-                    val isLandscape =
-                        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    val currentGridColumns =
-                        if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
-
-                    val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        Manifest.permission.READ_MEDIA_VIDEO
-                    } else {
-                        Manifest.permission.READ_EXTERNAL_STORAGE
-                    }
-
-                    val launcher = rememberLauncherForActivityResult(
-                        ActivityResultContracts.RequestPermission()
-                    ) { isGranted ->
-                        hasPermission = isGranted
-                        if (!isGranted) {
-                            isLoading = false
-                        }
-                    }
-
-                    LaunchedEffect(Unit) {
-                        if (ContextCompat.checkSelfPermission(
-                                context,
-                                permission
-                            ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            hasPermission = true
-                        } else {
-                            launcher.launch(permission)
-                        }
-                    }
-
-                    LaunchedEffect(hasPermission, refreshTrigger) {
-                        if (hasPermission) {
-                            isLoading = true
-                            categories.clear()
-                            selectedCategory = null
-                            VideoScanner.scanCategories(context)
-                                .onCompletion {
-                                    isLoading = false
-                                }
-                                .collect { category ->
-                                    categories.add(category)
-                                }
-                        }
-                    }
-
-                    splashScreen.setKeepOnScreenCondition { isLoading }
-
-                    if (!isLoading) {
+                    if (!isLoading || categories.isNotEmpty()) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.TopCenter
@@ -284,7 +274,19 @@ class MainActivity : ComponentActivity() {
                             if (showSettings) {
                                 FolderSettingsDialog(
                                     onDismiss = { showSettings = false },
-                                    onFoldersChanged = { refreshTrigger++ },
+                                    folders = folders,
+                                    onFoldersChanged = {
+                                        folders = it
+                                        refreshTrigger++
+                                    },
+                                    onAddFolderClick = {
+                                        try {
+                                            folderPickerLauncher.launch(null)
+                                        } catch (e: Exception) {
+                                            Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
+                                            Toast.makeText(context, "System File Picker not found on this device", Toast.LENGTH_LONG).show()
+                                        }
+                                    },
                                     gridColumnsPortrait = gridColumnsPortrait,
                                     onGridColumnsPortraitChanged = {
                                         gridColumnsPortrait = it
@@ -503,7 +505,9 @@ fun NumberPadView(
 @Composable
 fun FolderSettingsDialog(
     onDismiss: () -> Unit,
-    onFoldersChanged: () -> Unit,
+    folders: Set<String>,
+    onFoldersChanged: (Set<String>) -> Unit,
+    onAddFolderClick: () -> Unit,
     gridColumnsPortrait: Int,
     onGridColumnsPortraitChanged: (Int) -> Unit,
     gridColumnsLandscape: Int,
@@ -514,25 +518,6 @@ fun FolderSettingsDialog(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    var folders by remember { mutableStateOf(SettingsManager.getRootFolders(context)) }
-    
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
-        uri?.let { treeUri ->
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    treeUri, 
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-                SettingsManager.addRootFolder(context, treeUri.toString())
-                folders = SettingsManager.getRootFolders(context)
-                onFoldersChanged()
-            } catch (e: Exception) {
-                Log.e("KidsVideoPlayer", "Failed to add folder", e)
-            }
-        }
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -581,9 +566,8 @@ fun FolderSettingsDialog(
                         Column(modifier = Modifier.weight(1.2f)) {
                             Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.height(12.dp))
-                            FolderListSimple(folders, context, launcher) {
-                                folders = it
-                                onFoldersChanged()
+                            FolderListSimple(folders, context, onAddFolderClick) {
+                                onFoldersChanged(it)
                             }
                         }
                         
@@ -601,9 +585,8 @@ fun FolderSettingsDialog(
                     Column {
                         Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(12.dp))
-                        FolderListSimple(folders, context, launcher) {
-                            folders = it
-                            onFoldersChanged()
+                        FolderListSimple(folders, context, onAddFolderClick) {
+                            onFoldersChanged(it)
                         }
                         
                         Spacer(Modifier.height(32.dp))
@@ -684,7 +667,7 @@ fun ThemeSelectionRow(
 fun FolderListSimple(
     folders: Set<String>, 
     context: Context, 
-    launcher: ActivityResultLauncher<Uri?>,
+    onAddFolderClick: () -> Unit,
     onUpdate: (Set<String>) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -727,7 +710,7 @@ fun FolderListSimple(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp)
-                .clickable { launcher.launch(null) },
+                .clickable { onAddFolderClick() },
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.primary
         ) {
