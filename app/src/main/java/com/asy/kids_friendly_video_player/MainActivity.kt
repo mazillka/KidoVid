@@ -92,6 +92,15 @@ class MainActivity : ComponentActivity() {
             var shuffleTrigger by remember { mutableStateOf(0) }
             var showSettings by remember { mutableStateOf(false) }
             var showLock by remember { mutableStateOf(false) }
+            var isPremium by remember { mutableStateOf(SettingsManager.isPremium(context)) }
+            var sleepTimer by remember { mutableIntStateOf(SettingsManager.getSleepTimer(context)) }
+
+            LaunchedEffect(sleepTimer) {
+                if (sleepTimer > 0) {
+                    kotlinx.coroutines.delay(sleepTimer * 60 * 1000L)
+                    (context as? ComponentActivity)?.finish()
+                }
+            }
 
             val folderPickerLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.OpenDocumentTree()
@@ -301,6 +310,16 @@ class MainActivity : ComponentActivity() {
                                     onThemeModeChanged = {
                                         themeMode = it
                                         SettingsManager.setThemeMode(context, it)
+                                    },
+                                    isPremium = isPremium,
+                                    onPremiumChanged = {
+                                        isPremium = it
+                                        SettingsManager.setPremium(context, it)
+                                    },
+                                    sleepTimer = sleepTimer,
+                                    onSleepTimerChanged = {
+                                        sleepTimer = it
+                                        SettingsManager.setSleepTimer(context, it)
                                     }
                                 )
                             }
@@ -513,7 +532,11 @@ fun FolderSettingsDialog(
     gridColumnsLandscape: Int,
     onGridColumnsLandscapeChanged: (Int) -> Unit,
     themeMode: SettingsManager.ThemeMode,
-    onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit
+    onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit,
+    isPremium: Boolean,
+    onPremiumChanged: (Boolean) -> Unit,
+    sleepTimer: Int,
+    onSleepTimerChanged: (Int) -> Unit
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -579,6 +602,8 @@ fun FolderSettingsDialog(
                             SettingsGridOption("Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
                             Spacer(Modifier.height(16.dp))
                             SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
+                            Spacer(Modifier.height(24.dp))
+                            PremiumFeaturesSection(isPremium, onPremiumChanged, sleepTimer, onSleepTimerChanged)
                         }
                     }
                 } else {
@@ -604,6 +629,9 @@ fun FolderSettingsDialog(
                         SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
                         
                         Spacer(Modifier.height(32.dp))
+                        PremiumFeaturesSection(isPremium, onPremiumChanged, sleepTimer, onSleepTimerChanged)
+                        
+                        Spacer(Modifier.height(32.dp))
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -626,6 +654,80 @@ fun FolderSettingsDialog(
 }
 
 @Composable
+fun PremiumFeaturesSection(
+    isPremium: Boolean,
+    onPremiumChanged: (Boolean) -> Unit,
+    sleepTimer: Int,
+    onSleepTimerChanged: (Int) -> Unit
+) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Premium Features", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            if (!isPremium) {
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiary,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.clickable { onPremiumChanged(true) }
+                ) {
+                    Text(
+                        "Unlock All",
+                        color = MaterialTheme.colorScheme.onTertiary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        
+        Spacer(Modifier.height(16.dp))
+        
+        // Sleep Timer
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Sleep Timer", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text("Auto-close app", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 14.sp)
+            }
+            
+            if (isPremium) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { if (sleepTimer > 0) onSleepTimerChanged(sleepTimer - 15) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(Icons.Default.Remove, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                    Text(
+                        text = if (sleepTimer == 0) "Off" else "${sleepTimer}m",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        modifier = Modifier.width(50.dp),
+                        textAlign = TextAlign.Center
+                    )
+                    IconButton(
+                        onClick = { if (sleepTimer < 120) onSleepTimerChanged(sleepTimer + 15) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            } else {
+                Icon(Icons.Default.Lock, contentDescription = "Locked", tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
+            }
+        }
+    }
+}
+
+@Composable
 fun ThemeSelectionRow(
     currentMode: SettingsManager.ThemeMode,
     onModeChanged: (SettingsManager.ThemeMode) -> Unit
@@ -637,7 +739,7 @@ fun ThemeSelectionRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SettingsManager.ThemeMode.values().forEach { mode ->
+            SettingsManager.ThemeMode.entries.forEach { mode ->
                 Surface(
                     modifier = Modifier
                         .weight(1f)
@@ -651,7 +753,7 @@ fun ThemeSelectionRow(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = mode.name,
+                            text = mode.name.lowercase().replaceFirstChar { it.uppercase() },
                             color = if (currentMode == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp

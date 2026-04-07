@@ -11,6 +11,8 @@ object SettingsManager {
     private const val KEY_GRID_COLUMNS_LANDSCAPE = "grid_columns_landscape"
     private const val KEY_HORIZONTAL_SCROLL = "horizontal_scroll"
     private const val KEY_THEME_MODE = "theme_mode" // 0: Dark, 1: Light, 2: OLED, 3: Color
+    private const val KEY_IS_PREMIUM = "is_premium"
+    private const val KEY_SLEEP_TIMER = "sleep_timer_minutes"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -22,6 +24,22 @@ object SettingsManager {
         return cachedPrefs ?: context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).also {
             cachedPrefs = it
         }
+    }
+
+    fun isPremium(context: Context): Boolean {
+        return getPrefs(context).getBoolean(KEY_IS_PREMIUM, false)
+    }
+
+    fun setPremium(context: Context, premium: Boolean) {
+        getPrefs(context).edit { putBoolean(KEY_IS_PREMIUM, premium) }
+    }
+
+    fun getSleepTimer(context: Context): Int {
+        return getPrefs(context).getInt(KEY_SLEEP_TIMER, 0)
+    }
+
+    fun setSleepTimer(context: Context, minutes: Int) {
+        getPrefs(context).edit { putInt(KEY_SLEEP_TIMER, minutes) }
     }
 
     fun setThemeMode(context: Context, mode: ThemeMode) {
