@@ -49,25 +49,23 @@ object VideoScanner {
         if (rootDoc != null && rootDoc.exists() && rootDoc.isDirectory) {
             val rootVideos = mutableListOf<VideoItem>()
             val files = rootDoc.listFiles()
-            if (files != null) {
-                for (fileDoc in files) {
-                    yield()
-                    if (fileDoc.isDirectory) {
-                        val videos = mutableListOf<VideoItem>()
-                        findVideosInDocumentRecursively(context, fileDoc, supportedExtensions, videos, videoDao)
-                        if (videos.isNotEmpty()) {
-                            scope.emit(
-                                VideoCategory(
-                                    name = fileDoc.name ?: "Unknown",
-                                    videos = videos
-                                )
+            for (fileDoc in files) {
+                yield()
+                if (fileDoc.isDirectory) {
+                    val videos = mutableListOf<VideoItem>()
+                    findVideosInDocumentRecursively(context, fileDoc, supportedExtensions, videos, videoDao)
+                    if (videos.isNotEmpty()) {
+                        scope.emit(
+                            VideoCategory(
+                                name = fileDoc.name ?: "Unknown",
+                                videos = videos
                             )
-                        }
-                    } else if (fileDoc.isFile) {
-                        val name = fileDoc.name?.lowercase(Locale.ROOT) ?: ""
-                        if (extensionsMatch(name, supportedExtensions)) {
-                            rootVideos.add(createOrGetVideoItem(context, fileDoc, videoDao))
-                        }
+                        )
+                    }
+                } else if (fileDoc.isFile) {
+                    val name = fileDoc.name?.lowercase(Locale.ROOT) ?: ""
+                    if (extensionsMatch(name, supportedExtensions)) {
+                        rootVideos.add(createOrGetVideoItem(context, fileDoc, videoDao))
                     }
                 }
             }
@@ -300,15 +298,13 @@ object VideoScanner {
         videoDao: VideoDao
     ) {
         val files = directory.listFiles()
-        if (files != null) {
-            files.forEach { fileDoc ->
-                if (fileDoc.isDirectory) {
-                    findVideosInDocumentRecursively(context, fileDoc, extensions, result, videoDao)
-                } else if (fileDoc.isFile) {
-                    val name = fileDoc.name?.lowercase(Locale.ROOT) ?: ""
-                    if (extensionsMatch(name, extensions)) {
-                        result.add(createOrGetVideoItem(context, fileDoc, videoDao))
-                    }
+        files.forEach { fileDoc ->
+            if (fileDoc.isDirectory) {
+                findVideosInDocumentRecursively(context, fileDoc, extensions, result, videoDao)
+            } else if (fileDoc.isFile) {
+                val name = fileDoc.name?.lowercase(Locale.ROOT) ?: ""
+                if (extensionsMatch(name, extensions)) {
+                    result.add(createOrGetVideoItem(context, fileDoc, videoDao))
                 }
             }
         }

@@ -2,9 +2,7 @@ package com.asy.kids_friendly_video_player
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Environment
 import androidx.core.content.edit
-import java.io.File
 
 object SettingsManager {
     private const val PREFS_NAME = "settings_prefs"
@@ -12,13 +10,27 @@ object SettingsManager {
     private const val KEY_GRID_COLUMNS_PORTRAIT = "grid_columns_portrait"
     private const val KEY_GRID_COLUMNS_LANDSCAPE = "grid_columns_landscape"
     private const val KEY_HORIZONTAL_SCROLL = "horizontal_scroll"
+    private const val KEY_THEME_MODE = "theme_mode" // 0: Dark, 1: Light, 2: OLED, 3: Color
 
     private var cachedPrefs: SharedPreferences? = null
+
+    enum class ThemeMode {
+        DARK, LIGHT, OLED, COLOR
+    }
 
     private fun getPrefs(context: Context): SharedPreferences {
         return cachedPrefs ?: context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).also {
             cachedPrefs = it
         }
+    }
+
+    fun setThemeMode(context: Context, mode: ThemeMode) {
+        getPrefs(context).edit { putInt(KEY_THEME_MODE, mode.ordinal) }
+    }
+
+    fun getThemeMode(context: Context): ThemeMode {
+        val ordinal = getPrefs(context).getInt(KEY_THEME_MODE, ThemeMode.COLOR.ordinal)
+        return ThemeMode.entries.toTypedArray().getOrElse(ordinal) { ThemeMode.COLOR }
     }
 
     fun addRootFolder(context: Context, uri: String) {
@@ -55,13 +67,5 @@ object SettingsManager {
 
     fun getGridColumnsLandscape(context: Context): Int {
         return getPrefs(context).getInt(KEY_GRID_COLUMNS_LANDSCAPE, 0)
-    }
-
-    fun setHorizontalScroll(context: Context, horizontal: Boolean) {
-        getPrefs(context).edit { putBoolean(KEY_HORIZONTAL_SCROLL, horizontal) }
-    }
-
-    fun isHorizontalScroll(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_HORIZONTAL_SCROLL, false)
     }
 }

@@ -15,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,7 +27,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -51,13 +51,7 @@ import coil.ImageLoader
 import coil.decode.VideoFrameDecoder
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
-import com.asy.kids_friendly_video_player.ui.theme.DarkBackground
-import com.asy.kids_friendly_video_player.ui.theme.DarkCardBackground
-import com.asy.kids_friendly_video_player.ui.theme.KidsBlue
-import com.asy.kids_friendly_video_player.ui.theme.KidsGreen
-import com.asy.kids_friendly_video_player.ui.theme.KidsRed
-import com.asy.kids_friendly_video_player.ui.theme.KidsYellow
-import com.asy.kids_friendly_video_player.ui.theme.KidsfriendlyvideoplayerTheme
+import com.asy.kids_friendly_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.withContext
@@ -107,11 +101,13 @@ class MainActivity : ComponentActivity() {
         Coil.setImageLoader(imageLoader)
 
         setContent {
-            KidsfriendlyvideoplayerTheme {
+            var themeMode by remember { mutableStateOf(SettingsManager.getThemeMode(this)) }
+
+            KidsFriendlyVideoPlayerTheme(themeMode = themeMode) {
                 val context = LocalContext.current
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = DarkBackground
+                    color = MaterialTheme.colorScheme.background
                 ) {
                     val categories = remember { mutableStateListOf<VideoCategory>() }
                     var selectedCategory by remember { mutableStateOf<VideoCategory?>(null) }
@@ -250,7 +246,7 @@ class MainActivity : ComponentActivity() {
                                                 Text(
                                                     "No folders added. Go to settings to add video folders.",
                                                     style = MaterialTheme.typography.bodyLarge,
-                                                    color = Color.White,
+                                                    color = MaterialTheme.colorScheme.onBackground,
                                                     modifier = Modifier.clickable {
                                                         showLock = true
                                                     },
@@ -298,6 +294,11 @@ class MainActivity : ComponentActivity() {
                                     onGridColumnsLandscapeChanged = {
                                         gridColumnsLandscape = it
                                         SettingsManager.setGridColumnsLandscape(context, it)
+                                    },
+                                    themeMode = themeMode,
+                                    onThemeModeChanged = {
+                                        themeMode = it
+                                        SettingsManager.setThemeMode(context, it)
                                     }
                                 )
                             }
@@ -328,7 +329,7 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
     ) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = DarkCardBackground,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier
                 .width(if (isLandscape) 500.dp else 320.dp)
                 .padding(16.dp)
@@ -344,12 +345,12 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
                     "Parental Gate", 
                     fontSize = if (isLandscape) 20.sp else 24.sp, 
                     fontWeight = FontWeight.Bold, 
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Solve to enter settings",
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     fontSize = 14.sp
                 )
                 
@@ -367,20 +368,20 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
                                 "$num1 × $num2 = ?", 
                                 fontSize = 32.sp, 
                                 fontWeight = FontWeight.ExtraBold, 
-                                color = KidsBlue
+                                color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.height(8.dp))
                             Box(
                                 modifier = Modifier
                                     .width(80.dp)
                                     .height(40.dp)
-                                    .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(8.dp)),
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (input.isNotEmpty()) {
                                     Text(
                                         input, 
-                                        color = Color.White, 
+                                        color = MaterialTheme.colorScheme.onSurface, 
                                         fontSize = 24.sp, 
                                         fontWeight = FontWeight.Bold
                                     )
@@ -407,20 +408,20 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
                         "$num1 × $num2 = ?", 
                         fontSize = 44.sp, 
                         fontWeight = FontWeight.ExtraBold, 
-                        color = KidsBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
                             .width(120.dp)
                             .height(56.dp)
-                            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         if (input.isNotEmpty()) {
                             Text(
                                 input, 
-                                color = Color.White, 
+                                color = MaterialTheme.colorScheme.onSurface, 
                                 fontSize = 36.sp, 
                                 fontWeight = FontWeight.Bold
                             )
@@ -473,9 +474,9 @@ fun NumberPadView(
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = when(item) {
-                                "OK" -> KidsGreen.copy(alpha = 0.2f)
-                                "C" -> KidsRed.copy(alpha = 0.2f)
-                                else -> Color.White.copy(alpha = 0.05f)
+                                "OK" -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                "C" -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
+                                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
                             }
                         ),
                         shape = RoundedCornerShape(12.dp),
@@ -487,9 +488,9 @@ fun NumberPadView(
                             fontSize = if (item == "OK") (fontSize.value * 0.7f).sp else fontSize, 
                             fontWeight = FontWeight.Bold,
                             color = when(item) {
-                                "OK" -> KidsGreen
-                                "C" -> KidsRed
-                                else -> Color.White
+                                "OK" -> MaterialTheme.colorScheme.primary
+                                "C" -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.onSurface
                             }
                         )
                     }
@@ -506,7 +507,9 @@ fun FolderSettingsDialog(
     gridColumnsPortrait: Int,
     onGridColumnsPortraitChanged: (Int) -> Unit,
     gridColumnsLandscape: Int,
-    onGridColumnsLandscapeChanged: (Int) -> Unit
+    onGridColumnsLandscapeChanged: (Int) -> Unit,
+    themeMode: SettingsManager.ThemeMode,
+    onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -537,7 +540,7 @@ fun FolderSettingsDialog(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = DarkCardBackground,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier
                 .fillMaxWidth(if (isLandscape) 0.85f else 0.9f)
                 .fillMaxHeight(if (isLandscape) 0.85f else 0.85f)
@@ -553,15 +556,15 @@ fun FolderSettingsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     Surface(
                         modifier = Modifier.clickable { onDismiss() },
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                     ) {
                         Text(
                             "Done", 
-                            color = Color.Black, 
+                            color = MaterialTheme.colorScheme.onSurface, 
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
                         )
@@ -576,7 +579,7 @@ fun FolderSettingsDialog(
                         horizontalArrangement = Arrangement.spacedBy(32.dp)
                     ) {
                         Column(modifier = Modifier.weight(1.2f)) {
-                            Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
+                            Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.height(12.dp))
                             FolderListSimple(folders, context, launcher) {
                                 folders = it
@@ -585,8 +588,10 @@ fun FolderSettingsDialog(
                         }
                         
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
+                            Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.height(16.dp))
+                            ThemeSelectionRow(themeMode, onThemeModeChanged)
+                            Spacer(Modifier.height(24.dp))
                             SettingsGridOption("Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
                             Spacer(Modifier.height(16.dp))
                             SettingsGridOption("Columns (Landscape)", gridColumnsLandscape, onGridColumnsLandscapeChanged)
@@ -594,7 +599,7 @@ fun FolderSettingsDialog(
                     }
                 } else {
                     Column {
-                        Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
+                        Text("Video Folders", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(12.dp))
                         FolderListSimple(folders, context, launcher) {
                             folders = it
@@ -602,11 +607,14 @@ fun FolderSettingsDialog(
                         }
                         
                         Spacer(Modifier.height(32.dp))
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                         Spacer(Modifier.height(24.dp))
                         
-                        Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = KidsBlue)
+                        Text("Appearance", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(16.dp))
+
+                        ThemeSelectionRow(themeMode, onThemeModeChanged)
+                        Spacer(Modifier.height(24.dp))
 
                         SettingsGridOption("Columns (Portrait)", gridColumnsPortrait, onGridColumnsPortraitChanged)
                         Spacer(Modifier.height(16.dp))
@@ -618,15 +626,53 @@ fun FolderSettingsDialog(
                                 .fillMaxWidth()
                                 .clickable { onDismiss() },
                             shape = RoundedCornerShape(20.dp),
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                         ) {
                             Box(
                                 modifier = Modifier.padding(vertical = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("Done", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                                Text("Done", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ThemeSelectionRow(
+    currentMode: SettingsManager.ThemeMode,
+    onModeChanged: (SettingsManager.ThemeMode) -> Unit
+) {
+    Column {
+        Text("Theme", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 14.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SettingsManager.ThemeMode.values().forEach { mode ->
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onModeChanged(mode) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (currentMode == mode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                    border = if (currentMode == mode) null else BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = mode.name,
+                            color = if (currentMode == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
                     }
                 }
             }
@@ -654,16 +700,16 @@ fun FolderListSimple(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
-                    .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
                     .padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Folder, contentDescription = null, tint = KidsYellow, modifier = Modifier.size(24.dp))
+                Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(
                     folderName, 
                     modifier = Modifier.weight(1f), 
-                    color = Color.White, 
+                    color = MaterialTheme.colorScheme.onSurface, 
                     maxLines = 1, 
                     overflow = TextOverflow.Ellipsis, 
                     fontSize = 16.sp
@@ -672,7 +718,7 @@ fun FolderListSimple(
                     SettingsManager.removeRootFolder(context, folderUri)
                     onUpdate(SettingsManager.getRootFolders(context))
                 }) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = KidsRed, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -683,16 +729,16 @@ fun FolderListSimple(
                 .padding(top = 12.dp)
                 .clickable { launcher.launch(null) },
             shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF1E215C)
+            color = MaterialTheme.colorScheme.primary
         ) {
             Row(
                 modifier = Modifier.padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color.White)
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(Modifier.width(8.dp))
-                Text("Add Folder", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("Add Folder", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
             }
         }
     }
@@ -708,10 +754,10 @@ fun SettingsGridOption(label: String, value: Int, onValueChange: (Int) -> Unit) 
         Column(modifier = Modifier.weight(1f)) {
             val parts = label.split(" (")
             if (parts.size == 2) {
-                Text(parts[0], color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                Text("(${parts[1]}", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
+                Text(parts[0], color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text("(${parts[1]}", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 14.sp)
             } else {
-                Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -719,11 +765,11 @@ fun SettingsGridOption(label: String, value: Int, onValueChange: (Int) -> Unit) 
                 onClick = { if (value > 0) onValueChange(value - 1) },
                 modifier = Modifier.size(36.dp)
             ) {
-                Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = Color.White)
+                Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = MaterialTheme.colorScheme.onSurface)
             }
             Text(
                 text = if (value == 0) "Auto" else value.toString(),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 modifier = Modifier.width(44.dp),
@@ -733,7 +779,7 @@ fun SettingsGridOption(label: String, value: Int, onValueChange: (Int) -> Unit) 
                 onClick = { if (value < 10) onValueChange(value + 1) },
                 modifier = Modifier.size(36.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Increase", tint = Color.White)
+                Icon(Icons.Default.Add, contentDescription = "Increase", tint = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

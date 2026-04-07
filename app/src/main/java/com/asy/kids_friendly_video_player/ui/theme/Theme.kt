@@ -1,58 +1,71 @@
 package com.asy.kids_friendly_video_player.ui.theme
 
 import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.asy.kids_friendly_video_player.SettingsManager
 
 private val DarkColorScheme = darkColorScheme(
     primary = KidsBlue,
     secondary = KidsPurple,
     tertiary = KidsGreen,
-    background = KidsBackground
+    background = KidsBackground,
+    surface = DarkCardBackground,
+    onBackground = Color.White,
+    onSurface = Color.White,
+    onPrimary = Color.Black
+)
+
+private val OledColorScheme = darkColorScheme(
+    primary = KidsBlue,
+    secondary = KidsPurple,
+    tertiary = KidsGreen,
+    background = OledBackground,
+    surface = OledSurface,
+    onBackground = Color.White,
+    onSurface = Color.White,
+    onPrimary = Color.Black
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = KidsRed,
-    secondary = KidsBlue,
+    primary = LightPrimary,
+    secondary = LightSecondary,
     tertiary = KidsYellow,
-    background = KidsBackground,
-    surface = KidsBackground
+    background = LightBackground,
+    surface = LightSurface,
+    onBackground = Color.Black,
+    onSurface = Color.Black,
+    onPrimary = Color.White
+)
 
-    /* Other default colors to override
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val ColorfulColorScheme = lightColorScheme(
+    primary = ColorfulPrimary,
+    secondary = ColorfulSecondary,
+    tertiary = KidsGreen,
+    background = ColorfulBackground,
+    surface = ColorfulSurface,
+    onBackground = Color.Black,
+    onSurface = Color.Black,
+    onPrimary = Color.White
 )
 
 @Composable
-fun KidsfriendlyvideoplayerTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = false, // Disable for more consistent kids branding
+fun KidsFriendlyVideoPlayerTheme(
+    themeMode: SettingsManager.ThemeMode = SettingsManager.ThemeMode.DARK,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val colorScheme = when (themeMode) {
+        SettingsManager.ThemeMode.LIGHT -> LightColorScheme
+        SettingsManager.ThemeMode.OLED -> OledColorScheme
+        SettingsManager.ThemeMode.COLOR -> ColorfulColorScheme
+        else -> DarkColorScheme
     }
     
     val view = LocalView.current
@@ -60,7 +73,8 @@ fun KidsfriendlyvideoplayerTheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = 
+                themeMode == SettingsManager.ThemeMode.LIGHT || themeMode == SettingsManager.ThemeMode.COLOR
         }
     }
 

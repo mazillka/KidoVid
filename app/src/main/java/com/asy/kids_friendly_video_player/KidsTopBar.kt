@@ -85,12 +85,12 @@ fun KidsTopBar(
                     onClick = onSettingsClicked,
                     modifier = Modifier
                         .size(if (isLandscape) 40.dp else 48.dp)
-                        .background(Color.White.copy(alpha = 0.1f), CircleShape)
+                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f), CircleShape)
                 ) {
                     Icon(
                         Icons.Rounded.Settings,
                         contentDescription = "Settings",
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(if (isLandscape) 20.dp else 24.dp)
                     )
                 }
@@ -112,7 +112,7 @@ fun CategoryChip(
     Surface(
         modifier = Modifier.clickable { onClick() },
         shape = RoundedCornerShape(if (isLandscape) 12.dp else 14.dp),
-        color = if (isSelected) Color.White else Color(0xFF1E215C) // Deep blue background
+        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
     ) {
         Row(
             modifier = Modifier.padding(
@@ -125,12 +125,12 @@ fun CategoryChip(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(if (isLandscape) 22.dp else 26.dp),
-                tint = if (isSelected) Color.Black else Color.White
+                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.width(if (isLandscape) 8.dp else 10.dp))
             Text(
                 text = text,
-                color = if (isSelected) Color.Black else Color.White,
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = if (isLandscape) 15.sp else 17.sp
             )

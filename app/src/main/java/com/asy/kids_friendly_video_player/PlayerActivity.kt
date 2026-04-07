@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -54,6 +55,7 @@ import coil.size.Precision
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import com.asy.kids_friendly_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
 
 class PlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
@@ -90,10 +92,11 @@ class PlayerActivity : ComponentActivity() {
         }
 
         setContent {
-            val context = LocalContext.current
-            val lifecycleOwner = LocalLifecycleOwner.current
-            val configuration = LocalConfiguration.current
-            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            KidsFriendlyVideoPlayerTheme(themeMode = SettingsManager.ThemeMode.OLED) {
+                val context = LocalContext.current
+                val lifecycleOwner = LocalLifecycleOwner.current
+                val configuration = LocalConfiguration.current
+                val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             
             var isPlaying by remember { mutableStateOf(true) }
             var showOverlay by remember { mutableStateOf(false) }
@@ -374,6 +377,7 @@ class PlayerActivity : ComponentActivity() {
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -406,7 +410,7 @@ fun VideoOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(32.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(32.dp))
             }
             Spacer(Modifier.width(8.dp))
             Text(

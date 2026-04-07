@@ -15,6 +15,22 @@ val DarkCardBackground = Color(0xFF00001A)
 val CategoryBackground = Color(0xFF1A1A4D)
 val KidsBackground = Color(0xFF000033)
 
+// OLED/Black Theme Colors
+val OledBackground = Color(0xFF000000)
+val OledSurface = Color(0xFF121212)
+
+// Light Theme Colors
+val LightBackground = Color(0xFFF5F5F7)
+val LightSurface = Color(0xFFFFFFFF)
+val LightPrimary = Color(0xFF2196F3)
+val LightSecondary = Color(0xFF03DAC6)
+
+// Colorful Theme Colors
+val ColorfulBackground = Color(0xFFFFEB3B) // Playful Yellow
+val ColorfulSurface = Color(0xFFFFFFFF) // White cards look MUCH better on yellow
+val ColorfulPrimary = Color(0xFFE91E63) // Playful Pink
+val ColorfulSecondary = Color(0xFF2196F3) // Playful Blue
+
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)
 val Pink80 = Color(0xFFEFB8C8)
