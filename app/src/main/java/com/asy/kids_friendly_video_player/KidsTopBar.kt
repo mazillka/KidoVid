@@ -145,6 +145,7 @@ private fun getCategoryIcon(name: String): ImageVector {
         "learning" -> Icons.Rounded.Lightbulb
         "explore" -> Icons.Rounded.Explore
         "other" -> Icons.Rounded.Folder
+        "favorite" -> Icons.Rounded.Star
         else -> Icons.Rounded.Folder
     }
 }

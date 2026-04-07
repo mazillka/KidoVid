@@ -145,7 +145,8 @@ object VideoScanner {
                 thumbnail = cached.thumbnail,
                 lastPosition = cached.lastPosition,
                 duration = cached.duration,
-                previewTimestamp = cached.previewTimestamp
+                previewTimestamp = cached.previewTimestamp,
+                isFavorite = cached.isFavorite
             )
         }
 
@@ -160,7 +161,8 @@ object VideoScanner {
             thumbnail = actualThumb ?: filePath,
             lastPosition = progress.first,
             duration = duration,
-            previewTimestamp = preview
+            previewTimestamp = preview,
+            isFavorite = cached?.isFavorite ?: false
         )
 
         videoDao.insertVideo(
@@ -172,7 +174,8 @@ object VideoScanner {
                 duration = videoItem.duration,
                 previewTimestamp = videoItem.previewTimestamp,
                 folderPath = file.parent ?: "",
-                lastModified = lastModified
+                lastModified = lastModified,
+                isFavorite = videoItem.isFavorite
             )
         )
 
@@ -195,7 +198,8 @@ object VideoScanner {
                 thumbnail = cached.thumbnail,
                 lastPosition = cached.lastPosition,
                 duration = cached.duration,
-                previewTimestamp = cached.previewTimestamp
+                previewTimestamp = cached.previewTimestamp,
+                isFavorite = cached.isFavorite
             )
         }
 
@@ -209,7 +213,8 @@ object VideoScanner {
             thumbnail = actualThumb ?: filePath,
             lastPosition = progress.first,
             duration = duration,
-            previewTimestamp = preview
+            previewTimestamp = preview,
+            isFavorite = cached?.isFavorite ?: false
         )
 
         videoDao.insertVideo(
@@ -221,7 +226,8 @@ object VideoScanner {
                 duration = videoItem.duration,
                 previewTimestamp = videoItem.previewTimestamp,
                 folderPath = fileDoc.parentFile?.uri?.toString() ?: "",
-                lastModified = lastModified
+                lastModified = lastModified,
+                isFavorite = videoItem.isFavorite
             )
         )
 

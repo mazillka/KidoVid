@@ -2,6 +2,11 @@ package com.asy.kids_friendly_video_player
 
 import android.content.Intent
 import android.graphics.Bitmap
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,6 +39,8 @@ fun VideoCard(
     onClickOverride: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isFavorite by remember(video.filePath, video.isFavorite) { mutableStateOf(video.isFavorite) }
     
     val progress = remember(video.lastPosition, video.duration) {
         if (video.duration > 0) video.lastPosition.toFloat() / video.duration else 0f
@@ -84,6 +91,29 @@ fun VideoCard(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
+
+                // Favorite Star Button
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(36.dp)
+                        .clickable {
+                            isFavorite = !isFavorite
+                            scope.launch(Dispatchers.IO) {
+                                VideoDatabase.getDatabase(context).videoDao().updateFavorite(video.filePath, isFavorite)
+                            }
+                        },
+                    color = Color.Black.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                        contentDescription = "Favorite",
+                        tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
+                        modifier = Modifier.padding(6.dp)
+                    )
+                }
 
                 if (video.duration > 0) {
                     val durationText = remember(video.duration) {

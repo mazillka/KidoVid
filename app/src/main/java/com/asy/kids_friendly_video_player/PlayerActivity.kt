@@ -23,6 +23,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -52,6 +54,7 @@ import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -101,6 +104,7 @@ class PlayerActivity : ComponentActivity() {
             var isPlaying by remember { mutableStateOf(true) }
             var showOverlay by remember { mutableStateOf(false) }
             var currentVideo by remember { mutableStateOf(initialVideo) }
+            var isFavorite by remember { mutableStateOf(currentVideo.isFavorite) }
             
             var currentPosition by remember { mutableLongStateOf(0L) }
             var totalDuration by remember { mutableLongStateOf(0L) }
@@ -147,6 +151,7 @@ class PlayerActivity : ComponentActivity() {
                     exoPlayer.prepare()
                     exoPlayer.play()
                     currentVideo = video
+                    isFavorite = video.isFavorite
                     showOverlay = false
                 }
             }
@@ -266,6 +271,13 @@ class PlayerActivity : ComponentActivity() {
                         VideoOverlay(
                             currentVideo = currentVideo,
                             isPlaying = isPlaying,
+                            isFavorite = isFavorite,
+                            onFavoriteToggle = {
+                                isFavorite = !isFavorite
+                                scope.launch(Dispatchers.IO) {
+                                    VideoDatabase.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
+                                }
+                            },
                             currentPosition = currentPosition,
                             totalDuration = totalDuration,
                             onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
@@ -320,6 +332,13 @@ class PlayerActivity : ComponentActivity() {
                             VideoOverlay(
                                 currentVideo = currentVideo,
                                 isPlaying = isPlaying,
+                                isFavorite = isFavorite,
+                                onFavoriteToggle = {
+                                    isFavorite = !isFavorite
+                                    scope.launch(Dispatchers.IO) {
+                                        VideoDatabase.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
+                                    }
+                                },
                                 currentPosition = currentPosition,
                                 totalDuration = totalDuration,
                                 onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
@@ -387,6 +406,8 @@ class PlayerActivity : ComponentActivity() {
 fun VideoOverlay(
     currentVideo: VideoItem,
     isPlaying: Boolean,
+    isFavorite: Boolean,
+    onFavoriteToggle: () -> Unit,
     currentPosition: Long,
     totalDuration: Long,
     onPlayPause: () -> Unit,
@@ -422,6 +443,14 @@ fun VideoOverlay(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            IconButton(onClick = onFavoriteToggle) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                    contentDescription = "Favorite",
+                    tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
         }
 
         // Bottom Controls

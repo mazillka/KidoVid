@@ -148,13 +148,78 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            LaunchedEffect(hasPermission) {
+                if (hasPermission) {
+                    VideoDatabase.getDatabase(context).videoDao().observeFavoriteVideos()
+                        .collect { favorites ->
+                            val favoriteFilePaths = favorites.map { it.filePath }.toSet()
+                            val favoriteCategory = if (favorites.isNotEmpty()) {
+                                VideoCategory(
+                                    name = "Favorite",
+                                    videos = favorites.map { entity ->
+                                        VideoItem(
+                                            filePath = entity.filePath,
+                                            title = entity.title,
+                                            thumbnail = entity.thumbnail,
+                                            lastPosition = entity.lastPosition,
+                                            duration = entity.duration,
+                                            previewTimestamp = entity.previewTimestamp,
+                                            isFavorite = entity.isFavorite
+                                        )
+                                    }
+                                )
+                            } else null
+
+                            // Update ALL categories to ensure star state is consistent
+                            for (i in categories.indices) {
+                                val cat = categories[i]
+                                if (cat.name == "Favorite") continue
+                                
+                                val updatedVideos = cat.videos.map { video ->
+                                    val shouldBeFavorite = favoriteFilePaths.contains(video.filePath)
+                                    if (video.isFavorite != shouldBeFavorite) {
+                                        video.copy(isFavorite = shouldBeFavorite)
+                                    } else video
+                                }
+                                if (updatedVideos != cat.videos) {
+                                    categories[i] = cat.copy(videos = updatedVideos)
+                                }
+                            }
+
+                            // Handle Favorites category position
+                            val index = categories.indexOfFirst { it.name == "Favorite" }
+                            if (favoriteCategory == null) {
+                                if (index != -1) {
+                                    categories.removeAt(index)
+                                    if (selectedCategory?.name == "Favorite") {
+                                        selectedCategory = null
+                                    }
+                                }
+                            } else {
+                                if (index != -1) {
+                                    categories[index] = favoriteCategory
+                                    if (selectedCategory?.name == "Favorite") {
+                                        selectedCategory = favoriteCategory
+                                    }
+                                } else {
+                                    categories.add(0, favoriteCategory)
+                                }
+                            }
+                        }
+                }
+            }
+
             LaunchedEffect(hasPermission, refreshTrigger) {
                 if (hasPermission) {
                     isLoading = true
                     val scannedCategories = mutableListOf<VideoCategory>()
                     VideoScanner.scanCategories(context)
                         .onCompletion {
+                            // Clear only non-favorite categories
+                            val favoriteCat = categories.find { it.name == "Favorite" }
                             categories.clear()
+                            if (favoriteCat != null) categories.add(favoriteCat)
+
                             categories.addAll(scannedCategories)
                             isLoading = false
                         }
