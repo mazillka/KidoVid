@@ -12,6 +12,7 @@ import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,12 +25,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -41,6 +47,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
@@ -329,7 +336,60 @@ class MainActivity : ComponentActivity() {
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                         containerColor = MaterialTheme.colorScheme.background
                     ) { paddingValues ->
-                        if (!isLoading || categories.isNotEmpty()) {
+                        if (showSettings) {
+                            BackHandler {
+                                showSettings = false
+                            }
+                            SettingsScreen(
+                                onBack = { showSettings = false },
+                                folders = folders,
+                                onFoldersChanged = {
+                                    folders = it
+                                    refreshTrigger++
+                                },
+                                onAddFolderClick = {
+                                    try {
+                                        folderPickerLauncher.launch(null)
+                                    } catch (e: Exception) {
+                                        Log.e(
+                                            "KidsVideoPlayer",
+                                            "Failed to launch folder picker",
+                                            e
+                                        )
+                                        Toast.makeText(
+                                            context,
+                                            R.string.file_picker_not_found,
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                },
+                                gridColumnsPortrait = gridColumnsPortrait,
+                                onGridColumnsPortraitChanged = {
+                                    gridColumnsPortrait = it
+                                    SettingsManager.setGridColumnsPortrait(context, it)
+                                },
+                                gridColumnsLandscape = gridColumnsLandscape,
+                                onGridColumnsLandscapeChanged = {
+                                    gridColumnsLandscape = it
+                                    SettingsManager.setGridColumnsLandscape(context, it)
+                                },
+                                themeMode = themeMode,
+                                onThemeModeChanged = {
+                                    themeMode = it
+                                    SettingsManager.setThemeMode(context, it)
+                                },
+                                isPremium = isPremium,
+                                onPremiumChanged = {
+                                    isPremium = it
+                                    SettingsManager.setPremium(context, it)
+                                },
+                                sleepTimer = sleepTimer,
+                                onSleepTimerChanged = {
+                                    sleepTimer = it
+                                    SettingsManager.setSleepTimer(context, it)
+                                }
+                            )
+                        } else if (!isLoading || categories.isNotEmpty()) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -431,66 +491,12 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
-
-
                                 if (showLock) {
                                     ParentalLockDialog(
                                         onDismiss = { showLock = false },
                                         onUnlocked = {
                                             showLock = false
                                             showSettings = true
-                                        }
-                                    )
-                                }
-
-                                if (showSettings) {
-                                    FolderSettingsDialog(
-                                        onDismiss = { showSettings = false },
-                                        folders = folders,
-                                        onFoldersChanged = {
-                                            folders = it
-                                            refreshTrigger++
-                                        },
-                                        onAddFolderClick = {
-                                            try {
-                                                folderPickerLauncher.launch(null)
-                                            } catch (e: Exception) {
-                                                Log.e(
-                                                    "KidsVideoPlayer",
-                                                    "Failed to launch folder picker",
-                                                    e
-                                                )
-                                                Toast.makeText(
-                                                    context,
-                                                    R.string.file_picker_not_found,
-                                                    Toast.LENGTH_LONG
-                                                ).show()
-                                            }
-                                        },
-                                        gridColumnsPortrait = gridColumnsPortrait,
-                                        onGridColumnsPortraitChanged = {
-                                            gridColumnsPortrait = it
-                                            SettingsManager.setGridColumnsPortrait(context, it)
-                                        },
-                                        gridColumnsLandscape = gridColumnsLandscape,
-                                        onGridColumnsLandscapeChanged = {
-                                            gridColumnsLandscape = it
-                                            SettingsManager.setGridColumnsLandscape(context, it)
-                                        },
-                                        themeMode = themeMode,
-                                        onThemeModeChanged = {
-                                            themeMode = it
-                                            SettingsManager.setThemeMode(context, it)
-                                        },
-                                        isPremium = isPremium,
-                                        onPremiumChanged = {
-                                            isPremium = it
-                                            SettingsManager.setPremium(context, it)
-                                        },
-                                        sleepTimer = sleepTimer,
-                                        onSleepTimerChanged = {
-                                            sleepTimer = it
-                                            SettingsManager.setSleepTimer(context, it)
                                         }
                                     )
                                 }
@@ -701,8 +707,8 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    fun FolderSettingsDialog(
-        onDismiss: () -> Unit,
+    fun SettingsScreen(
+        onBack: () -> Unit,
         folders: Set<String>,
         onFoldersChanged: (Set<String>) -> Unit,
         onAddFolderClick: () -> Unit,
@@ -721,88 +727,49 @@ class MainActivity : ComponentActivity() {
         val configuration = LocalConfiguration.current
         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        Dialog(
-            onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(
+                    WindowInsets.systemBars
+                        .asPaddingValues()
+                )
         ) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surface,
+            Row(
                 modifier = Modifier
-                    .fillMaxWidth(if (isLandscape) 0.85f else 0.9f)
-                    .fillMaxHeight(if (isLandscape) 0.85f else 0.85f)
-                    .padding(16.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier
-                        .padding(if (isLandscape) 20.dp else 24.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.content_desc_back),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.settings_title),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+            ) {
+                if (isLandscape) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.spacedBy(32.dp)
                     ) {
-                        Text(
-                            stringResource(R.string.settings_title),
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Spacer(Modifier.height(if (isLandscape) 16.dp else 24.dp))
-
-                    if (isLandscape) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(32.dp)
-                        ) {
-                            Column(modifier = Modifier.weight(1.2f)) {
-                                Text(
-                                    stringResource(R.string.section_video_folders),
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                FolderListSimple(folders, context, onAddFolderClick) {
-                                    onFoldersChanged(it)
-                                }
-                            }
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(R.string.section_appearance),
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.height(16.dp))
-                                ThemeSelectionRow(themeMode, onThemeModeChanged, isPremium, onPremiumChanged)
-                                Spacer(Modifier.height(24.dp))
-                                SettingsGridOption(
-                                    stringResource(R.string.label_columns_portrait),
-                                    gridColumnsPortrait,
-                                    onGridColumnsPortraitChanged
-                                )
-                                Spacer(Modifier.height(16.dp))
-                                SettingsGridOption(
-                                    stringResource(R.string.label_columns_landscape),
-                                    gridColumnsLandscape,
-                                    onGridColumnsLandscapeChanged
-                                )
-                                Spacer(Modifier.height(24.dp))
-                                PremiumFeaturesSection(
-                                    isPremium,
-                                    onPremiumChanged,
-                                    sleepTimer,
-                                    onSleepTimerChanged
-                                )
-                            }
-                        }
-                    } else {
-                        Column {
+                        Column(modifier = Modifier.weight(1.2f)) {
                             Text(
                                 stringResource(R.string.section_video_folders),
                                 fontSize = 18.sp,
@@ -813,11 +780,9 @@ class MainActivity : ComponentActivity() {
                             FolderListSimple(folders, context, onAddFolderClick) {
                                 onFoldersChanged(it)
                             }
+                        }
 
-                            Spacer(Modifier.height(32.dp))
-                            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                            Spacer(Modifier.height(24.dp))
-
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 stringResource(R.string.section_appearance),
                                 fontSize = 18.sp,
@@ -825,10 +790,13 @@ class MainActivity : ComponentActivity() {
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.height(16.dp))
-
-                            ThemeSelectionRow(themeMode, onThemeModeChanged, isPremium, onPremiumChanged)
+                            ThemeSelectionRow(
+                                themeMode,
+                                onThemeModeChanged,
+                                isPremium,
+                                onPremiumChanged
+                            )
                             Spacer(Modifier.height(24.dp))
-
                             SettingsGridOption(
                                 stringResource(R.string.label_columns_portrait),
                                 gridColumnsPortrait,
@@ -840,17 +808,69 @@ class MainActivity : ComponentActivity() {
                                 gridColumnsLandscape,
                                 onGridColumnsLandscapeChanged
                             )
-
-                            Spacer(Modifier.height(32.dp))
+                            Spacer(Modifier.height(24.dp))
                             PremiumFeaturesSection(
                                 isPremium,
                                 onPremiumChanged,
                                 sleepTimer,
                                 onSleepTimerChanged
                             )
-
-                            Spacer(Modifier.height(32.dp))
                         }
+                    }
+                } else {
+                    Column {
+                        Text(
+                            stringResource(R.string.section_video_folders),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        FolderListSimple(folders, context, onAddFolderClick) {
+                            onFoldersChanged(it)
+                        }
+
+                        Spacer(Modifier.height(32.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                        Spacer(Modifier.height(24.dp))
+
+                        Text(
+                            stringResource(R.string.section_appearance),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.height(16.dp))
+
+                        ThemeSelectionRow(
+                            themeMode,
+                            onThemeModeChanged,
+                            isPremium,
+                            onPremiumChanged
+                        )
+                        Spacer(Modifier.height(24.dp))
+
+                        SettingsGridOption(
+                            stringResource(R.string.label_columns_portrait),
+                            gridColumnsPortrait,
+                            onGridColumnsPortraitChanged
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        SettingsGridOption(
+                            stringResource(R.string.label_columns_landscape),
+                            gridColumnsLandscape,
+                            onGridColumnsLandscapeChanged
+                        )
+
+                        Spacer(Modifier.height(32.dp))
+                        PremiumFeaturesSection(
+                            isPremium,
+                            onPremiumChanged,
+                            sleepTimer,
+                            onSleepTimerChanged
+                        )
+
+                        Spacer(Modifier.height(32.dp))
                     }
                 }
             }
