@@ -2,9 +2,11 @@ package com.asy.kids_friendly_video_player
 
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -64,13 +67,24 @@ fun VideoCard(
     val scope = rememberCoroutineScope()
     var isFavorite by remember(video.filePath, video.isFavorite) { mutableStateOf(video.isFavorite) }
     
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        label = "videoCardScale"
+    )
+
     val progress = remember(video.lastPosition, video.duration) {
         if (video.duration > 0) video.lastPosition.toFloat() / video.duration else 0f
     }
 
     Column(
         modifier = modifier
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+            .graphicsLayer(scaleX = scale, scaleY = scale)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null
+            ) {
                 if (onClickOverride != null) {
                     onClickOverride()
                 } else {
@@ -78,7 +92,7 @@ fun VideoCard(
                         putExtra("video", video)
                         val playlist = getPlaylist()
                         if (playlist.isNotEmpty()) {
-                            putExtra("playlist", ArrayList(playlist))
+                            PlaylistHolder.playlist = playlist
                         }
                     }
                     context.startActivity(intent)

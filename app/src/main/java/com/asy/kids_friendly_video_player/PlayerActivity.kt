@@ -2,21 +2,32 @@ package com.asy.kids_friendly_video_player
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -108,15 +120,11 @@ class PlayerActivity : ComponentActivity() {
         val initialVideo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getSerializableExtra("video", VideoItem::class.java)
         } else {
+            @Suppress("DEPRECATION")
             intent.getSerializableExtra("video") as? VideoItem
         }
         
-        val playlist = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getSerializableExtra("playlist", ArrayList::class.java) as? List<VideoItem> ?: emptyList()
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getSerializableExtra("playlist") as? List<VideoItem> ?: emptyList()
-        }
+        val playlist = PlaylistHolder.playlist
 
         if (initialVideo == null) {
             finish()
@@ -138,6 +146,12 @@ class PlayerActivity : ComponentActivity() {
             var currentPosition by remember { mutableLongStateOf(0L) }
             var totalDuration by remember { mutableLongStateOf(0L) }
             
+            val playerWeight by animateFloatAsState(
+                targetValue = if (showOverlay) 0.4f else 0.999f,
+                animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy),
+                label = "playerWeight"
+            )
+            
             val scope = rememberCoroutineScope()
 
             val exoPlayer = remember {
@@ -158,30 +172,48 @@ class PlayerActivity : ComponentActivity() {
 
             // Initialize player on first launch
             LaunchedEffect(initialVideo) {
-                val progress = ProgressManager.getProgress(context, initialVideo.filePath)
-                exoPlayer.setMediaItem(MediaItem.fromUri(initialVideo.filePath))
-                exoPlayer.seekTo(progress.first)
-                exoPlayer.prepare()
-                exoPlayer.playWhenReady = true
+                try {
+                    val progress = ProgressManager.getProgress(context, initialVideo.filePath)
+                    val uri = if (initialVideo.filePath.startsWith("content://")) {
+                        Uri.parse(initialVideo.filePath)
+                    } else {
+                        Uri.fromFile(java.io.File(initialVideo.filePath))
+                    }
+                    exoPlayer.setMediaItem(MediaItem.fromUri(uri))
+                    exoPlayer.seekTo(progress.first)
+                    exoPlayer.prepare()
+                    exoPlayer.playWhenReady = true
+                } catch (e: Exception) {
+                    Log.e("PlayerActivity", "Error initializing player", e)
+                }
             }
 
             // Common logic for selecting a video
             val playVideo: (VideoItem) -> Unit = { video ->
                 scope.launch {
-                    ProgressManager.saveProgress(
-                        context, 
-                        currentVideo.filePath, 
-                        exoPlayer.currentPosition, 
-                        exoPlayer.duration
-                    )
-                    val progress = ProgressManager.getProgress(context, video.filePath)
-                    exoPlayer.setMediaItem(MediaItem.fromUri(video.filePath))
-                    exoPlayer.seekTo(progress.first)
-                    exoPlayer.prepare()
-                    exoPlayer.play()
-                    currentVideo = video
-                    isFavorite = video.isFavorite
-                    showOverlay = false
+                    try {
+                        ProgressManager.saveProgress(
+                            context, 
+                            currentVideo.filePath, 
+                            exoPlayer.currentPosition, 
+                            exoPlayer.duration
+                        )
+                        val progress = ProgressManager.getProgress(context, video.filePath)
+                        val uri = if (video.filePath.startsWith("content://")) {
+                            Uri.parse(video.filePath)
+                        } else {
+                            Uri.fromFile(java.io.File(video.filePath))
+                        }
+                        exoPlayer.setMediaItem(MediaItem.fromUri(uri))
+                        exoPlayer.seekTo(progress.first)
+                        exoPlayer.prepare()
+                        exoPlayer.play()
+                        currentVideo = video
+                        isFavorite = video.isFavorite
+                        showOverlay = false
+                    } catch (e: Exception) {
+                        Log.e("PlayerActivity", "Error playing video", e)
+                    }
                 }
             }
 
@@ -328,12 +360,11 @@ class PlayerActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(Color.Black)
                 ) {
-                    val columnScope = this
                     // Player Section
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(if (showOverlay) 0.4f else 1f)
+                            .weight(playerWeight.coerceAtLeast(0.01f))
                             .background(Color.Black)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -352,7 +383,7 @@ class PlayerActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxSize()
                         )
 
-                        columnScope.AnimatedVisibility(
+                        this@Column.AnimatedVisibility(
                             visible = showOverlay,
                             enter = fadeIn(),
                             exit = fadeOut(),
@@ -384,11 +415,11 @@ class PlayerActivity : ComponentActivity() {
                     }
 
                     // Portrait List below the player
-                    columnScope.AnimatedVisibility(
+                    this@Column.AnimatedVisibility(
                         visible = showOverlay,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut(),
-                        modifier = Modifier.weight(0.6f)
+                        enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeIn(),
+                        exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut(),
+                        modifier = Modifier.weight((1f - playerWeight).coerceAtLeast(0.01f))
                     ) {
                         Column(
                             modifier = Modifier
@@ -432,7 +463,7 @@ class PlayerActivity : ComponentActivity() {
 }
 
 @Composable
-fun VideoOverlay(
+fun AnimatedVisibilityScope.VideoOverlay(
     currentVideo: VideoItem,
     isPlaying: Boolean,
     isFavorite: Boolean,
@@ -451,12 +482,23 @@ fun VideoOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.4f))
     ) {
+        // Semi-transparent background that also fades
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.4f))
+        )
+
         // Top Bar
         Row(
             modifier = Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                .animateEnterExit(
+                    enter = slideInVertically { -it },
+                    exit = slideOutVertically { -it }
+                )
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -483,11 +525,40 @@ fun VideoOverlay(
             }
         }
 
+        // Center Play/Pause indicator for visual feedback
+        Box(
+            modifier = Modifier.align(Alignment.Center),
+            contentAlignment = Alignment.Center
+        ) {
+            val icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow
+            Surface(
+                modifier = Modifier
+                    .size(80.dp)
+                    .animateEnterExit(
+                        enter = scaleIn() + fadeIn(),
+                        exit = scaleOut() + fadeOut()
+                    ),
+                color = Color.Black.copy(alpha = 0.3f),
+                shape = RoundedCornerShape(40.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.8f),
+                    modifier = Modifier.padding(16.dp).fillMaxSize()
+                )
+            }
+        }
+
         // Bottom Controls
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .animateEnterExit(
+                    enter = slideInVertically { it },
+                    exit = slideOutVertically { it }
+                )
                 .padding(bottom = 16.dp)
         ) {
             if (isLandscape && playlist.isNotEmpty()) {
@@ -560,6 +631,14 @@ private fun formatTime(context: android.content.Context, millis: Long): String {
 @Composable
 fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> Unit) {
     val context = LocalContext.current
+    
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f,
+        label = "landscapeItemScale"
+    )
+
     val imageRequest = remember(video.thumbnail) {
         ImageRequest.Builder(context)
             .data(video.thumbnail)
@@ -575,13 +654,18 @@ fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> 
     }
 
     Column(
-        modifier = Modifier.width(180.dp)
+        modifier = Modifier
+            .width(180.dp)
+            .graphicsLayer(scaleX = scale, scaleY = scale)
     ) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clickable { onClick() },
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null
+                ) { onClick() },
             shape = RoundedCornerShape(12.dp),
             border = if (isSelected) BorderStroke(2.dp, Color.Red) else null
         ) {
