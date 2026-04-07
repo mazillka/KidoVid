@@ -1,4 +1,4 @@
-package com.example.kids_friendly_video_player
+package com.asy.kids_friendly_video_player
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.annotation.OptIn
 import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,12 +17,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,7 +35,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,14 +51,14 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
-import coil.decode.VideoFrameDecoder
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import coil.request.videoFrameMillis
 import coil.size.Precision
-import coil.size.Size
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
+import com.asy.kids_friendly_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
 
 class PlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
@@ -71,6 +73,8 @@ class PlayerActivity : ComponentActivity() {
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
         windowInsetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
         windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+
+        window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
 
         val initialVideo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getSerializableExtra("video", VideoItem::class.java)
@@ -91,54 +95,65 @@ class PlayerActivity : ComponentActivity() {
         }
 
         setContent {
-            val context = LocalContext.current
-            val lifecycleOwner = LocalLifecycleOwner.current
-            val configuration = LocalConfiguration.current
-            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            KidsFriendlyVideoPlayerTheme(themeMode = SettingsManager.ThemeMode.OLED) {
+                val context = LocalContext.current
+                val lifecycleOwner = LocalLifecycleOwner.current
+                val configuration = LocalConfiguration.current
+                val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             
             var isPlaying by remember { mutableStateOf(true) }
             var showOverlay by remember { mutableStateOf(false) }
             var currentVideo by remember { mutableStateOf(initialVideo) }
+            var isFavorite by remember { mutableStateOf(currentVideo.isFavorite) }
             
             var currentPosition by remember { mutableLongStateOf(0L) }
             var totalDuration by remember { mutableLongStateOf(0L) }
             
+            val scope = rememberCoroutineScope()
+
             val exoPlayer = remember {
-                // Low-end memory tuning: Reduce buffer sizes
                 val loadControl = DefaultLoadControl.Builder()
                     .setBufferDurationsMs(
-                        15000, // Min buffer 15s
-                        30000, // Max buffer 30s
-                        500,   // Buffer for playback 0.5s
-                        1000   // Buffer for re-playback 1s
-                    ).build()
+                        /* minBufferMs          */ 5_000,
+                        /* maxBufferMs          */ 8_000, // Reduced from 12k for low-RAM devices
+                        /* bufferForPlaybackMs  */ 500,
+                        /* bufferForPlaybackAfterRebufferMs */ 1_000
+                    )
+                    .setPrioritizeTimeOverSizeThresholds(true)
+                    .build()
 
                 ExoPlayer.Builder(context)
                     .setLoadControl(loadControl)
-                    .build().apply {
-                        val progress = ProgressManager.getProgress(context, currentVideo.filePath)
-                        setMediaItem(MediaItem.fromUri(currentVideo.filePath))
-                        seekTo(progress.first)
-                        prepare()
-                        playWhenReady = true
-                    }
+                    .build()
             }.also { player = it }
 
-            // Common logic for selecting a video
-            val playVideo = { video: VideoItem ->
-                ProgressManager.saveProgress(
-                    context, 
-                    currentVideo.filePath, 
-                    exoPlayer.currentPosition, 
-                    exoPlayer.duration
-                )
-                val progress = ProgressManager.getProgress(context, video.filePath)
-                exoPlayer.setMediaItem(MediaItem.fromUri(video.filePath))
+            // Initialize player on first launch
+            LaunchedEffect(initialVideo) {
+                val progress = ProgressManager.getProgress(context, initialVideo.filePath)
+                exoPlayer.setMediaItem(MediaItem.fromUri(initialVideo.filePath))
                 exoPlayer.seekTo(progress.first)
                 exoPlayer.prepare()
-                exoPlayer.play()
-                currentVideo = video
-                showOverlay = false
+                exoPlayer.playWhenReady = true
+            }
+
+            // Common logic for selecting a video
+            val playVideo: (VideoItem) -> Unit = { video ->
+                scope.launch {
+                    ProgressManager.saveProgress(
+                        context, 
+                        currentVideo.filePath, 
+                        exoPlayer.currentPosition, 
+                        exoPlayer.duration
+                    )
+                    val progress = ProgressManager.getProgress(context, video.filePath)
+                    exoPlayer.setMediaItem(MediaItem.fromUri(video.filePath))
+                    exoPlayer.seekTo(progress.first)
+                    exoPlayer.prepare()
+                    exoPlayer.play()
+                    currentVideo = video
+                    isFavorite = video.isFavorite
+                    showOverlay = false
+                }
             }
 
             // ExoPlayer Listener for auto-next
@@ -168,22 +183,23 @@ class PlayerActivity : ComponentActivity() {
                 exoPlayer.addListener(listener)
             }
 
-            // Sync progress - Increased interval for low-end hardware (less storage pressure)
+            // Sync progress — runs on main, saves on IO via ProgressManager
             LaunchedEffect(exoPlayer, currentVideo) {
                 while (true) {
-                    currentPosition = exoPlayer.currentPosition
+                    delay(3000)
                     if (exoPlayer.duration > 0) {
+                        currentPosition = exoPlayer.currentPosition
                         totalDuration = exoPlayer.duration
+                        
+                        if (isPlaying) {
+                            ProgressManager.saveProgress(
+                                context,
+                                currentVideo.filePath,
+                                currentPosition,
+                                totalDuration
+                            )
+                        }
                     }
-                    if (isPlaying) {
-                        ProgressManager.saveProgress(
-                            context, 
-                            currentVideo.filePath, 
-                            currentPosition, 
-                            totalDuration
-                        )
-                    }
-                    delay(2000) // Increased from 500ms
                 }
             }
 
@@ -197,12 +213,14 @@ class PlayerActivity : ComponentActivity() {
             DisposableEffect(lifecycleOwner) {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_PAUSE) {
-                        ProgressManager.saveProgress(
-                            context, 
-                            currentVideo.filePath, 
-                            exoPlayer.currentPosition, 
-                            exoPlayer.duration
-                        )
+                        scope.launch {
+                            ProgressManager.saveProgress(
+                                context, 
+                                currentVideo.filePath, 
+                                exoPlayer.currentPosition, 
+                                exoPlayer.duration
+                            )
+                        }
                         exoPlayer.pause()
                     }
                 }
@@ -253,6 +271,13 @@ class PlayerActivity : ComponentActivity() {
                         VideoOverlay(
                             currentVideo = currentVideo,
                             isPlaying = isPlaying,
+                            isFavorite = isFavorite,
+                            onFavoriteToggle = {
+                                isFavorite = !isFavorite
+                                scope.launch(Dispatchers.IO) {
+                                    VideoDatabase.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
+                                }
+                            },
                             currentPosition = currentPosition,
                             totalDuration = totalDuration,
                             onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
@@ -307,6 +332,13 @@ class PlayerActivity : ComponentActivity() {
                             VideoOverlay(
                                 currentVideo = currentVideo,
                                 isPlaying = isPlaying,
+                                isFavorite = isFavorite,
+                                onFavoriteToggle = {
+                                    isFavorite = !isFavorite
+                                    scope.launch(Dispatchers.IO) {
+                                        VideoDatabase.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
+                                    }
+                                },
                                 currentPosition = currentPosition,
                                 totalDuration = totalDuration,
                                 onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
@@ -325,8 +357,8 @@ class PlayerActivity : ComponentActivity() {
                     // Portrait List below the player
                     columnScope.AnimatedVisibility(
                         visible = showOverlay,
-                        enter = androidx.compose.animation.expandVertically() + fadeIn(),
-                        exit = androidx.compose.animation.shrinkVertically() + fadeOut(),
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
                         modifier = Modifier.weight(0.6f)
                     ) {
                         Column(
@@ -342,19 +374,28 @@ class PlayerActivity : ComponentActivity() {
                                 modifier = Modifier.padding(16.dp)
                             )
                             
+                            val playlistState = remember(playlist) { playlist }
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                items(playlist, key = { it.filePath }) { video ->
-                                    Box(modifier = Modifier.clickable { playVideo(video) }) {
-                                        VideoCard(video, { playlist })
-                                    }
+                                items(
+                                    items = playlistState,
+                                    key = { it.filePath },
+                                    contentType = { "video" }
+                                ) { video ->
+                                    VideoCard(
+                                        video = video,
+                                        getPlaylist = { playlistState },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClickOverride = { playVideo(video) }
+                                    )
                                 }
                             }
                         }
                     }
+                }
                 }
             }
         }
@@ -365,6 +406,8 @@ class PlayerActivity : ComponentActivity() {
 fun VideoOverlay(
     currentVideo: VideoItem,
     isPlaying: Boolean,
+    isFavorite: Boolean,
+    onFavoriteToggle: () -> Unit,
     currentPosition: Long,
     totalDuration: Long,
     onPlayPause: () -> Unit,
@@ -388,7 +431,7 @@ fun VideoOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(32.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(32.dp))
             }
             Spacer(Modifier.width(8.dp))
             Text(
@@ -400,6 +443,14 @@ fun VideoOverlay(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            IconButton(onClick = onFavoriteToggle) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                    contentDescription = "Favorite",
+                    tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
         }
 
         // Bottom Controls
@@ -410,6 +461,7 @@ fun VideoOverlay(
                 .padding(bottom = 16.dp)
         ) {
             if (isLandscape && playlist.isNotEmpty()) {
+                val playlistState = remember(playlist) { playlist }
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -418,7 +470,11 @@ fun VideoOverlay(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    items(playlist, key = { it.filePath }) { video ->
+                    items(
+                        items = playlistState,
+                        key = { it.filePath },
+                        contentType = { "video" }
+                    ) { video ->
                         LandscapePlaylistItem(
                             video = video, 
                             isSelected = video.filePath == currentVideo.filePath,
@@ -474,17 +530,17 @@ private fun formatTime(millis: Long): String {
 @Composable
 fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> Unit) {
     val context = LocalContext.current
-    val imageRequest = remember(video.filePath, video.previewTimestamp) {
+    val imageRequest = remember(video.thumbnail) {
         ImageRequest.Builder(context)
-            .data(video.filePath)
-            .decoderFactory(VideoFrameDecoder.Factory())
-            .videoFrameMillis(video.previewTimestamp)
-            .size(Size(320, 180))
-            .bitmapConfig(Bitmap.Config.RGB_565) // Memory optimization
-            .precision(Precision.INEXACT)        // Performance optimization
-            .allowHardware(true)
-            .diskCachePolicy(CachePolicy.ENABLED)
+            .data(video.thumbnail)
+            .memoryCacheKey(video.thumbnail)
+            .diskCacheKey(video.thumbnail)
             .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .size(320, 180)
+            .bitmapConfig(Bitmap.Config.RGB_565)
+            .precision(Precision.INEXACT)
+            .allowHardware(true)
             .build()
     }
 
@@ -497,7 +553,7 @@ fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> 
                 .aspectRatio(16f / 9f)
                 .clickable { onClick() },
             shape = RoundedCornerShape(12.dp),
-            border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, Color.Red) else null
+            border = if (isSelected) BorderStroke(2.dp, Color.Red) else null
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(

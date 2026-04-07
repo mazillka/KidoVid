@@ -1,4 +1,4 @@
-package com.example.kids_friendly_video_player
+package com.asy.kids_friendly_video_player
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -10,13 +10,45 @@ object SettingsManager {
     private const val KEY_GRID_COLUMNS_PORTRAIT = "grid_columns_portrait"
     private const val KEY_GRID_COLUMNS_LANDSCAPE = "grid_columns_landscape"
     private const val KEY_HORIZONTAL_SCROLL = "horizontal_scroll"
+    private const val KEY_THEME_MODE = "theme_mode" // 0: Dark, 1: Light, 2: OLED, 3: Color
+    private const val KEY_IS_PREMIUM = "is_premium"
+    private const val KEY_SLEEP_TIMER = "sleep_timer_minutes"
 
     private var cachedPrefs: SharedPreferences? = null
+
+    enum class ThemeMode {
+        DARK, LIGHT, OLED, COLOR
+    }
 
     private fun getPrefs(context: Context): SharedPreferences {
         return cachedPrefs ?: context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).also {
             cachedPrefs = it
         }
+    }
+
+    fun isPremium(context: Context): Boolean {
+        return getPrefs(context).getBoolean(KEY_IS_PREMIUM, false)
+    }
+
+    fun setPremium(context: Context, premium: Boolean) {
+        getPrefs(context).edit { putBoolean(KEY_IS_PREMIUM, premium) }
+    }
+
+    fun getSleepTimer(context: Context): Int {
+        return getPrefs(context).getInt(KEY_SLEEP_TIMER, 0)
+    }
+
+    fun setSleepTimer(context: Context, minutes: Int) {
+        getPrefs(context).edit { putInt(KEY_SLEEP_TIMER, minutes) }
+    }
+
+    fun setThemeMode(context: Context, mode: ThemeMode) {
+        getPrefs(context).edit { putInt(KEY_THEME_MODE, mode.ordinal) }
+    }
+
+    fun getThemeMode(context: Context): ThemeMode {
+        val ordinal = getPrefs(context).getInt(KEY_THEME_MODE, ThemeMode.COLOR.ordinal)
+        return ThemeMode.entries.toTypedArray().getOrElse(ordinal) { ThemeMode.COLOR }
     }
 
     fun addRootFolder(context: Context, uri: String) {
@@ -32,7 +64,11 @@ object SettingsManager {
     }
 
     fun getRootFolders(context: Context): Set<String> {
-        return getPrefs(context).getStringSet(KEY_ROOT_FOLDERS, emptySet()) ?: emptySet()
+        val folders = getPrefs(context).getStringSet(KEY_ROOT_FOLDERS, null)
+        if (folders == null) {
+            return emptySet()
+        }
+        return folders
     }
 
     fun setGridColumnsPortrait(context: Context, columns: Int) {
@@ -49,13 +85,5 @@ object SettingsManager {
 
     fun getGridColumnsLandscape(context: Context): Int {
         return getPrefs(context).getInt(KEY_GRID_COLUMNS_LANDSCAPE, 0)
-    }
-
-    fun setHorizontalScroll(context: Context, horizontal: Boolean) {
-        getPrefs(context).edit { putBoolean(KEY_HORIZONTAL_SCROLL, horizontal) }
-    }
-
-    fun isHorizontalScroll(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_HORIZONTAL_SCROLL, false)
     }
 }

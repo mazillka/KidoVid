@@ -1,5 +1,6 @@
-package com.example.kids_friendly_video_player
+package com.asy.kids_friendly_video_player
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -8,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -16,10 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.kids_friendly_video_player.ui.theme.*
 
 @Composable
 fun KidsTopBar(
@@ -28,17 +28,22 @@ fun KidsTopBar(
     onCategorySelected: (VideoCategory?) -> Unit,
     onSettingsClicked: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val otherCategory = categories.find { it.name.equals("Other", ignoreCase = true) }
     val filteredCategories = categories.filter { !it.name.equals("Other", ignoreCase = true) }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 24.dp),
+            .padding(
+                top = if (isLandscape) 8.dp else 16.dp, 
+                bottom = if (isLandscape) 12.dp else 24.dp
+            ),
         contentAlignment = Alignment.Center
     ) {
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
@@ -46,7 +51,7 @@ fun KidsTopBar(
             item {
                 CategoryChip(
                     text = "All",
-                    icon = Icons.Rounded.Looks, // Rainbow-like icon
+                    icon = Icons.Rounded.WbSunny,
                     isSelected = selectedCategory == null,
                     onClick = { onCategorySelected(null) }
                 )
@@ -79,13 +84,14 @@ fun KidsTopBar(
                 IconButton(
                     onClick = onSettingsClicked,
                     modifier = Modifier
-                        .size(48.dp)
-                        .background(Color.White.copy(alpha = 0.1f), CircleShape)
+                        .size(if (isLandscape) 40.dp else 48.dp)
+                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f), CircleShape)
                 ) {
                     Icon(
                         Icons.Rounded.Settings,
                         contentDescription = "Settings",
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(if (isLandscape) 20.dp else 24.dp)
                     )
                 }
             }
@@ -100,27 +106,33 @@ fun CategoryChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    
     Surface(
         modifier = Modifier.clickable { onClick() },
-        shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) Color.White else Color(0xFF1E215C) // Deep blue background
+        shape = RoundedCornerShape(if (isLandscape) 12.dp else 14.dp),
+        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+            modifier = Modifier.padding(
+                horizontal = if (isLandscape) 16.dp else 20.dp, 
+                vertical = if (isLandscape) 8.dp else 10.dp
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(26.dp),
-                tint = if (isSelected) Color.Black else Color.White
+                modifier = Modifier.size(if (isLandscape) 22.dp else 26.dp),
+                tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(if (isLandscape) 8.dp else 10.dp))
             Text(
                 text = text,
-                color = if (isSelected) Color.Black else Color.White,
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
-                fontSize = 17.sp
+                fontSize = if (isLandscape) 15.sp else 17.sp
             )
         }
     }
@@ -133,6 +145,7 @@ private fun getCategoryIcon(name: String): ImageVector {
         "learning" -> Icons.Rounded.Lightbulb
         "explore" -> Icons.Rounded.Explore
         "other" -> Icons.Rounded.Folder
-        else -> Icons.Rounded.Category
+        "favorite" -> Icons.Rounded.Star
+        else -> Icons.Rounded.Folder
     }
 }

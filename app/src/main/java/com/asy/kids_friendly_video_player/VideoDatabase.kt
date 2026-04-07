@@ -1,7 +1,8 @@
-package com.example.kids_friendly_video_player
+package com.asy.kids_friendly_video_player
 
 import android.content.Context
 import androidx.room.*
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "videos")
 data class VideoEntity(
@@ -12,13 +13,23 @@ data class VideoEntity(
     val duration: Long,
     val previewTimestamp: Long,
     val folderPath: String,
-    val lastModified: Long
+    val lastModified: Long,
+    val isFavorite: Boolean = false
 )
 
 @Dao
 interface VideoDao {
     @Query("SELECT * FROM videos WHERE folderPath = :folderPath")
     suspend fun getVideosInFolder(folderPath: String): List<VideoEntity>
+
+    @Query("SELECT * FROM videos WHERE isFavorite = 1")
+    suspend fun getFavoriteVideos(): List<VideoEntity>
+
+    @Query("SELECT * FROM videos WHERE isFavorite = 1")
+    fun observeFavoriteVideos(): Flow<List<VideoEntity>>
+
+    @Query("UPDATE videos SET isFavorite = :isFavorite WHERE filePath = :filePath")
+    suspend fun updateFavorite(filePath: String, isFavorite: Boolean)
 
     @Query("SELECT * FROM videos")
     suspend fun getAllVideos(): List<VideoEntity>
@@ -33,7 +44,7 @@ interface VideoDao {
     suspend fun getVideo(filePath: String): VideoEntity?
 }
 
-@Database(entities = [VideoEntity::class], version = 1)
+@Database(entities = [VideoEntity::class], version = 3)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
 
@@ -47,7 +58,9 @@ abstract class VideoDatabase : RoomDatabase() {
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
-                ).build()
+                )
+                .fallbackToDestructiveMigration()
+                .build()
                 INSTANCE = instance
                 instance
             }
