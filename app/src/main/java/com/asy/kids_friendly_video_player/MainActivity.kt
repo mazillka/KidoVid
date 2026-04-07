@@ -749,18 +749,6 @@ class MainActivity : ComponentActivity() {
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Surface(
-                            modifier = Modifier.clickable { onDismiss() },
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                        ) {
-                            Text(
-                                stringResource(R.string.button_done),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-                            )
-                        }
                     }
 
                     Spacer(Modifier.height(if (isLandscape) 16.dp else 24.dp))
@@ -862,25 +850,6 @@ class MainActivity : ComponentActivity() {
                             )
 
                             Spacer(Modifier.height(32.dp))
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onDismiss() },
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier.padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        stringResource(R.string.button_done),
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
                         }
                     }
                 }
