@@ -142,6 +142,9 @@ class MainActivity : ComponentActivity() {
             var showSettings by remember { mutableStateOf(false) }
             var showLock by remember { mutableStateOf(false) }
             var isPremium by remember { mutableStateOf(SettingsManager.isPremium(context)) }
+            var scanProcessed by remember { mutableIntStateOf(0) }
+            var scanTotal by remember { mutableIntStateOf(0) }
+            var scanStatusText by remember { mutableStateOf("") }
 
             var sleepTimer by remember { mutableIntStateOf(SettingsManager.getSleepTimer(context)) }
             val snackbarHostState = remember { SnackbarHostState() }
@@ -287,6 +290,9 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(hasPermission, refreshTrigger, isPremium) {
                 if (hasPermission) {
                     isLoading = true
+                    scanProcessed = 0
+                    scanTotal = 0
+                    scanStatusText = ""
                     val scannedCategories = mutableListOf<VideoCategory>()
                     VideoScanner.scanCategories(context, isPremium)
                         .onCompletion {
@@ -307,8 +313,19 @@ class MainActivity : ComponentActivity() {
                             
                             isLoading = false
                         }
-                        .collect { category ->
-                            scannedCategories.add(category)
+                        .collect { update ->
+                            when (update) {
+                                is ScanUpdate.Progress -> {
+                                    scanProcessed = update.processed
+                                    scanTotal = update.total
+                                    scanStatusText = if (update.currentFolderName.isNotEmpty()) {
+                                        context.getString(R.string.scanning_folder, update.currentFolderName)
+                                    } else ""
+                                }
+                                is ScanUpdate.CategoryFound -> {
+                                    scannedCategories.add(update.category)
+                                }
+                            }
                         }
                 }
             }
@@ -389,7 +406,7 @@ class MainActivity : ComponentActivity() {
                                     SettingsManager.setSleepTimer(context, it)
                                 }
                             )
-                        } else if (!isLoading || categories.isNotEmpty()) {
+                        } else {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -491,19 +508,6 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
-                                if (isLoading && categories.isNotEmpty()) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize()
-                                            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(64.dp)
-                                        )
-                                    }
-                                }
-
                                 if (showLock) {
                                     ParentalLockDialog(
                                         onDismiss = { showLock = false },
@@ -512,6 +516,49 @@ class MainActivity : ComponentActivity() {
                                             showSettings = true
                                         }
                                     )
+                                }
+                            }
+                        }
+                        
+                        if (isLoading) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f))
+                                    .clickable(enabled = false) {}, // Block interaction
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    val progressValue = if (scanTotal > 0) scanProcessed.toFloat() / scanTotal else 0f
+                                    CircularProgressIndicator(
+                                        progress = { progressValue },
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(84.dp),
+                                        strokeWidth = 8.dp,
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    )
+                                    
+                                    Spacer(Modifier.height(24.dp))
+                                    
+                                    if (scanTotal > 0) {
+                                        Text(
+                                            "$scanProcessed / $scanTotal",
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+
+                                    if (scanStatusText.isNotEmpty()) {
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(
+                                            scanStatusText,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(horizontal = 32.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

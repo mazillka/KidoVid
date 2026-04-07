@@ -50,9 +50,6 @@ fun KidsTopBar(
     val context = androidx.compose.ui.platform.LocalContext.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val otherCategoryName = stringResource(R.string.category_other)
-    val otherCategory = categories.find { it.name.equals(otherCategoryName, ignoreCase = true) }
-    val filteredCategories = categories.filter { !it.name.equals(otherCategoryName, ignoreCase = true) }
 
     Box(
         modifier = Modifier
@@ -78,20 +75,8 @@ fun KidsTopBar(
                 )
             }
 
-            // 2. Other (immediately after All)
-            if (otherCategory != null) {
-                item {
-                    CategoryChip(
-                        text = otherCategory.name,
-                        icon = getCategoryIcon(otherCategory.name, context),
-                        isSelected = selectedCategory == otherCategory,
-                        onClick = { onCategorySelected(otherCategory) }
-                    )
-                }
-            }
-
-            // 3. Main categories
-            items(filteredCategories) { category ->
+            // 2. Folder-based categories (including subfolders)
+            items(categories) { category ->
                 CategoryChip(
                     text = category.name,
                     icon = getCategoryIcon(category.name, context),
@@ -100,7 +85,7 @@ fun KidsTopBar(
                 )
             }
             
-            // 4. Settings (last)
+            // 3. Settings (last)
             item {
                 IconButton(
                     onClick = onSettingsClicked,

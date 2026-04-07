@@ -59,4 +59,5 @@
     <string name="theme_light">Light</string>
     <string name="theme_oled">OLED</string>
     <string name="theme_color">Color</string>
+    <string name="scanning_folder">Scanning: %1$s</string>
 </resources>
