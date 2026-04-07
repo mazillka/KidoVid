@@ -16,12 +16,11 @@ import java.io.File
 import java.util.Locale
 
 object VideoScanner {
-    fun scanCategories(context: Context): Flow<VideoCategory> = flow {
+    fun scanCategories(context: Context, isPremium: Boolean): Flow<VideoCategory> = flow {
         val supportedExtensions = listOf("mp4", "mkv", "avi", "mov", "webm")
         val rootUris = SettingsManager.getRootFolders(context)
         val database = VideoDatabase.getDatabase(context)
         val videoDao = database.videoDao()
-        val isPremium = SettingsManager.isPremium(context)
         var totalVideosFound = 0
 
         for (uriString in rootUris) {

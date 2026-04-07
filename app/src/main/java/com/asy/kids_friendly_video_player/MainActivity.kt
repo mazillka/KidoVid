@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -138,7 +139,6 @@ class MainActivity : ComponentActivity() {
             var showSettings by remember { mutableStateOf(false) }
             var showLock by remember { mutableStateOf(false) }
             var isPremium by remember { mutableStateOf(SettingsManager.isPremium(context)) }
-            var hasShownPremiumLimit by remember { mutableStateOf(false) }
 
             var sleepTimer by remember { mutableIntStateOf(SettingsManager.getSleepTimer(context)) }
             val snackbarHostState = remember { SnackbarHostState() }
@@ -215,7 +215,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(hasPermission) {
+            LaunchedEffect(hasPermission, isPremium) {
                 if (hasPermission) {
                     VideoDatabase.getDatabase(context).videoDao().observeFavoriteVideos()
                         .collect { favorites ->
@@ -281,33 +281,30 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(hasPermission, refreshTrigger) {
+            LaunchedEffect(hasPermission, refreshTrigger, isPremium) {
                 if (hasPermission) {
                     isLoading = true
-                    hasShownPremiumLimit = false
                     val scannedCategories = mutableListOf<VideoCategory>()
-                    VideoScanner.scanCategories(context)
+                    VideoScanner.scanCategories(context, isPremium)
                         .onCompletion {
                             // Clear only non-favorite categories
                             val favoriteCategoryName = context.getString(R.string.category_favorite)
                             val favoriteCat = categories.find { it.name == favoriteCategoryName }
+                            
+                            // Re-sync selectedCategory if it was a folder category
+                            val currentSelectedName = selectedCategory?.name
+                            
                             categories.clear()
                             if (favoriteCat != null) categories.add(favoriteCat)
-
                             categories.addAll(scannedCategories)
+                            
+                            if (currentSelectedName != null) {
+                                selectedCategory = categories.find { it.name == currentSelectedName }
+                            }
+                            
                             isLoading = false
                         }
                         .collect { category ->
-                            if (!isPremium) {
-                                val totalCurrentlyInScanned =
-                                    scannedCategories.sumOf { it.videos.size }
-                                if (totalCurrentlyInScanned + category.videos.size >= 7 && !hasShownPremiumLimit) {
-                                    hasShownPremiumLimit = true
-                                    withContext(Dispatchers.Main) {
-                                        Toast.makeText(context, R.string.premium_limit_videos, Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            }
                             scannedCategories.add(category)
                         }
                 }
@@ -441,7 +438,7 @@ class MainActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(24.dp)
                                     ) {
-                                        if (categories.isEmpty()) {
+                                        if (categories.isEmpty() && !isLoading) {
                                             item(
                                                 span = { GridItemSpan(maxLineSpan) },
                                                 key = "empty_state"
@@ -488,6 +485,19 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             )
                                         }
+                                    }
+                                }
+
+                                if (isLoading && categories.isNotEmpty()) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize()
+                                            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator(
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(64.dp)
+                                        )
                                     }
                                 }
 
