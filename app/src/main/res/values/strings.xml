@@ -59,5 +59,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_oled">OLED</string>
     <string name="theme_color">Color</string>
+    <string name="label_random_previews">Random Previews</string>
+    <string name="subtitle_random_previews">Show random frames as thumbnails</string>
     <string name="scanning_folder">Scanning: %1$s</string>
 </resources>

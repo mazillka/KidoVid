@@ -243,13 +243,24 @@ object VideoScanner {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, uri)
-            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0L
-            val bitmap = retriever.getFrameAtTime(1000000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            val durationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+            val duration = durationStr?.toLong() ?: 0L
+            
+            val isRandom = SettingsManager.isRandomPreviewsEnabled(context)
+            val timeUs = if (isRandom && duration > 0) {
+                (0..duration).random() * 1000
+            } else {
+                1000000L
+            }
+            
+            val bitmap = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 ?: retriever.frameAtTime
             
             var thumbPath: String? = null
             bitmap?.let {
-                val thumbFile = File(context.cacheDir, "thumb_${path.hashCode()}.jpg")
+                // Use a unique name if random to avoid cache hits if we want to refresh
+                val suffix = if (isRandom) "_${System.currentTimeMillis()}" else ""
+                val thumbFile = File(context.cacheDir, "thumb_${path.hashCode()}$suffix.jpg")
                 thumbFile.outputStream().use { out ->
                     it.compress(Bitmap.CompressFormat.JPEG, 75, out)
                 }

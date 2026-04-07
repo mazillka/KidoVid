@@ -66,6 +66,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -142,6 +143,7 @@ class MainActivity : ComponentActivity() {
             var showSettings by remember { mutableStateOf(false) }
             var showLock by remember { mutableStateOf(false) }
             var isPremium by remember { mutableStateOf(SettingsManager.isPremium(context)) }
+            var randomPreviews by remember { mutableStateOf(SettingsManager.isRandomPreviewsEnabled(context)) }
             var scanProcessed by remember { mutableIntStateOf(0) }
             var scanTotal by remember { mutableIntStateOf(0) }
             var scanStatusText by remember { mutableStateOf("") }
@@ -404,6 +406,12 @@ class MainActivity : ComponentActivity() {
                                 onSleepTimerChanged = {
                                     sleepTimer = it
                                     SettingsManager.setSleepTimer(context, it)
+                                },
+                                randomPreviews = randomPreviews,
+                                onRandomPreviewsChanged = {
+                                    randomPreviews = it
+                                    SettingsManager.setRandomPreviewsEnabled(context, it)
+                                    refreshTrigger++
                                 }
                             )
                         } else {
@@ -788,7 +796,9 @@ class MainActivity : ComponentActivity() {
         isPremium: Boolean,
         onPremiumChanged: (Boolean) -> Unit,
         sleepTimer: Int,
-        onSleepTimerChanged: (Int) -> Unit
+        onSleepTimerChanged: (Int) -> Unit,
+        randomPreviews: Boolean,
+        onRandomPreviewsChanged: (Boolean) -> Unit
     ) {
         val context = LocalContext.current
         val configuration = LocalConfiguration.current
@@ -957,6 +967,9 @@ class MainActivity : ComponentActivity() {
                     onGridColumnsLandscapeChanged
                 )
 
+                Spacer(Modifier.height(24.dp))
+                RandomPreviewsOption(randomPreviews, onRandomPreviewsChanged)
+
                 Spacer(Modifier.height(32.dp))
                 PremiumFeaturesSection(
                     isPremium,
@@ -967,6 +980,38 @@ class MainActivity : ComponentActivity() {
 
                 Spacer(Modifier.height(32.dp))
             }
+        }
+    }
+
+    @Composable
+    fun RandomPreviewsOption(
+        enabled: Boolean,
+        onEnabledChanged: (Boolean) -> Unit
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEnabledChanged(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.label_random_previews),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    stringResource(R.string.subtitle_random_previews),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChanged
+            )
         }
     }
 

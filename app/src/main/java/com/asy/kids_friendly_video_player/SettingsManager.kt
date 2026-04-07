@@ -13,6 +13,7 @@ object SettingsManager {
     private const val KEY_THEME_MODE = "theme_mode" // 0: Dark, 1: Light, 2: OLED, 3: Color
     private const val KEY_IS_PREMIUM = "is_premium"
     private const val KEY_SLEEP_TIMER = "sleep_timer_minutes"
+    private const val KEY_RANDOM_PREVIEWS = "random_previews"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -85,5 +86,13 @@ object SettingsManager {
 
     fun getGridColumnsLandscape(context: Context): Int {
         return getPrefs(context).getInt(KEY_GRID_COLUMNS_LANDSCAPE, 0)
+    }
+
+    fun isRandomPreviewsEnabled(context: Context): Boolean {
+        return getPrefs(context).getBoolean(KEY_RANDOM_PREVIEWS, true)
+    }
+
+    fun setRandomPreviewsEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit { putBoolean(KEY_RANDOM_PREVIEWS, enabled) }
     }
 }
