@@ -29,6 +29,7 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Size
 import com.asy.kids_friendly_video_player.ui.theme.KidsRed
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 @Composable
@@ -36,7 +37,9 @@ fun VideoCard(
     video: VideoItem,
     getPlaylist: () -> List<VideoItem>,
     modifier: Modifier = Modifier,
-    onClickOverride: (() -> Unit)? = null
+    onClickOverride: (() -> Unit)? = null,
+    onFavoriteLimitReached: (() -> Unit)? = null,
+    onFavoriteChanged: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -99,9 +102,21 @@ fun VideoCard(
                         .padding(8.dp)
                         .size(36.dp)
                         .clickable {
-                            isFavorite = !isFavorite
-                            scope.launch(Dispatchers.IO) {
-                                VideoDatabase.getDatabase(context).videoDao().updateFavorite(video.filePath, isFavorite)
+                            val isPremium = SettingsManager.isPremium(context)
+                            scope.launch {
+                                val currentFavoritesCount = withContext(Dispatchers.IO) {
+                                    VideoDatabase.getDatabase(context).videoDao().getFavoriteVideos().size
+                                }
+                                
+                                if (!isFavorite && !isPremium && currentFavoritesCount >= 3) {
+                                    onFavoriteLimitReached?.invoke()
+                                } else {
+                                    isFavorite = !isFavorite
+                                    onFavoriteChanged?.invoke(isFavorite)
+                                    withContext(Dispatchers.IO) {
+                                        VideoDatabase.getDatabase(context).videoDao().updateFavorite(video.filePath, isFavorite)
+                                    }
+                                }
                             }
                         },
                     color = Color.Black.copy(alpha = 0.5f),
