@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
             var showSettings by remember { mutableStateOf(false) }
             var showLock by remember { mutableStateOf(false) }
             var isPremium by remember { mutableStateOf(SettingsManager.isPremium(context)) }
+            var showPremiumLimitMessage by remember { mutableStateOf(false) }
             var sleepTimer by remember { mutableIntStateOf(SettingsManager.getSleepTimer(context)) }
 
             LaunchedEffect(sleepTimer) {
@@ -224,6 +225,12 @@ class MainActivity : ComponentActivity() {
                             isLoading = false
                         }
                         .collect { category ->
+                            if (!isPremium) {
+                                val totalCurrentlyInScanned = scannedCategories.sumOf { it.videos.size }
+                                if (totalCurrentlyInScanned + category.videos.size >= 7 && !showPremiumLimitMessage) {
+                                    showPremiumLimitMessage = true
+                                }
+                            }
                             scannedCategories.add(category)
                         }
                 }
@@ -333,6 +340,27 @@ class MainActivity : ComponentActivity() {
                                         )
                                     }
                                 }
+                            }
+
+                            if (showPremiumLimitMessage) {
+                                AlertDialog(
+                                    onDismissRequest = { showPremiumLimitMessage = false },
+                                    title = { Text("Limit Reached") },
+                                    text = { Text("Non-Premium users can only see 7 videos. Please upgrade to Premium to unlock your full library.") },
+                                    confirmButton = {
+                                        Button(onClick = { 
+                                            showPremiumLimitMessage = false
+                                            showSettings = true 
+                                        }) {
+                                            Text("Go to Settings")
+                                        }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = { showPremiumLimitMessage = false }) {
+                                            Text("Dismiss")
+                                        }
+                                    }
+                                )
                             }
 
                             if (showLock) {

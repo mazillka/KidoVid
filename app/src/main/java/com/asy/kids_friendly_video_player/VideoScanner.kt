@@ -21,15 +21,17 @@ object VideoScanner {
         val rootUris = SettingsManager.getRootFolders(context)
         val database = VideoDatabase.getDatabase(context)
         val videoDao = database.videoDao()
+        val isPremium = SettingsManager.isPremium(context)
+        var totalVideosFound = 0
 
         for (uriString in rootUris) {
             yield()
             
             try {
                 if (uriString.startsWith("content://")) {
-                    scanContentUri(context, uriString, supportedExtensions, videoDao, this)
+                    totalVideosFound = scanContentUri(context, uriString, supportedExtensions, videoDao, this, isPremium, totalVideosFound)
                 } else {
-                    scanRawPath(context, uriString, supportedExtensions, videoDao, this)
+                    totalVideosFound = scanRawPath(context, uriString, supportedExtensions, videoDao, this, isPremium, totalVideosFound)
                 }
             } catch (e: Exception) {
                 Log.e("VideoScanner", "Error scanning $uriString", e)
@@ -42,8 +44,11 @@ object VideoScanner {
         uriString: String,
         supportedExtensions: List<String>,
         videoDao: VideoDao,
-        scope: FlowCollector<VideoCategory>
-    ) {
+        scope: FlowCollector<VideoCategory>,
+        isPremium: Boolean,
+        currentTotal: Int
+    ): Int {
+        var total = currentTotal
         val rootUri = Uri.parse(uriString)
         val rootDoc = DocumentFile.fromTreeUri(context, rootUri)
         if (rootDoc != null && rootDoc.exists() && rootDoc.isDirectory) {
@@ -51,9 +56,11 @@ object VideoScanner {
             val files = rootDoc.listFiles()
             for (fileDoc in files) {
                 yield()
+                if (!isPremium && total >= 7) break
+
                 if (fileDoc.isDirectory) {
                     val videos = mutableListOf<VideoItem>()
-                    findVideosInDocumentRecursively(context, fileDoc, supportedExtensions, videos, videoDao)
+                    total = findVideosInDocumentRecursively(context, fileDoc, supportedExtensions, videos, videoDao, isPremium, total)
                     if (videos.isNotEmpty()) {
                         scope.emit(
                             VideoCategory(
@@ -66,6 +73,7 @@ object VideoScanner {
                     val name = fileDoc.name?.lowercase(Locale.ROOT) ?: ""
                     if (extensionsMatch(name, supportedExtensions)) {
                         rootVideos.add(createOrGetVideoItem(context, fileDoc, videoDao))
+                        total++
                     }
                 }
             }
@@ -73,6 +81,7 @@ object VideoScanner {
                 scope.emit(VideoCategory(name = "Other", videos = rootVideos))
             }
         }
+        return total
     }
 
     private suspend fun scanRawPath(
@@ -80,8 +89,11 @@ object VideoScanner {
         path: String,
         supportedExtensions: List<String>,
         videoDao: VideoDao,
-        scope: FlowCollector<VideoCategory>
-    ) {
+        scope: FlowCollector<VideoCategory>,
+        isPremium: Boolean,
+        currentTotal: Int
+    ): Int {
+        var total = currentTotal
         val rootFile = File(path)
         if (rootFile.exists() && rootFile.isDirectory) {
             val rootVideos = mutableListOf<VideoItem>()
@@ -89,15 +101,18 @@ object VideoScanner {
             if (files != null) {
                 for (file in files) {
                     yield()
+                    if (!isPremium && total >= 7) break
+
                     if (file.isDirectory) {
                         val videos = mutableListOf<VideoItem>()
-                        findVideosInRawPathRecursively(context, file, supportedExtensions, videos, videoDao)
+                        total = findVideosInRawPathRecursively(context, file, supportedExtensions, videos, videoDao, isPremium, total)
                         if (videos.isNotEmpty()) {
                             scope.emit(VideoCategory(name = file.name, videos = videos))
                         }
                     } else if (file.isFile) {
                         if (extensionsMatch(file.name.lowercase(Locale.ROOT), supportedExtensions)) {
                             rootVideos.add(createOrGetVideoItemFromFile(context, file, videoDao))
+                            total++
                         }
                     }
                 }
@@ -106,6 +121,7 @@ object VideoScanner {
                 scope.emit(VideoCategory(name = "Other", videos = rootVideos))
             }
         }
+        return total
     }
 
     private suspend fun findVideosInRawPathRecursively(
@@ -113,20 +129,27 @@ object VideoScanner {
         directory: File,
         extensions: List<String>,
         result: MutableList<VideoItem>,
-        videoDao: VideoDao
-    ) {
+        videoDao: VideoDao,
+        isPremium: Boolean,
+        currentTotal: Int
+    ): Int {
+        var total = currentTotal
         val files = directory.listFiles()
         if (files != null) {
             for (file in files) {
+                yield()
+                if (!isPremium && total >= 7) break
                 if (file.isDirectory) {
-                    findVideosInRawPathRecursively(context, file, extensions, result, videoDao)
+                    total = findVideosInRawPathRecursively(context, file, extensions, result, videoDao, isPremium, total)
                 } else if (file.isFile) {
                     if (extensionsMatch(file.name.lowercase(Locale.ROOT), extensions)) {
                         result.add(createOrGetVideoItemFromFile(context, file, videoDao))
+                        total++
                     }
                 }
             }
         }
+        return total
     }
 
     private suspend fun createOrGetVideoItemFromFile(
@@ -297,18 +320,25 @@ object VideoScanner {
         directory: DocumentFile,
         extensions: List<String>,
         result: MutableList<VideoItem>,
-        videoDao: VideoDao
-    ) {
+        videoDao: VideoDao,
+        isPremium: Boolean,
+        currentTotal: Int
+    ): Int {
+        var total = currentTotal
         val files = directory.listFiles()
-        files.forEach { fileDoc ->
+        for (fileDoc in files) {
+            yield()
+            if (!isPremium && total >= 7) break
             if (fileDoc.isDirectory) {
-                findVideosInDocumentRecursively(context, fileDoc, extensions, result, videoDao)
+                total = findVideosInDocumentRecursively(context, fileDoc, extensions, result, videoDao, isPremium, total)
             } else if (fileDoc.isFile) {
                 val name = fileDoc.name?.lowercase(Locale.ROOT) ?: ""
                 if (extensionsMatch(name, extensions)) {
                     result.add(createOrGetVideoItem(context, fileDoc, videoDao))
+                    total++
                 }
             }
         }
+        return total
     }
 }
