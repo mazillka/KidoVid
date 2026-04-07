@@ -64,7 +64,7 @@ object VideoScanner {
                     if (videos.isNotEmpty()) {
                         scope.emit(
                             VideoCategory(
-                                name = fileDoc.name ?: "Unknown",
+                                name = fileDoc.name ?: context.getString(R.string.unknown_name),
                                 videos = videos
                             )
                         )
@@ -78,7 +78,7 @@ object VideoScanner {
                 }
             }
             if (rootVideos.isNotEmpty()) {
-                scope.emit(VideoCategory(name = "Other", videos = rootVideos))
+                scope.emit(VideoCategory(name = context.getString(R.string.category_other), videos = rootVideos))
             }
         }
         return total
@@ -118,7 +118,7 @@ object VideoScanner {
                 }
             }
             if (rootVideos.isNotEmpty()) {
-                scope.emit(VideoCategory(name = "Other", videos = rootVideos))
+                scope.emit(VideoCategory(name = context.getString(R.string.category_other), videos = rootVideos))
             }
         }
         return total
@@ -232,7 +232,7 @@ object VideoScanner {
 
         val videoItem = VideoItem(
             filePath = filePath,
-            title = fileDoc.name?.substringBeforeLast(".") ?: "Unknown",
+            title = fileDoc.name?.substringBeforeLast(".") ?: context.getString(R.string.unknown_name),
             thumbnail = actualThumb ?: filePath,
             lastPosition = progress.first,
             duration = duration,

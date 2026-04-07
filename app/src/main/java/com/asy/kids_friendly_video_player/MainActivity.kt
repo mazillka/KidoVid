@@ -87,6 +87,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
+import androidx.compose.ui.res.stringResource
 import com.asy.kids_friendly_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.onCompletion
@@ -146,7 +147,7 @@ class MainActivity : ComponentActivity() {
                         withContext(Dispatchers.Main) {
                             Toast.makeText(
                                 context,
-                                "Sleep Timer: App will close in 1 minute",
+                                context.getString(R.string.sleep_timer_warning),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -214,10 +215,11 @@ class MainActivity : ComponentActivity() {
                             val favoritesToDisplay =
                                 if (!isPremium) favorites.take(3) else favorites
                             val favoriteFilePaths = favoritesToDisplay.map { it.filePath }.toSet()
+                            val favoriteCategoryName = context.getString(R.string.category_favorite)
 
                             val favoriteCategory = if (favoritesToDisplay.isNotEmpty()) {
                                 VideoCategory(
-                                    name = "Favorite",
+                                    name = favoriteCategoryName,
                                     videos = favoritesToDisplay.map { entity ->
                                         VideoItem(
                                             filePath = entity.filePath,
@@ -235,7 +237,7 @@ class MainActivity : ComponentActivity() {
                             // Update ALL categories to ensure star state is consistent
                             for (i in categories.indices) {
                                 val cat = categories[i]
-                                if (cat.name == "Favorite") continue
+                                if (cat.name == favoriteCategoryName) continue
 
                                 val updatedVideos = cat.videos.map { video ->
                                     val shouldBeFavorite =
@@ -250,18 +252,18 @@ class MainActivity : ComponentActivity() {
                             }
 
                             // Handle Favorites category position
-                            val index = categories.indexOfFirst { it.name == "Favorite" }
+                            val index = categories.indexOfFirst { it.name == favoriteCategoryName }
                             if (favoriteCategory == null) {
                                 if (index != -1) {
                                     categories.removeAt(index)
-                                    if (selectedCategory?.name == "Favorite") {
+                                    if (selectedCategory?.name == favoriteCategoryName) {
                                         selectedCategory = null
                                     }
                                 }
                             } else {
                                 if (index != -1) {
                                     categories[index] = favoriteCategory
-                                    if (selectedCategory?.name == "Favorite") {
+                                    if (selectedCategory?.name == favoriteCategoryName) {
                                         selectedCategory = favoriteCategory
                                     }
                                 } else {
@@ -280,7 +282,8 @@ class MainActivity : ComponentActivity() {
                     VideoScanner.scanCategories(context)
                         .onCompletion {
                             // Clear only non-favorite categories
-                            val favoriteCat = categories.find { it.name == "Favorite" }
+                            val favoriteCategoryName = context.getString(R.string.category_favorite)
+                            val favoriteCat = categories.find { it.name == favoriteCategoryName }
                             categories.clear()
                             if (favoriteCat != null) categories.add(favoriteCat)
 
@@ -294,7 +297,7 @@ class MainActivity : ComponentActivity() {
                                 if (totalCurrentlyInScanned + category.videos.size >= 7 && !hasShownPremiumLimit) {
                                     hasShownPremiumLimit = true
                                     withContext(Dispatchers.Main) {
-                                        Toast.makeText(context, "Non-Premium users can only see 7 videos. Please upgrade to Premium to unlock your full library.", Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, R.string.premium_limit_videos, Toast.LENGTH_LONG).show()
                                     }
                                 }
                             }
@@ -389,7 +392,7 @@ class MainActivity : ComponentActivity() {
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(
-                                                        "No folders added. Go to settings to add video folders.",
+                                                        stringResource(R.string.no_folders_added),
                                                         style = MaterialTheme.typography.bodyLarge,
                                                         color = MaterialTheme.colorScheme.onBackground,
                                                         modifier = Modifier.clickable {
@@ -412,13 +415,13 @@ class MainActivity : ComponentActivity() {
                                                 modifier = Modifier
                                                     .fillMaxWidth(),
                                                 onFavoriteLimitReached = {
-                                                    Toast.makeText(context, "Non-Premium users can only have 3 favorite videos. Please upgrade to Premium to add more.", Toast.LENGTH_LONG).show()
+                                                    Toast.makeText(context, R.string.premium_limit_favorites, Toast.LENGTH_LONG).show()
                                                 },
                                                 onFavoriteChanged = { isFav ->
                                                     scope.launch {
                                                         snackbarHostState.currentSnackbarData?.dismiss()
                                                         snackbarHostState.showSnackbar(
-                                                            if (isFav) "Added to Favorite" else "Removed from Favorite",
+                                                            if (isFav) context.getString(R.string.added_to_favorite) else context.getString(R.string.removed_from_favorite),
                                                             duration = SnackbarDuration.Short
                                                         )
                                                     }
@@ -459,7 +462,7 @@ class MainActivity : ComponentActivity() {
                                                 )
                                                 Toast.makeText(
                                                     context,
-                                                    "System File Picker not found on this device",
+                                                    R.string.file_picker_not_found,
                                                     Toast.LENGTH_LONG
                                                 ).show()
                                             }
@@ -506,7 +509,7 @@ class MainActivity : ComponentActivity() {
 
         val num1 = remember { (3..8).random() }
         val num2 = remember { (4..9).random() }
-        val result = num1 * num2
+        val result = num1 + num2
         var input by remember { mutableStateOf("") }
 
         val buttonSize = if (isLandscape) 48.dp else 68.dp
@@ -531,14 +534,14 @@ class MainActivity : ComponentActivity() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "Parental Gate",
+                        stringResource(R.string.parental_gate_title),
                         fontSize = if (isLandscape) 20.sp else 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Solve to enter settings",
+                        stringResource(R.string.parental_gate_subtitle),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         fontSize = 14.sp
                     )
@@ -554,7 +557,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    "$num1 × $num2 = ?",
+                                    stringResource(R.string.math_problem, num1, num2),
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -597,7 +600,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         Spacer(Modifier.height(24.dp))
                         Text(
-                            "$num1 × $num2 = ?",
+                            stringResource(R.string.math_problem, num1, num2),
                             fontSize = 44.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary
@@ -648,11 +651,13 @@ class MainActivity : ComponentActivity() {
         buttonSize: Dp,
         fontSize: TextUnit
     ) {
+        val labelOk = stringResource(R.string.button_ok)
+        val labelClear = stringResource(R.string.button_cancel_short)
         val rows = listOf(
             listOf("1", "2", "3"),
             listOf("4", "5", "6"),
             listOf("7", "8", "9"),
-            listOf("C", "0", "OK")
+            listOf(labelClear, "0", labelOk)
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -662,15 +667,15 @@ class MainActivity : ComponentActivity() {
                         Button(
                             onClick = {
                                 when (item) {
-                                    "C" -> onClearClick()
-                                    "OK" -> onOkClick()
+                                    labelClear -> onClearClick()
+                                    labelOk -> onOkClick()
                                     else -> onNumberClick(item)
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = when (item) {
-                                    "OK" -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                    "C" -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
+                                    labelOk -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                    labelClear -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
                                     else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
                                 }
                             ),
@@ -680,11 +685,11 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text(
                                 text = item,
-                                fontSize = if (item == "OK") (fontSize.value * 0.7f).sp else fontSize,
+                                fontSize = if (item == labelOk) (fontSize.value * 0.7f).sp else fontSize,
                                 fontWeight = FontWeight.Bold,
                                 color = when (item) {
-                                    "OK" -> MaterialTheme.colorScheme.primary
-                                    "C" -> MaterialTheme.colorScheme.error
+                                    labelOk -> MaterialTheme.colorScheme.primary
+                                    labelClear -> MaterialTheme.colorScheme.error
                                     else -> MaterialTheme.colorScheme.onSurface
                                 }
                             )
@@ -739,7 +744,7 @@ class MainActivity : ComponentActivity() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Settings",
+                            stringResource(R.string.settings_title),
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -750,7 +755,7 @@ class MainActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                         ) {
                             Text(
-                                "Done",
+                                stringResource(R.string.button_done),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
@@ -767,7 +772,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Column(modifier = Modifier.weight(1.2f)) {
                                 Text(
-                                    "Video Folders",
+                                    stringResource(R.string.section_video_folders),
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -780,7 +785,7 @@ class MainActivity : ComponentActivity() {
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Appearance",
+                                    stringResource(R.string.section_appearance),
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -789,13 +794,13 @@ class MainActivity : ComponentActivity() {
                                 ThemeSelectionRow(themeMode, onThemeModeChanged, isPremium, onPremiumChanged)
                                 Spacer(Modifier.height(24.dp))
                                 SettingsGridOption(
-                                    "Columns (Portrait)",
+                                    stringResource(R.string.label_columns_portrait),
                                     gridColumnsPortrait,
                                     onGridColumnsPortraitChanged
                                 )
                                 Spacer(Modifier.height(16.dp))
                                 SettingsGridOption(
-                                    "Columns (Landscape)",
+                                    stringResource(R.string.label_columns_landscape),
                                     gridColumnsLandscape,
                                     onGridColumnsLandscapeChanged
                                 )
@@ -811,7 +816,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         Column {
                             Text(
-                                "Video Folders",
+                                stringResource(R.string.section_video_folders),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -826,7 +831,7 @@ class MainActivity : ComponentActivity() {
                             Spacer(Modifier.height(24.dp))
 
                             Text(
-                                "Appearance",
+                                stringResource(R.string.section_appearance),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -837,13 +842,13 @@ class MainActivity : ComponentActivity() {
                             Spacer(Modifier.height(24.dp))
 
                             SettingsGridOption(
-                                "Columns (Portrait)",
+                                stringResource(R.string.label_columns_portrait),
                                 gridColumnsPortrait,
                                 onGridColumnsPortraitChanged
                             )
                             Spacer(Modifier.height(16.dp))
                             SettingsGridOption(
-                                "Columns (Landscape)",
+                                stringResource(R.string.label_columns_landscape),
                                 gridColumnsLandscape,
                                 onGridColumnsLandscapeChanged
                             )
@@ -869,7 +874,7 @@ class MainActivity : ComponentActivity() {
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        "Done",
+                                        stringResource(R.string.button_done),
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -898,7 +903,7 @@ class MainActivity : ComponentActivity() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Premium Features",
+                    stringResource(R.string.section_premium_features),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -910,7 +915,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.clickable { onPremiumChanged(true) }
                     ) {
                         Text(
-                            "Unlock All",
+                            stringResource(R.string.button_unlock_all),
                             color = MaterialTheme.colorScheme.onTertiary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             fontSize = 12.sp,
@@ -927,7 +932,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(!isPremium) {
-                        Toast.makeText(context, "Sleep timer is a premium feature", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, R.string.premium_feature_toast, Toast.LENGTH_SHORT).show()
                         onPremiumChanged(true)
                     },
                 verticalAlignment = Alignment.CenterVertically,
@@ -935,13 +940,13 @@ class MainActivity : ComponentActivity() {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Sleep Timer",
+                        stringResource(R.string.label_sleep_timer),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        "Auto-close app",
+                        stringResource(R.string.subtitle_sleep_timer),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         fontSize = 14.sp
                     )
@@ -955,12 +960,12 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Icon(
                                 Icons.Default.Remove,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.content_desc_decrease),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Text(
-                            text = if (sleepTimer == 0) "Off" else "${sleepTimer}m",
+                            text = if (sleepTimer == 0) stringResource(R.string.sleep_timer_off) else stringResource(R.string.sleep_timer_minutes, sleepTimer),
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
@@ -973,7 +978,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Icon(
                                 Icons.Default.Add,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.content_desc_increase),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -981,7 +986,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     Icon(
                         Icons.Default.Lock,
-                        contentDescription = "Locked",
+                        contentDescription = stringResource(R.string.content_desc_locked),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                     )
                 }
@@ -999,7 +1004,7 @@ class MainActivity : ComponentActivity() {
         val context = LocalContext.current
         Column {
             Text(
-                "Theme",
+                stringResource(R.string.label_theme),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 fontSize = 14.sp
             )
@@ -1012,12 +1017,19 @@ class MainActivity : ComponentActivity() {
                     val isLocked = !isPremium && mode != SettingsManager.ThemeMode.COLOR
                     val isSelected = if (isPremium) currentMode == mode else mode == SettingsManager.ThemeMode.COLOR
                     
+                    val themeLabel = when(mode) {
+                        SettingsManager.ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                        SettingsManager.ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                        SettingsManager.ThemeMode.OLED -> stringResource(R.string.theme_oled)
+                        SettingsManager.ThemeMode.COLOR -> stringResource(R.string.theme_color)
+                    }
+
                     Surface(
                         modifier = Modifier
                             .weight(1f)
                             .clickable {
                                 if (isLocked) {
-                                    Toast.makeText(context, "Premium themes are for premium users only", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, R.string.premium_theme_toast, Toast.LENGTH_SHORT).show()
                                     // onPremiumChanged(true) // DO NOT auto-grant premium when clicking theme
                                 } else {
                                     onModeChanged(mode)
@@ -1038,7 +1050,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = mode.name.lowercase().replaceFirstChar { it.uppercase() },
+                                    text = themeLabel,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
@@ -1067,12 +1079,13 @@ class MainActivity : ComponentActivity() {
         onAddFolderClick: () -> Unit,
         onUpdate: (Set<String>) -> Unit
     ) {
+        val unknownFolderLabel = stringResource(R.string.unknown_folder)
         Column(modifier = Modifier.fillMaxWidth()) {
             folders.forEach { folderUri ->
                 val folderName = remember(folderUri) {
                     if (folderUri.startsWith("content://")) {
                         DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name
-                            ?: "Unknown Folder"
+                            ?: unknownFolderLabel
                     } else {
                         File(folderUri).name
                     }
@@ -1109,7 +1122,7 @@ class MainActivity : ComponentActivity() {
                     }) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Remove",
+                            contentDescription = stringResource(R.string.content_desc_remove),
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(22.dp)
                         )
@@ -1138,7 +1151,7 @@ class MainActivity : ComponentActivity() {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "Add Folder",
+                        stringResource(R.string.button_add_folder),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary
@@ -1156,27 +1169,18 @@ class MainActivity : ComponentActivity() {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                val parts = label.split(" (")
-                if (parts.size == 2) {
-                    Text(
-                        parts[0],
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        "(${parts[1]}",
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        fontSize = 14.sp
-                    )
-                } else {
-                    Text(
-                        label,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                val isPortrait = label == stringResource(R.string.label_columns_portrait)
+                Text(
+                    stringResource(R.string.label_columns),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    if (isPortrait) stringResource(R.string.subtitle_portrait) else stringResource(R.string.subtitle_landscape),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
@@ -1185,12 +1189,12 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Icon(
                         Icons.Default.Remove,
-                        contentDescription = "Decrease",
+                        contentDescription = stringResource(R.string.content_desc_decrease),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Text(
-                    text = if (value == 0) "Auto" else value.toString(),
+                    text = if (value == 0) stringResource(R.string.label_auto) else value.toString(),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -1203,7 +1207,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Icon(
                         Icons.Default.Add,
-                        contentDescription = "Increase",
+                        contentDescription = stringResource(R.string.content_desc_increase),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }

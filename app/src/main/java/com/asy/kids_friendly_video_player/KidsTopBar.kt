@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,10 +47,12 @@ fun KidsTopBar(
     onCategorySelected: (VideoCategory?) -> Unit,
     onSettingsClicked: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val otherCategory = categories.find { it.name.equals("Other", ignoreCase = true) }
-    val filteredCategories = categories.filter { !it.name.equals("Other", ignoreCase = true) }
+    val otherCategoryName = stringResource(R.string.category_other)
+    val otherCategory = categories.find { it.name.equals(otherCategoryName, ignoreCase = true) }
+    val filteredCategories = categories.filter { !it.name.equals(otherCategoryName, ignoreCase = true) }
 
     Box(
         modifier = Modifier
@@ -68,7 +71,7 @@ fun KidsTopBar(
             // 1. All
             item {
                 CategoryChip(
-                    text = "All",
+                    text = stringResource(R.string.category_all),
                     icon = Icons.Rounded.WbSunny,
                     isSelected = selectedCategory == null,
                     onClick = { onCategorySelected(null) }
@@ -80,7 +83,7 @@ fun KidsTopBar(
                 item {
                     CategoryChip(
                         text = otherCategory.name,
-                        icon = getCategoryIcon(otherCategory.name),
+                        icon = getCategoryIcon(otherCategory.name, context),
                         isSelected = selectedCategory == otherCategory,
                         onClick = { onCategorySelected(otherCategory) }
                     )
@@ -91,7 +94,7 @@ fun KidsTopBar(
             items(filteredCategories) { category ->
                 CategoryChip(
                     text = category.name,
-                    icon = getCategoryIcon(category.name),
+                    icon = getCategoryIcon(category.name, context),
                     isSelected = selectedCategory == category,
                     onClick = { onCategorySelected(category) }
                 )
@@ -107,7 +110,7 @@ fun KidsTopBar(
                 ) {
                     Icon(
                         Icons.Rounded.Settings,
-                        contentDescription = "Settings",
+                        contentDescription = stringResource(R.string.content_desc_settings),
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(if (isLandscape) 20.dp else 24.dp)
                     )
@@ -156,14 +159,21 @@ fun CategoryChip(
     }
 }
 
-private fun getCategoryIcon(name: String): ImageVector {
+private fun getCategoryIcon(name: String, context: android.content.Context): ImageVector {
+    val shows = context.getString(R.string.category_shows).lowercase()
+    val music = context.getString(R.string.category_music).lowercase()
+    val learning = context.getString(R.string.category_learning).lowercase()
+    val explore = context.getString(R.string.category_explore).lowercase()
+    val other = context.getString(R.string.category_other).lowercase()
+    val favorite = context.getString(R.string.category_favorite).lowercase()
+
     return when (name.lowercase()) {
-        "shows" -> Icons.Rounded.Movie
-        "music" -> Icons.Rounded.MusicNote
-        "learning" -> Icons.Rounded.Lightbulb
-        "explore" -> Icons.Rounded.Explore
-        "other" -> Icons.Rounded.Folder
-        "favorite" -> Icons.Rounded.Star
+        shows -> Icons.Rounded.Movie
+        music -> Icons.Rounded.MusicNote
+        learning -> Icons.Rounded.Lightbulb
+        explore -> Icons.Rounded.Explore
+        other -> Icons.Rounded.Folder
+        favorite -> Icons.Rounded.Star
         else -> Icons.Rounded.Folder
     }
 }

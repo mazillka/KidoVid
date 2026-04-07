@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -395,7 +396,7 @@ class PlayerActivity : ComponentActivity() {
                                 .background(Color.Black)
                         ) {
                             Text(
-                                "More videos",
+                                stringResource(R.string.label_more_videos),
                                 color = Color.White,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
@@ -446,6 +447,7 @@ fun VideoOverlay(
     playlist: List<VideoItem> = emptyList(),
     onVideoSelected: (VideoItem) -> Unit = {}
 ) {
+    val context = LocalContext.current
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -459,7 +461,7 @@ fun VideoOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(32.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.content_desc_back), tint = Color.White, modifier = Modifier.size(32.dp))
             }
             Spacer(Modifier.width(8.dp))
             Text(
@@ -474,7 +476,7 @@ fun VideoOverlay(
             IconButton(onClick = onFavoriteToggle) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
-                    contentDescription = "Favorite",
+                    contentDescription = stringResource(R.string.content_desc_favorite),
                     tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
                     modifier = Modifier.size(32.dp)
                 )
@@ -527,7 +529,7 @@ fun VideoOverlay(
                     )
                 }
 
-                Text(formatTime(currentPosition), color = Color.White, fontSize = 14.sp)
+                Text(formatTime(context, currentPosition), color = Color.White, fontSize = 14.sp)
                 
                 Slider(
                     value = currentPosition.toFloat(),
@@ -541,17 +543,17 @@ fun VideoOverlay(
                     )
                 )
                 
-                Text(formatTime(totalDuration), color = Color.White, fontSize = 14.sp)
+                Text(formatTime(context, totalDuration), color = Color.White, fontSize = 14.sp)
             }
         }
     }
 }
 
-private fun formatTime(millis: Long): String {
+private fun formatTime(context: android.content.Context, millis: Long): String {
     val totalSeconds = millis / 1000
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
+    val minutes = (totalSeconds / 60).toInt()
+    val seconds = (totalSeconds % 60).toInt()
+    return context.getString(R.string.time_format, minutes, seconds)
 }
 
 @OptIn(UnstableApi::class)
@@ -591,7 +593,7 @@ fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> 
                     contentScale = ContentScale.Crop
                 )
                 
-                val durationText = remember(video.duration) { formatTime(video.duration) }
+                val durationText = remember(video.duration) { formatTime(context, video.duration) }
                 if (video.duration > 0) {
                     Surface(
                         modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp),

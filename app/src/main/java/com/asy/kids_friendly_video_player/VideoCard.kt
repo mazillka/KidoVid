@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,7 +50,6 @@ import com.asy.kids_friendly_video_player.ui.theme.KidsRed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 @Composable
 fun VideoCard(
@@ -109,7 +109,7 @@ fun VideoCard(
                 }
                 AsyncImage(
                     model = imageRequest,
-                    contentDescription = video.title,
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
@@ -143,7 +143,7 @@ fun VideoCard(
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
-                        contentDescription = "Favorite",
+                        contentDescription = stringResource(R.string.content_desc_favorite),
                         tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
                         modifier = Modifier.padding(6.dp)
                     )
@@ -154,7 +154,7 @@ fun VideoCard(
                         val totalSeconds = video.duration / 1000
                         val minutes = totalSeconds / 60
                         val seconds = totalSeconds % 60
-                        String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
+                        context.getString(R.string.time_format, minutes, seconds)
                     }
 
                     Surface(
