@@ -764,115 +764,58 @@ class MainActivity : ComponentActivity() {
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
-                if (isLandscape) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(32.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1.2f)) {
-                            Text(
-                                stringResource(R.string.section_video_folders),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            FolderListSimple(folders, context, onAddFolderClick) {
-                                onFoldersChanged(it)
-                            }
-                        }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.section_appearance),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            ThemeSelectionRow(
-                                themeMode,
-                                onThemeModeChanged,
-                                isPremium,
-                                onPremiumChanged
-                            )
-                            Spacer(Modifier.height(24.dp))
-                            SettingsGridOption(
-                                stringResource(R.string.label_columns_portrait),
-                                gridColumnsPortrait,
-                                onGridColumnsPortraitChanged
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            SettingsGridOption(
-                                stringResource(R.string.label_columns_landscape),
-                                gridColumnsLandscape,
-                                onGridColumnsLandscapeChanged
-                            )
-                            Spacer(Modifier.height(24.dp))
-                            PremiumFeaturesSection(
-                                isPremium,
-                                onPremiumChanged,
-                                sleepTimer,
-                                onSleepTimerChanged
-                            )
-                        }
-                    }
-                } else {
-                    Column {
-                        Text(
-                            stringResource(R.string.section_video_folders),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        FolderListSimple(folders, context, onAddFolderClick) {
-                            onFoldersChanged(it)
-                        }
-
-                        Spacer(Modifier.height(32.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                        Spacer(Modifier.height(24.dp))
-
-                        Text(
-                            stringResource(R.string.section_appearance),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(16.dp))
-
-                        ThemeSelectionRow(
-                            themeMode,
-                            onThemeModeChanged,
-                            isPremium,
-                            onPremiumChanged
-                        )
-                        Spacer(Modifier.height(24.dp))
-
-                        SettingsGridOption(
-                            stringResource(R.string.label_columns_portrait),
-                            gridColumnsPortrait,
-                            onGridColumnsPortraitChanged
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        SettingsGridOption(
-                            stringResource(R.string.label_columns_landscape),
-                            gridColumnsLandscape,
-                            onGridColumnsLandscapeChanged
-                        )
-
-                        Spacer(Modifier.height(32.dp))
-                        PremiumFeaturesSection(
-                            isPremium,
-                            onPremiumChanged,
-                            sleepTimer,
-                            onSleepTimerChanged
-                        )
-
-                        Spacer(Modifier.height(32.dp))
-                    }
+                Text(
+                    stringResource(R.string.section_video_folders),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(12.dp))
+                FolderListSimple(folders, context, onAddFolderClick) {
+                    onFoldersChanged(it)
                 }
+
+                Spacer(Modifier.height(32.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    stringResource(R.string.section_appearance),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(16.dp))
+
+                ThemeSelectionRow(
+                    themeMode,
+                    onThemeModeChanged,
+                    isPremium,
+                    onPremiumChanged
+                )
+                Spacer(Modifier.height(24.dp))
+
+                SettingsGridOption(
+                    stringResource(R.string.label_columns_portrait),
+                    gridColumnsPortrait,
+                    onGridColumnsPortraitChanged
+                )
+                Spacer(Modifier.height(16.dp))
+                SettingsGridOption(
+                    stringResource(R.string.label_columns_landscape),
+                    gridColumnsLandscape,
+                    onGridColumnsLandscapeChanged
+                )
+
+                Spacer(Modifier.height(32.dp))
+                PremiumFeaturesSection(
+                    isPremium,
+                    onPremiumChanged,
+                    sleepTimer,
+                    onSleepTimerChanged
+                )
+
+                Spacer(Modifier.height(32.dp))
             }
         }
     }
