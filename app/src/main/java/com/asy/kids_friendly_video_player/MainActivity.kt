@@ -97,8 +97,8 @@ class MainActivity : ComponentActivity() {
             var showSettings by remember { mutableStateOf(false) }
             var showLock by remember { mutableStateOf(false) }
             var isPremium by remember { mutableStateOf(SettingsManager.isPremium(context)) }
-            var showPremiumLimitMessage by remember { mutableStateOf(false) }
-            var showFavoriteLimitMessage by remember { mutableStateOf(false) }
+            var hasShownPremiumLimit by remember { mutableStateOf(false) }
+
             var sleepTimer by remember { mutableIntStateOf(SettingsManager.getSleepTimer(context)) }
             val snackbarHostState = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
@@ -242,6 +242,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(hasPermission, refreshTrigger) {
                 if (hasPermission) {
                     isLoading = true
+                    hasShownPremiumLimit = false
                     val scannedCategories = mutableListOf<VideoCategory>()
                     VideoScanner.scanCategories(context)
                         .onCompletion {
@@ -257,8 +258,11 @@ class MainActivity : ComponentActivity() {
                             if (!isPremium) {
                                 val totalCurrentlyInScanned =
                                     scannedCategories.sumOf { it.videos.size }
-                                if (totalCurrentlyInScanned + category.videos.size >= 7 && !showPremiumLimitMessage) {
-                                    showPremiumLimitMessage = true
+                                if (totalCurrentlyInScanned + category.videos.size >= 7 && !hasShownPremiumLimit) {
+                                    hasShownPremiumLimit = true
+                                    withContext(Dispatchers.Main) {
+                                        Toast.makeText(context, "Non-Premium users can only see 7 videos. Please upgrade to Premium to unlock your full library.", Toast.LENGTH_LONG).show()
+                                    }
                                 }
                             }
                             scannedCategories.add(category)
@@ -279,7 +283,8 @@ class MainActivity : ComponentActivity() {
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val currentGridColumns = if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
 
-            KidsFriendlyVideoPlayerTheme(themeMode = themeMode) {
+            val currentTheme = if (isPremium) themeMode else SettingsManager.ThemeMode.COLOR
+            KidsFriendlyVideoPlayerTheme(themeMode = currentTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -296,7 +301,7 @@ class MainActivity : ComponentActivity() {
                                 contentAlignment = Alignment.TopCenter
                             ) {
                                 val displayVideos by produceState(
-                                    emptyList<VideoItem>(),
+                                    emptyList(),
                                     selectedCategory,
                                     shuffleTrigger,
                                     categories.size
@@ -374,7 +379,7 @@ class MainActivity : ComponentActivity() {
                                                 modifier = Modifier
                                                     .fillMaxWidth(),
                                                 onFavoriteLimitReached = {
-                                                    showFavoriteLimitMessage = true
+                                                    Toast.makeText(context, "Non-Premium users can only have 3 favorite videos. Please upgrade to Premium to add more.", Toast.LENGTH_LONG).show()
                                                 },
                                                 onFavoriteChanged = { isFav ->
                                                     scope.launch {
@@ -390,51 +395,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
-                                if (showPremiumLimitMessage) {
-                                    AlertDialog(
-                                        onDismissRequest = { showPremiumLimitMessage = false },
-                                        title = { Text("Limit Reached") },
-                                        text = { Text("Non-Premium users can only see 7 videos. Please upgrade to Premium to unlock your full library.") },
-                                        confirmButton = {
-                                            Button(onClick = {
-                                                showPremiumLimitMessage = false
-                                                showSettings = true
-                                            }) {
-                                                Text("Go to Settings")
-                                            }
-                                        },
-                                        dismissButton = {
-                                            TextButton(onClick = {
-                                                showPremiumLimitMessage = false
-                                            }) {
-                                                Text("Dismiss")
-                                            }
-                                        }
-                                    )
-                                }
 
-                                if (showFavoriteLimitMessage) {
-                                    AlertDialog(
-                                        onDismissRequest = { showFavoriteLimitMessage = false },
-                                        title = { Text("Favorite Limit") },
-                                        text = { Text("Non-Premium users can only have 3 favorite videos. Please upgrade to Premium to add more.") },
-                                        confirmButton = {
-                                            Button(onClick = {
-                                                showFavoriteLimitMessage = false
-                                                showSettings = true
-                                            }) {
-                                                Text("Go to Settings")
-                                            }
-                                        },
-                                        dismissButton = {
-                                            TextButton(onClick = {
-                                                showFavoriteLimitMessage = false
-                                            }) {
-                                                Text("Dismiss")
-                                            }
-                                        }
-                                    )
-                                }
 
                                 if (showLock) {
                                     ParentalLockDialog(
@@ -792,7 +753,7 @@ class MainActivity : ComponentActivity() {
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Spacer(Modifier.height(16.dp))
-                                ThemeSelectionRow(themeMode, onThemeModeChanged)
+                                ThemeSelectionRow(themeMode, onThemeModeChanged, isPremium, onPremiumChanged)
                                 Spacer(Modifier.height(24.dp))
                                 SettingsGridOption(
                                     "Columns (Portrait)",
@@ -839,7 +800,7 @@ class MainActivity : ComponentActivity() {
                             )
                             Spacer(Modifier.height(16.dp))
 
-                            ThemeSelectionRow(themeMode, onThemeModeChanged)
+                            ThemeSelectionRow(themeMode, onThemeModeChanged, isPremium, onPremiumChanged)
                             Spacer(Modifier.height(24.dp))
 
                             SettingsGridOption(
@@ -896,6 +857,7 @@ class MainActivity : ComponentActivity() {
         sleepTimer: Int,
         onSleepTimerChanged: (Int) -> Unit
     ) {
+        val context = LocalContext.current
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -929,7 +891,12 @@ class MainActivity : ComponentActivity() {
 
             // Sleep Timer
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(!isPremium) {
+                        Toast.makeText(context, "Sleep timer is a premium feature", Toast.LENGTH_SHORT).show()
+                        onPremiumChanged(true)
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -992,8 +959,11 @@ class MainActivity : ComponentActivity() {
     @Composable
     fun ThemeSelectionRow(
         currentMode: SettingsManager.ThemeMode,
-        onModeChanged: (SettingsManager.ThemeMode) -> Unit
+        onModeChanged: (SettingsManager.ThemeMode) -> Unit,
+        isPremium: Boolean,
+        onPremiumChanged: (Boolean) -> Unit
     ) {
+        val context = LocalContext.current
         Column {
             Text(
                 "Theme",
@@ -1006,15 +976,25 @@ class MainActivity : ComponentActivity() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SettingsManager.ThemeMode.entries.forEach { mode ->
+                    val isLocked = !isPremium && mode != SettingsManager.ThemeMode.COLOR
+                    val isSelected = if (isPremium) currentMode == mode else mode == SettingsManager.ThemeMode.COLOR
+                    
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .clickable { onModeChanged(mode) },
+                            .clickable {
+                                if (isLocked) {
+                                    Toast.makeText(context, "Premium themes are for premium users only", Toast.LENGTH_SHORT).show()
+                                    // onPremiumChanged(true) // DO NOT auto-grant premium when clicking theme
+                                } else {
+                                    onModeChanged(mode)
+                                }
+                            },
                         shape = RoundedCornerShape(12.dp),
-                        color = if (currentMode == mode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
                             alpha = 0.05f
                         ),
-                        border = if (currentMode == mode) null else BorderStroke(
+                        border = if (isSelected) null else BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                         )
@@ -1023,12 +1003,23 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = mode.name.lowercase().replaceFirstChar { it.uppercase() },
-                                color = if (currentMode == mode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = mode.name.lowercase().replaceFirstChar { it.uppercase() },
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                                if (isLocked) {
+                                    Spacer(Modifier.width(4.dp))
+                                    Icon(
+                                        Icons.Default.Lock,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(12.dp),
+                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
