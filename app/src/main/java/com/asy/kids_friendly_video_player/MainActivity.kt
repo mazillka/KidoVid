@@ -50,6 +50,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Remove
@@ -95,6 +96,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.res.stringResource
 import com.asy.kids_friendly_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
@@ -774,6 +777,89 @@ class MainActivity : ComponentActivity() {
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
+                if (!isPremium) {
+                    Text(
+                        stringResource(R.string.section_premium_features),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp)
+                    ) {
+                        listOf(
+                            R.string.premium_feature_unlimited_videos,
+                            R.string.premium_feature_unlimited_favorites,
+                            R.string.premium_feature_sleep_timer,
+                            R.string.premium_feature_themes
+                        ).forEach { featureId ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Done,
+                                    contentDescription = null,
+                                    tint = Color(0xFF4CAF50), // Green
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    stringResource(featureId),
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 24.dp)
+                        .then(
+                            if (!isPremium) Modifier.clickable { onPremiumChanged(true) }
+                            else Modifier
+                        ),
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (isPremium) Color(0xFFE0E0E0) else Color(0xFFFFD700), // Grey if premium, Gold if not
+                    shadowElevation = if (isPremium) 0.dp else 4.dp
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint = if (isPremium) Color(0xFF9E9E9E) else Color(0xFF8B4513),
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                if (isPremium) stringResource(R.string.button_premium_unlocked) 
+                                else stringResource(R.string.button_unlock_premium),
+                                color = if (isPremium) Color(0xFF9E9E9E) else Color(0xFF8B4513),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint = if (isPremium) Color(0xFF9E9E9E) else Color(0xFF8B4513),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+
                 Text(
                     stringResource(R.string.section_video_folders),
                     fontSize = 18.sp,
@@ -839,33 +925,12 @@ class MainActivity : ComponentActivity() {
     ) {
         val context = LocalContext.current
         Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(R.string.section_premium_features),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                if (!isPremium) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiary,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.clickable { onPremiumChanged(true) }
-                    ) {
-                        Text(
-                            stringResource(R.string.button_unlock_all),
-                            color = MaterialTheme.colorScheme.onTertiary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
+            Text(
+                stringResource(R.string.section_premium_features),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
 
             Spacer(Modifier.height(16.dp))
 
