@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.asy.kids_friendly_video_player"
+    namespace = "com.asy.kids_video_player"
     compileSdk = 35
 
     defaultConfig {

@@ -1,4 +1,4 @@
-package com.asy.kids_friendly_video_player
+package com.asy.kids_video_player
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -95,11 +95,10 @@ import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
-import com.asy.kids_friendly_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
+import com.asy.kids_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 class PlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null

@@ -1,4 +1,4 @@
-package com.asy.kids_friendly_video_player
+package com.asy.kids_video_player
 
 import android.content.Intent
 import android.graphics.Bitmap
@@ -49,7 +49,7 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Size
-import com.asy.kids_friendly_video_player.ui.theme.KidsRed
+import com.asy.kids_video_player.ui.theme.KidsRed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
