@@ -1,4 +1,4 @@
-package com.asy.kids_friendly_video_player
+package com.asy.kids_video_player
 
 import androidx.compose.runtime.Immutable
 

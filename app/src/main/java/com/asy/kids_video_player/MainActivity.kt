@@ -1,4 +1,4 @@
-package com.asy.kids_friendly_video_player
+package com.asy.kids_video_player
 
 import android.Manifest
 import android.content.Context
@@ -8,26 +8,73 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -35,12 +82,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
@@ -49,12 +94,10 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
-import coil.Coil
-import coil.ImageLoader
-import coil.decode.VideoFrameDecoder
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
-import com.asy.kids_friendly_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.res.stringResource
+import com.asy.kids_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
@@ -97,7 +140,10 @@ class MainActivity : ComponentActivity() {
             var showSettings by remember { mutableStateOf(false) }
             var showLock by remember { mutableStateOf(false) }
             var isPremium by remember { mutableStateOf(SettingsManager.isPremium(context)) }
-            var hasShownPremiumLimit by remember { mutableStateOf(false) }
+            var randomPreviews by remember { mutableStateOf(SettingsManager.isRandomPreviewsEnabled(context)) }
+            var scanProcessed by remember { mutableIntStateOf(0) }
+            var scanTotal by remember { mutableIntStateOf(0) }
+            var scanStatusText by remember { mutableStateOf("") }
 
             var sleepTimer by remember { mutableIntStateOf(SettingsManager.getSleepTimer(context)) }
             val snackbarHostState = remember { SnackbarHostState() }
@@ -113,7 +159,7 @@ class MainActivity : ComponentActivity() {
                         withContext(Dispatchers.Main) {
                             Toast.makeText(
                                 context,
-                                "Sleep Timer: App will close in 1 minute",
+                                context.getString(R.string.sleep_timer_warning),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -174,17 +220,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(hasPermission) {
+            LaunchedEffect(hasPermission, isPremium) {
                 if (hasPermission) {
                     VideoDatabase.getDatabase(context).videoDao().observeFavoriteVideos()
                         .collect { favorites ->
                             val favoritesToDisplay =
                                 if (!isPremium) favorites.take(3) else favorites
                             val favoriteFilePaths = favoritesToDisplay.map { it.filePath }.toSet()
+                            val favoriteCategoryName = context.getString(R.string.category_favorite)
 
                             val favoriteCategory = if (favoritesToDisplay.isNotEmpty()) {
                                 VideoCategory(
-                                    name = "Favorite",
+                                    name = favoriteCategoryName,
                                     videos = favoritesToDisplay.map { entity ->
                                         VideoItem(
                                             filePath = entity.filePath,
@@ -202,7 +249,7 @@ class MainActivity : ComponentActivity() {
                             // Update ALL categories to ensure star state is consistent
                             for (i in categories.indices) {
                                 val cat = categories[i]
-                                if (cat.name == "Favorite") continue
+                                if (cat.name == favoriteCategoryName) continue
 
                                 val updatedVideos = cat.videos.map { video ->
                                     val shouldBeFavorite =
@@ -217,18 +264,18 @@ class MainActivity : ComponentActivity() {
                             }
 
                             // Handle Favorites category position
-                            val index = categories.indexOfFirst { it.name == "Favorite" }
+                            val index = categories.indexOfFirst { it.name == favoriteCategoryName }
                             if (favoriteCategory == null) {
                                 if (index != -1) {
                                     categories.removeAt(index)
-                                    if (selectedCategory?.name == "Favorite") {
+                                    if (selectedCategory?.name == favoriteCategoryName) {
                                         selectedCategory = null
                                     }
                                 }
                             } else {
                                 if (index != -1) {
                                     categories[index] = favoriteCategory
-                                    if (selectedCategory?.name == "Favorite") {
+                                    if (selectedCategory?.name == favoriteCategoryName) {
                                         selectedCategory = favoriteCategory
                                     }
                                 } else {
@@ -239,33 +286,45 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(hasPermission, refreshTrigger) {
+            LaunchedEffect(hasPermission, refreshTrigger, isPremium) {
                 if (hasPermission) {
                     isLoading = true
-                    hasShownPremiumLimit = false
+                    scanProcessed = 0
+                    scanTotal = 0
+                    scanStatusText = ""
                     val scannedCategories = mutableListOf<VideoCategory>()
-                    VideoScanner.scanCategories(context)
+                    VideoScanner.scanCategories(context, isPremium)
                         .onCompletion {
                             // Clear only non-favorite categories
-                            val favoriteCat = categories.find { it.name == "Favorite" }
+                            val favoriteCategoryName = context.getString(R.string.category_favorite)
+                            val favoriteCat = categories.find { it.name == favoriteCategoryName }
+                            
+                            // Re-sync selectedCategory if it was a folder category
+                            val currentSelectedName = selectedCategory?.name
+                            
                             categories.clear()
                             if (favoriteCat != null) categories.add(favoriteCat)
-
                             categories.addAll(scannedCategories)
+                            
+                            if (currentSelectedName != null) {
+                                selectedCategory = categories.find { it.name == currentSelectedName }
+                            }
+                            
                             isLoading = false
                         }
-                        .collect { category ->
-                            if (!isPremium) {
-                                val totalCurrentlyInScanned =
-                                    scannedCategories.sumOf { it.videos.size }
-                                if (totalCurrentlyInScanned + category.videos.size >= 7 && !hasShownPremiumLimit) {
-                                    hasShownPremiumLimit = true
-                                    withContext(Dispatchers.Main) {
-                                        Toast.makeText(context, "Non-Premium users can only see 7 videos. Please upgrade to Premium to unlock your full library.", Toast.LENGTH_LONG).show()
-                                    }
+                        .collect { update ->
+                            when (update) {
+                                is ScanUpdate.Progress -> {
+                                    scanProcessed = update.processed
+                                    scanTotal = update.total
+                                    scanStatusText = if (update.currentFolderName.isNotEmpty()) {
+                                        context.getString(R.string.scanning_folder, update.currentFolderName)
+                                    } else ""
+                                }
+                                is ScanUpdate.CategoryFound -> {
+                                    scannedCategories.add(update.category)
                                 }
                             }
-                            scannedCategories.add(category)
                         }
                 }
             }
@@ -293,7 +352,66 @@ class MainActivity : ComponentActivity() {
                         snackbarHost = { SnackbarHost(snackbarHostState) },
                         containerColor = MaterialTheme.colorScheme.background
                     ) { paddingValues ->
-                        if (!isLoading || categories.isNotEmpty()) {
+                        if (showSettings) {
+                            BackHandler {
+                                showSettings = false
+                            }
+                            SettingsScreen(
+                                onBack = { showSettings = false },
+                                folders = folders,
+                                onFoldersChanged = {
+                                    folders = it
+                                    refreshTrigger++
+                                },
+                                onAddFolderClick = {
+                                    try {
+                                        folderPickerLauncher.launch(null)
+                                    } catch (e: Exception) {
+                                        Log.e(
+                                            "KidsVideoPlayer",
+                                            "Failed to launch folder picker",
+                                            e
+                                        )
+                                        Toast.makeText(
+                                            context,
+                                            R.string.file_picker_not_found,
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                },
+                                gridColumnsPortrait = gridColumnsPortrait,
+                                onGridColumnsPortraitChanged = {
+                                    gridColumnsPortrait = it
+                                    SettingsManager.setGridColumnsPortrait(context, it)
+                                },
+                                gridColumnsLandscape = gridColumnsLandscape,
+                                onGridColumnsLandscapeChanged = {
+                                    gridColumnsLandscape = it
+                                    SettingsManager.setGridColumnsLandscape(context, it)
+                                },
+                                themeMode = themeMode,
+                                onThemeModeChanged = {
+                                    themeMode = it
+                                    SettingsManager.setThemeMode(context, it)
+                                },
+                                isPremium = isPremium,
+                                onPremiumChanged = {
+                                    isPremium = it
+                                    SettingsManager.setPremium(context, it)
+                                },
+                                sleepTimer = sleepTimer,
+                                onSleepTimerChanged = {
+                                    sleepTimer = it
+                                    SettingsManager.setSleepTimer(context, it)
+                                },
+                                randomPreviews = randomPreviews,
+                                onRandomPreviewsChanged = {
+                                    randomPreviews = it
+                                    SettingsManager.setRandomPreviewsEnabled(context, it)
+                                    refreshTrigger++
+                                }
+                            )
+                        } else {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -345,7 +463,7 @@ class MainActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(24.dp)
                                     ) {
-                                        if (categories.isEmpty()) {
+                                        if (categories.isEmpty() && !isLoading) {
                                             item(
                                                 span = { GridItemSpan(maxLineSpan) },
                                                 key = "empty_state"
@@ -356,7 +474,7 @@ class MainActivity : ComponentActivity() {
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(
-                                                        "No folders added. Go to settings to add video folders.",
+                                                        stringResource(R.string.no_folders_added),
                                                         style = MaterialTheme.typography.bodyLarge,
                                                         color = MaterialTheme.colorScheme.onBackground,
                                                         modifier = Modifier.clickable {
@@ -379,13 +497,13 @@ class MainActivity : ComponentActivity() {
                                                 modifier = Modifier
                                                     .fillMaxWidth(),
                                                 onFavoriteLimitReached = {
-                                                    Toast.makeText(context, "Non-Premium users can only have 3 favorite videos. Please upgrade to Premium to add more.", Toast.LENGTH_LONG).show()
+                                                    Toast.makeText(context, R.string.premium_limit_favorites, Toast.LENGTH_LONG).show()
                                                 },
                                                 onFavoriteChanged = { isFav ->
                                                     scope.launch {
                                                         snackbarHostState.currentSnackbarData?.dismiss()
                                                         snackbarHostState.showSnackbar(
-                                                            if (isFav) "Added to Favorite" else "Removed from Favorite",
+                                                            if (isFav) context.getString(R.string.added_to_favorite) else context.getString(R.string.removed_from_favorite),
                                                             duration = SnackbarDuration.Short
                                                         )
                                                     }
@@ -394,8 +512,6 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 }
-
-
 
                                 if (showLock) {
                                     ParentalLockDialog(
@@ -406,57 +522,48 @@ class MainActivity : ComponentActivity() {
                                         }
                                     )
                                 }
-
-                                if (showSettings) {
-                                    FolderSettingsDialog(
-                                        onDismiss = { showSettings = false },
-                                        folders = folders,
-                                        onFoldersChanged = {
-                                            folders = it
-                                            refreshTrigger++
-                                        },
-                                        onAddFolderClick = {
-                                            try {
-                                                folderPickerLauncher.launch(null)
-                                            } catch (e: Exception) {
-                                                Log.e(
-                                                    "KidsVideoPlayer",
-                                                    "Failed to launch folder picker",
-                                                    e
-                                                )
-                                                Toast.makeText(
-                                                    context,
-                                                    "System File Picker not found on this device",
-                                                    Toast.LENGTH_LONG
-                                                ).show()
-                                            }
-                                        },
-                                        gridColumnsPortrait = gridColumnsPortrait,
-                                        onGridColumnsPortraitChanged = {
-                                            gridColumnsPortrait = it
-                                            SettingsManager.setGridColumnsPortrait(context, it)
-                                        },
-                                        gridColumnsLandscape = gridColumnsLandscape,
-                                        onGridColumnsLandscapeChanged = {
-                                            gridColumnsLandscape = it
-                                            SettingsManager.setGridColumnsLandscape(context, it)
-                                        },
-                                        themeMode = themeMode,
-                                        onThemeModeChanged = {
-                                            themeMode = it
-                                            SettingsManager.setThemeMode(context, it)
-                                        },
-                                        isPremium = isPremium,
-                                        onPremiumChanged = {
-                                            isPremium = it
-                                            SettingsManager.setPremium(context, it)
-                                        },
-                                        sleepTimer = sleepTimer,
-                                        onSleepTimerChanged = {
-                                            sleepTimer = it
-                                            SettingsManager.setSleepTimer(context, it)
-                                        }
+                            }
+                        }
+                        
+                        if (isLoading) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f))
+                                    .clickable(enabled = false) {}, // Block interaction
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    val progressValue = if (scanTotal > 0) scanProcessed.toFloat() / scanTotal else 0f
+                                    CircularProgressIndicator(
+                                        progress = { progressValue },
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(84.dp),
+                                        strokeWidth = 8.dp,
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
                                     )
+                                    
+                                    Spacer(Modifier.height(24.dp))
+                                    
+                                    if (scanTotal > 0) {
+                                        Text(
+                                            "$scanProcessed / $scanTotal",
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+
+                                    if (scanStatusText.isNotEmpty()) {
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(
+                                            scanStatusText,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(horizontal = 32.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -471,10 +578,17 @@ class MainActivity : ComponentActivity() {
         val configuration = LocalConfiguration.current
         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        val num1 = remember { (3..8).random() }
-        val num2 = remember { (4..9).random() }
-        val result = num1 * num2
+        var num1 by remember { mutableStateOf((3..8).random()) }
+        var num2 by remember { mutableStateOf((4..9).random()) }
+        var result by remember { mutableStateOf(num1 + num2) }
         var input by remember { mutableStateOf("") }
+
+        fun refreshProblem() {
+            num1 = (3..8).random()
+            num2 = (4..9).random()
+            result = num1 + num2
+            input = ""
+        }
 
         val buttonSize = if (isLandscape) 48.dp else 68.dp
         val fontSize = if (isLandscape) 18.sp else 24.sp
@@ -498,14 +612,14 @@ class MainActivity : ComponentActivity() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "Parental Gate",
+                        stringResource(R.string.parental_gate_title),
                         fontSize = if (isLandscape) 20.sp else 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Solve to enter settings",
+                        stringResource(R.string.parental_gate_subtitle),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         fontSize = 14.sp
                     )
@@ -521,7 +635,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    "$num1 × $num2 = ?",
+                                    stringResource(R.string.math_problem, num1, num2),
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -554,7 +668,7 @@ class MainActivity : ComponentActivity() {
                                     onClearClick = { input = "" },
                                     onOkClick = {
                                         if (input == result.toString()) onUnlocked()
-                                        else input = ""
+                                        else refreshProblem()
                                     },
                                     buttonSize = buttonSize,
                                     fontSize = fontSize
@@ -564,7 +678,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         Spacer(Modifier.height(24.dp))
                         Text(
-                            "$num1 × $num2 = ?",
+                            stringResource(R.string.math_problem, num1, num2),
                             fontSize = 44.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary
@@ -596,7 +710,7 @@ class MainActivity : ComponentActivity() {
                             onClearClick = { input = "" },
                             onOkClick = {
                                 if (input == result.toString()) onUnlocked()
-                                else input = ""
+                                else refreshProblem()
                             },
                             buttonSize = buttonSize,
                             fontSize = fontSize
@@ -615,11 +729,13 @@ class MainActivity : ComponentActivity() {
         buttonSize: Dp,
         fontSize: TextUnit
     ) {
+        val labelOk = stringResource(R.string.button_ok)
+        val labelClear = stringResource(R.string.button_cancel_short)
         val rows = listOf(
             listOf("1", "2", "3"),
             listOf("4", "5", "6"),
             listOf("7", "8", "9"),
-            listOf("C", "0", "OK")
+            listOf(labelClear, "0", labelOk)
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -629,15 +745,15 @@ class MainActivity : ComponentActivity() {
                         Button(
                             onClick = {
                                 when (item) {
-                                    "C" -> onClearClick()
-                                    "OK" -> onOkClick()
+                                    labelClear -> onClearClick()
+                                    labelOk -> onOkClick()
                                     else -> onNumberClick(item)
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = when (item) {
-                                    "OK" -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                    "C" -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
+                                    labelOk -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                    labelClear -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
                                     else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
                                 }
                             ),
@@ -647,11 +763,11 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text(
                                 text = item,
-                                fontSize = if (item == "OK") (fontSize.value * 0.7f).sp else fontSize,
+                                fontSize = if (item == labelOk) (fontSize.value * 0.7f).sp else fontSize,
                                 fontWeight = FontWeight.Bold,
                                 color = when (item) {
-                                    "OK" -> MaterialTheme.colorScheme.primary
-                                    "C" -> MaterialTheme.colorScheme.error
+                                    labelOk -> MaterialTheme.colorScheme.primary
+                                    labelClear -> MaterialTheme.colorScheme.error
                                     else -> MaterialTheme.colorScheme.onSurface
                                 }
                             )
@@ -663,8 +779,8 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    fun FolderSettingsDialog(
-        onDismiss: () -> Unit,
+    fun SettingsScreen(
+        onBack: () -> Unit,
         folders: Set<String>,
         onFoldersChanged: (Set<String>) -> Unit,
         onAddFolderClick: () -> Unit,
@@ -677,176 +793,222 @@ class MainActivity : ComponentActivity() {
         isPremium: Boolean,
         onPremiumChanged: (Boolean) -> Unit,
         sleepTimer: Int,
-        onSleepTimerChanged: (Int) -> Unit
+        onSleepTimerChanged: (Int) -> Unit,
+        randomPreviews: Boolean,
+        onRandomPreviewsChanged: (Boolean) -> Unit
     ) {
         val context = LocalContext.current
         val configuration = LocalConfiguration.current
         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        Dialog(
-            onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(
+                    WindowInsets.systemBars
+                        .asPaddingValues()
+                )
         ) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surface,
+            Row(
                 modifier = Modifier
-                    .fillMaxWidth(if (isLandscape) 0.85f else 0.9f)
-                    .fillMaxHeight(if (isLandscape) 0.85f else 0.85f)
-                    .padding(16.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier
-                        .padding(if (isLandscape) 20.dp else 24.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.content_desc_back),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.settings_title),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+            ) {
+                if (!isPremium) {
+                    Text(
+                        stringResource(R.string.section_premium_features),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp)
                     ) {
-                        Text(
-                            "Settings",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Surface(
-                            modifier = Modifier.clickable { onDismiss() },
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                        ) {
-                            Text(
-                                "Done",
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(if (isLandscape) 16.dp else 24.dp))
-
-                    if (isLandscape) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(32.dp)
-                        ) {
-                            Column(modifier = Modifier.weight(1.2f)) {
-                                Text(
-                                    "Video Folders",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                FolderListSimple(folders, context, onAddFolderClick) {
-                                    onFoldersChanged(it)
-                                }
-                            }
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    "Appearance",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.height(16.dp))
-                                ThemeSelectionRow(themeMode, onThemeModeChanged, isPremium, onPremiumChanged)
-                                Spacer(Modifier.height(24.dp))
-                                SettingsGridOption(
-                                    "Columns (Portrait)",
-                                    gridColumnsPortrait,
-                                    onGridColumnsPortraitChanged
-                                )
-                                Spacer(Modifier.height(16.dp))
-                                SettingsGridOption(
-                                    "Columns (Landscape)",
-                                    gridColumnsLandscape,
-                                    onGridColumnsLandscapeChanged
-                                )
-                                Spacer(Modifier.height(24.dp))
-                                PremiumFeaturesSection(
-                                    isPremium,
-                                    onPremiumChanged,
-                                    sleepTimer,
-                                    onSleepTimerChanged
-                                )
-                            }
-                        }
-                    } else {
-                        Column {
-                            Text(
-                                "Video Folders",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            FolderListSimple(folders, context, onAddFolderClick) {
-                                onFoldersChanged(it)
-                            }
-
-                            Spacer(Modifier.height(32.dp))
-                            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                            Spacer(Modifier.height(24.dp))
-
-                            Text(
-                                "Appearance",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.height(16.dp))
-
-                            ThemeSelectionRow(themeMode, onThemeModeChanged, isPremium, onPremiumChanged)
-                            Spacer(Modifier.height(24.dp))
-
-                            SettingsGridOption(
-                                "Columns (Portrait)",
-                                gridColumnsPortrait,
-                                onGridColumnsPortraitChanged
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            SettingsGridOption(
-                                "Columns (Landscape)",
-                                gridColumnsLandscape,
-                                onGridColumnsLandscapeChanged
-                            )
-
-                            Spacer(Modifier.height(32.dp))
-                            PremiumFeaturesSection(
-                                isPremium,
-                                onPremiumChanged,
-                                sleepTimer,
-                                onSleepTimerChanged
-                            )
-
-                            Spacer(Modifier.height(32.dp))
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onDismiss() },
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                        listOf(
+                            R.string.premium_feature_unlimited_videos,
+                            R.string.premium_feature_unlimited_favorites,
+                            R.string.premium_feature_sleep_timer,
+                            R.string.premium_feature_themes
+                        ).forEach { featureId ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(vertical = 4.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier.padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        "Done",
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
+                                Icon(
+                                    Icons.Default.Done,
+                                    contentDescription = null,
+                                    tint = Color(0xFF4CAF50), // Green
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    stringResource(featureId),
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                                )
                             }
                         }
                     }
                 }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 24.dp)
+                        .then(
+                            if (!isPremium) Modifier.clickable { onPremiumChanged(true) }
+                            else Modifier
+                        ),
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (isPremium) Color(0xFFE0E0E0) else Color(0xFFFFD700), // Grey if premium, Gold if not
+                    shadowElevation = if (isPremium) 0.dp else 4.dp
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint = if (isPremium) Color(0xFF9E9E9E) else Color(0xFF8B4513),
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                if (isPremium) stringResource(R.string.button_premium_unlocked) 
+                                else stringResource(R.string.button_unlock_premium),
+                                color = if (isPremium) Color(0xFF9E9E9E) else Color(0xFF8B4513),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint = if (isPremium) Color(0xFF9E9E9E) else Color(0xFF8B4513),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    stringResource(R.string.section_video_folders),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(12.dp))
+                FolderListSimple(folders, context, onAddFolderClick) {
+                    onFoldersChanged(it)
+                }
+
+                Spacer(Modifier.height(32.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    stringResource(R.string.section_appearance),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(16.dp))
+
+                ThemeSelectionRow(
+                    themeMode,
+                    onThemeModeChanged,
+                    isPremium,
+                    onPremiumChanged
+                )
+                Spacer(Modifier.height(24.dp))
+
+                SettingsGridOption(
+                    stringResource(R.string.label_columns_portrait),
+                    gridColumnsPortrait,
+                    onGridColumnsPortraitChanged
+                )
+                Spacer(Modifier.height(16.dp))
+                SettingsGridOption(
+                    stringResource(R.string.label_columns_landscape),
+                    gridColumnsLandscape,
+                    onGridColumnsLandscapeChanged
+                )
+
+                Spacer(Modifier.height(24.dp))
+                RandomPreviewsOption(randomPreviews, onRandomPreviewsChanged)
+
+                Spacer(Modifier.height(32.dp))
+                PremiumFeaturesSection(
+                    isPremium,
+                    onPremiumChanged,
+                    sleepTimer,
+                    onSleepTimerChanged
+                )
+
+                Spacer(Modifier.height(32.dp))
             }
+        }
+    }
+
+    @Composable
+    fun RandomPreviewsOption(
+        enabled: Boolean,
+        onEnabledChanged: (Boolean) -> Unit
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEnabledChanged(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.label_random_previews),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    stringResource(R.string.subtitle_random_previews),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChanged
+            )
         }
     }
 
@@ -859,33 +1021,12 @@ class MainActivity : ComponentActivity() {
     ) {
         val context = LocalContext.current
         Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Premium Features",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                if (!isPremium) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiary,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.clickable { onPremiumChanged(true) }
-                    ) {
-                        Text(
-                            "Unlock All",
-                            color = MaterialTheme.colorScheme.onTertiary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
+            Text(
+                stringResource(R.string.section_premium_features),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
 
             Spacer(Modifier.height(16.dp))
 
@@ -894,7 +1035,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(!isPremium) {
-                        Toast.makeText(context, "Sleep timer is a premium feature", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, R.string.premium_feature_toast, Toast.LENGTH_SHORT).show()
                         onPremiumChanged(true)
                     },
                 verticalAlignment = Alignment.CenterVertically,
@@ -902,13 +1043,13 @@ class MainActivity : ComponentActivity() {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Sleep Timer",
+                        stringResource(R.string.label_sleep_timer),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        "Auto-close app",
+                        stringResource(R.string.subtitle_sleep_timer),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         fontSize = 14.sp
                     )
@@ -922,12 +1063,12 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Icon(
                                 Icons.Default.Remove,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.content_desc_decrease),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Text(
-                            text = if (sleepTimer == 0) "Off" else "${sleepTimer}m",
+                            text = if (sleepTimer == 0) stringResource(R.string.sleep_timer_off) else stringResource(R.string.sleep_timer_minutes, sleepTimer),
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
@@ -940,7 +1081,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Icon(
                                 Icons.Default.Add,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.content_desc_increase),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -948,7 +1089,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     Icon(
                         Icons.Default.Lock,
-                        contentDescription = "Locked",
+                        contentDescription = stringResource(R.string.content_desc_locked),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                     )
                 }
@@ -966,7 +1107,7 @@ class MainActivity : ComponentActivity() {
         val context = LocalContext.current
         Column {
             Text(
-                "Theme",
+                stringResource(R.string.label_theme),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 fontSize = 14.sp
             )
@@ -979,12 +1120,19 @@ class MainActivity : ComponentActivity() {
                     val isLocked = !isPremium && mode != SettingsManager.ThemeMode.COLOR
                     val isSelected = if (isPremium) currentMode == mode else mode == SettingsManager.ThemeMode.COLOR
                     
+                    val themeLabel = when(mode) {
+                        SettingsManager.ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                        SettingsManager.ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                        SettingsManager.ThemeMode.OLED -> stringResource(R.string.theme_oled)
+                        SettingsManager.ThemeMode.COLOR -> stringResource(R.string.theme_color)
+                    }
+
                     Surface(
                         modifier = Modifier
                             .weight(1f)
                             .clickable {
                                 if (isLocked) {
-                                    Toast.makeText(context, "Premium themes are for premium users only", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, R.string.premium_theme_toast, Toast.LENGTH_SHORT).show()
                                     // onPremiumChanged(true) // DO NOT auto-grant premium when clicking theme
                                 } else {
                                     onModeChanged(mode)
@@ -1005,7 +1153,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = mode.name.lowercase().replaceFirstChar { it.uppercase() },
+                                    text = themeLabel,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
@@ -1034,12 +1182,13 @@ class MainActivity : ComponentActivity() {
         onAddFolderClick: () -> Unit,
         onUpdate: (Set<String>) -> Unit
     ) {
+        val unknownFolderLabel = stringResource(R.string.unknown_folder)
         Column(modifier = Modifier.fillMaxWidth()) {
             folders.forEach { folderUri ->
                 val folderName = remember(folderUri) {
                     if (folderUri.startsWith("content://")) {
                         DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name
-                            ?: "Unknown Folder"
+                            ?: unknownFolderLabel
                     } else {
                         File(folderUri).name
                     }
@@ -1076,7 +1225,7 @@ class MainActivity : ComponentActivity() {
                     }) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "Remove",
+                            contentDescription = stringResource(R.string.content_desc_remove),
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(22.dp)
                         )
@@ -1105,7 +1254,7 @@ class MainActivity : ComponentActivity() {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "Add Folder",
+                        stringResource(R.string.button_add_folder),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary
@@ -1123,27 +1272,18 @@ class MainActivity : ComponentActivity() {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                val parts = label.split(" (")
-                if (parts.size == 2) {
-                    Text(
-                        parts[0],
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        "(${parts[1]}",
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        fontSize = 14.sp
-                    )
-                } else {
-                    Text(
-                        label,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                val isPortrait = label == stringResource(R.string.label_columns_portrait)
+                Text(
+                    stringResource(R.string.label_columns),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    if (isPortrait) stringResource(R.string.subtitle_portrait) else stringResource(R.string.subtitle_landscape),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
@@ -1152,12 +1292,12 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Icon(
                         Icons.Default.Remove,
-                        contentDescription = "Decrease",
+                        contentDescription = stringResource(R.string.content_desc_decrease),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Text(
-                    text = if (value == 0) "Auto" else value.toString(),
+                    text = if (value == 0) stringResource(R.string.label_auto) else value.toString(),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -1170,7 +1310,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Icon(
                         Icons.Default.Add,
-                        contentDescription = "Increase",
+                        contentDescription = stringResource(R.string.content_desc_increase),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }

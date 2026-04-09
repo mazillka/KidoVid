@@ -1,21 +1,40 @@
-package com.asy.kids_friendly_video_player
+package com.asy.kids_video_player
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,10 +47,9 @@ fun KidsTopBar(
     onCategorySelected: (VideoCategory?) -> Unit,
     onSettingsClicked: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val otherCategory = categories.find { it.name.equals("Other", ignoreCase = true) }
-    val filteredCategories = categories.filter { !it.name.equals("Other", ignoreCase = true) }
 
     Box(
         modifier = Modifier
@@ -50,36 +68,24 @@ fun KidsTopBar(
             // 1. All
             item {
                 CategoryChip(
-                    text = "All",
+                    text = stringResource(R.string.category_all),
                     icon = Icons.Rounded.WbSunny,
                     isSelected = selectedCategory == null,
                     onClick = { onCategorySelected(null) }
                 )
             }
 
-            // 2. Other (immediately after All)
-            if (otherCategory != null) {
-                item {
-                    CategoryChip(
-                        text = otherCategory.name,
-                        icon = getCategoryIcon(otherCategory.name),
-                        isSelected = selectedCategory == otherCategory,
-                        onClick = { onCategorySelected(otherCategory) }
-                    )
-                }
-            }
-
-            // 3. Main categories
-            items(filteredCategories) { category ->
+            // 2. Folder-based categories (including subfolders)
+            items(categories) { category ->
                 CategoryChip(
                     text = category.name,
-                    icon = getCategoryIcon(category.name),
+                    icon = getCategoryIcon(category.name, context),
                     isSelected = selectedCategory == category,
                     onClick = { onCategorySelected(category) }
                 )
             }
             
-            // 4. Settings (last)
+            // 3. Settings (last)
             item {
                 IconButton(
                     onClick = onSettingsClicked,
@@ -89,7 +95,7 @@ fun KidsTopBar(
                 ) {
                     Icon(
                         Icons.Rounded.Settings,
-                        contentDescription = "Settings",
+                        contentDescription = stringResource(R.string.content_desc_settings),
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(if (isLandscape) 20.dp else 24.dp)
                     )
@@ -138,14 +144,21 @@ fun CategoryChip(
     }
 }
 
-private fun getCategoryIcon(name: String): ImageVector {
+private fun getCategoryIcon(name: String, context: android.content.Context): ImageVector {
+    val shows = context.getString(R.string.category_shows).lowercase()
+    val music = context.getString(R.string.category_music).lowercase()
+    val learning = context.getString(R.string.category_learning).lowercase()
+    val explore = context.getString(R.string.category_explore).lowercase()
+    val other = context.getString(R.string.category_other).lowercase()
+    val favorite = context.getString(R.string.category_favorite).lowercase()
+
     return when (name.lowercase()) {
-        "shows" -> Icons.Rounded.Movie
-        "music" -> Icons.Rounded.MusicNote
-        "learning" -> Icons.Rounded.Lightbulb
-        "explore" -> Icons.Rounded.Explore
-        "other" -> Icons.Rounded.Folder
-        "favorite" -> Icons.Rounded.Star
+        shows -> Icons.Rounded.Movie
+        music -> Icons.Rounded.MusicNote
+        learning -> Icons.Rounded.Lightbulb
+        explore -> Icons.Rounded.Explore
+        other -> Icons.Rounded.Folder
+        favorite -> Icons.Rounded.Star
         else -> Icons.Rounded.Folder
     }
 }

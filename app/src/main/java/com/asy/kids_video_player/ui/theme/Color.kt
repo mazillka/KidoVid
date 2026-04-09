@@ -1,4 +1,4 @@
-package com.asy.kids_friendly_video_player.ui.theme
+package com.asy.kids_video_player.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
