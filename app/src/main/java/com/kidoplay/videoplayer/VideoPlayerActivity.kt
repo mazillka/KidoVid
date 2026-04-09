@@ -1,5 +1,6 @@
-package com.asy.kids_video_player
+package com.kidoplay.videoplayer
 
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
@@ -95,12 +96,13 @@ import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
-import com.asy.kids_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
+import com.kidoplay.videoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 
-class PlayerActivity : ComponentActivity() {
+class VideoPlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
 
     @OptIn(UnstableApi::class)
@@ -176,7 +178,7 @@ class PlayerActivity : ComponentActivity() {
                     val uri = if (initialVideo.filePath.startsWith("content://")) {
                         Uri.parse(initialVideo.filePath)
                     } else {
-                        Uri.fromFile(java.io.File(initialVideo.filePath))
+                        Uri.fromFile(File(initialVideo.filePath))
                     }
                     exoPlayer.setMediaItem(MediaItem.fromUri(uri))
                     exoPlayer.seekTo(progress.first)
@@ -201,7 +203,7 @@ class PlayerActivity : ComponentActivity() {
                         val uri = if (video.filePath.startsWith("content://")) {
                             Uri.parse(video.filePath)
                         } else {
-                            Uri.fromFile(java.io.File(video.filePath))
+                            Uri.fromFile(File(video.filePath))
                         }
                         exoPlayer.setMediaItem(MediaItem.fromUri(uri))
                         exoPlayer.seekTo(progress.first)
@@ -335,7 +337,7 @@ class PlayerActivity : ComponentActivity() {
                             onFavoriteToggle = {
                                 isFavorite = !isFavorite
                                 scope.launch(Dispatchers.IO) {
-                                    VideoDatabase.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
+                                    VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
                                 }
                             },
                             currentPosition = currentPosition,
@@ -395,7 +397,7 @@ class PlayerActivity : ComponentActivity() {
                                 onFavoriteToggle = {
                                     isFavorite = !isFavorite
                                     scope.launch(Dispatchers.IO) {
-                                        VideoDatabase.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
+                                        VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
                                     }
                                 },
                                 currentPosition = currentPosition,
@@ -619,7 +621,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
     }
 }
 
-private fun formatTime(context: android.content.Context, millis: Long): String {
+private fun formatTime(context: Context, millis: Long): String {
     val totalSeconds = millis / 1000
     val minutes = (totalSeconds / 60).toInt()
     val seconds = (totalSeconds % 60).toInt()

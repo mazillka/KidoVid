@@ -1,4 +1,4 @@
-package com.asy.kids_video_player.ui.theme
+package com.kidoplay.videoplayer.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

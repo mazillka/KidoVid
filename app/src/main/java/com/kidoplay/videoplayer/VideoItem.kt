@@ -1,4 +1,4 @@
-package com.asy.kids_video_player
+package com.kidoplay.videoplayer
 
 import androidx.compose.runtime.Immutable
 import java.io.Serializable

@@ -1,5 +1,6 @@
-package com.asy.kids_video_player
+package com.kidoplay.videoplayer
 
+import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,7 +49,7 @@ fun KidsTopBar(
     onCategorySelected: (VideoCategory?) -> Unit,
     onSettingsClicked: () -> Unit
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -144,7 +146,7 @@ fun CategoryChip(
     }
 }
 
-private fun getCategoryIcon(name: String, context: android.content.Context): ImageVector {
+private fun getCategoryIcon(name: String, context: Context): ImageVector {
     val shows = context.getString(R.string.category_shows).lowercase()
     val music = context.getString(R.string.category_music).lowercase()
     val learning = context.getString(R.string.category_learning).lowercase()

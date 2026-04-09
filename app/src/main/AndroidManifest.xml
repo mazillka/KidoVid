@@ -12,16 +12,16 @@
     </queries>
 
     <application
-        android:name="com.asy.kids_video_player.KidsVideoApp"
+        android:name="com.kidoplay.videoplayer.App"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Kidsfriendlyvideoplayer">
+        android:theme="@style/Theme.Kidoplayvideoplayer">
 
         <activity
-            android:name="com.asy.kids_video_player.MainActivity"
+            android:name="com.kidoplay.videoplayer.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.App.Starting"
             android:screenOrientation="fullSensor"
@@ -33,7 +33,7 @@
         </activity>
 
         <activity
-            android:name="com.asy.kids_video_player.PlayerActivity"
+            android:name="com.kidoplay.videoplayer.VideoPlayerActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|layoutDirection|screenLayout"
             android:screenOrientation="fullSensor" />

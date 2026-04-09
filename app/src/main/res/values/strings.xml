@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Kids Friendly Video Player</string>
+    <string name="app_name">KidoPlay – Video Player</string>
     <string name="sleep_timer_warning">Sleep Timer: App will close in 1 minute</string>
     <string name="category_favorite">Favorite</string>
     <string name="premium_limit_videos">Non-Premium users can only see 7 videos. Please upgrade to Premium to unlock your full library.</string>

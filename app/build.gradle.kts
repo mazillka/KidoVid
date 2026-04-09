@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.asy.kids_video_player"
+    namespace = "com.kidoplay.videoplayer"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.asy.kids_friendly_video_player"
+        applicationId = "com.kidoplay.videoplayer"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

@@ -1,4 +1,4 @@
-package com.asy.kids_video_player
+package com.kidoplay.videoplayer
 
 import android.Manifest
 import android.content.Context
@@ -97,8 +97,9 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.res.stringResource
-import com.asy.kids_video_player.ui.theme.KidsFriendlyVideoPlayerTheme
+import com.kidoplay.videoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -155,7 +156,7 @@ class MainActivity : ComponentActivity() {
                     val warningThreshold = 60 * 1000L // 1 minute warning
 
                     if (totalMillis > warningThreshold) {
-                        kotlinx.coroutines.delay(totalMillis - warningThreshold)
+                        delay(totalMillis - warningThreshold)
                         withContext(Dispatchers.Main) {
                             Toast.makeText(
                                 context,
@@ -163,9 +164,9 @@ class MainActivity : ComponentActivity() {
                                 Toast.LENGTH_LONG
                             ).show()
                         }
-                        kotlinx.coroutines.delay(warningThreshold)
+                        delay(warningThreshold)
                     } else {
-                        kotlinx.coroutines.delay(totalMillis)
+                        delay(totalMillis)
                     }
                     (context as? ComponentActivity)?.finish()
                 }
@@ -222,7 +223,7 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(hasPermission, isPremium) {
                 if (hasPermission) {
-                    VideoDatabase.getDatabase(context).videoDao().observeFavoriteVideos()
+                    VideoDatabase.Companion.getDatabase(context).videoDao().observeFavoriteVideos()
                         .collect { favorites ->
                             val favoritesToDisplay =
                                 if (!isPremium) favorites.take(3) else favorites
@@ -497,13 +498,19 @@ class MainActivity : ComponentActivity() {
                                                 modifier = Modifier
                                                     .fillMaxWidth(),
                                                 onFavoriteLimitReached = {
-                                                    Toast.makeText(context, R.string.premium_limit_favorites, Toast.LENGTH_LONG).show()
+                                                    Toast.makeText(
+                                                        context,
+                                                        R.string.premium_limit_favorites,
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
                                                 },
                                                 onFavoriteChanged = { isFav ->
                                                     scope.launch {
                                                         snackbarHostState.currentSnackbarData?.dismiss()
                                                         snackbarHostState.showSnackbar(
-                                                            if (isFav) context.getString(R.string.added_to_favorite) else context.getString(R.string.removed_from_favorite),
+                                                            if (isFav) context.getString(R.string.added_to_favorite) else context.getString(
+                                                                R.string.removed_from_favorite
+                                                            ),
                                                             duration = SnackbarDuration.Short
                                                         )
                                                     }

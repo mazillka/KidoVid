@@ -1,4 +1,4 @@
-package com.asy.kids_video_player
+package com.kidoplay.videoplayer
 
 /**
  * A simple singleton to hold the current playlist to avoid TransactionTooLargeException

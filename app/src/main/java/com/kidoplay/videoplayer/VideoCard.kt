@@ -1,4 +1,4 @@
-package com.asy.kids_video_player
+package com.kidoplay.videoplayer
 
 import android.content.Intent
 import android.graphics.Bitmap
@@ -49,7 +49,7 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Size
-import com.asy.kids_video_player.ui.theme.KidsRed
+import com.kidoplay.videoplayer.ui.theme.KidsRed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,7 +88,7 @@ fun VideoCard(
                 if (onClickOverride != null) {
                     onClickOverride()
                 } else {
-                    val intent = Intent(context, PlayerActivity::class.java).apply {
+                    val intent = Intent(context, VideoPlayerActivity::class.java).apply {
                         putExtra("video", video)
                         val playlist = getPlaylist()
                         if (playlist.isNotEmpty()) {
@@ -138,7 +138,7 @@ fun VideoCard(
                             val isPremium = SettingsManager.isPremium(context)
                             scope.launch {
                                 val currentFavoritesCount = withContext(Dispatchers.IO) {
-                                    VideoDatabase.getDatabase(context).videoDao().getFavoriteVideos().size
+                                    VideoDatabase.Companion.getDatabase(context).videoDao().getFavoriteVideos().size
                                 }
                                 
                                 if (!isFavorite && !isPremium && currentFavoritesCount >= 3) {
@@ -147,7 +147,7 @@ fun VideoCard(
                                     isFavorite = !isFavorite
                                     onFavoriteChanged?.invoke(isFavorite)
                                     withContext(Dispatchers.IO) {
-                                        VideoDatabase.getDatabase(context).videoDao().updateFavorite(video.filePath, isFavorite)
+                                        VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(video.filePath, isFavorite)
                                     }
                                 }
                             }

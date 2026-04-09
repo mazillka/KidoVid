@@ -1,4 +1,4 @@
-package com.asy.kids_video_player.ui.theme
+package com.kidoplay.videoplayer.ui.theme
 
 import android.app.Activity
 import androidx.compose.material3.MaterialTheme
@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.asy.kids_video_player.SettingsManager
+import com.kidoplay.videoplayer.SettingsManager
 
 private val DarkColorScheme = darkColorScheme(
     primary = KidsBlue,
