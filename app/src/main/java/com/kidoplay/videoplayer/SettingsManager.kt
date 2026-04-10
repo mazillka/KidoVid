@@ -9,7 +9,6 @@ object SettingsManager {
     private const val KEY_ROOT_FOLDERS = "root_folders"
     private const val KEY_GRID_COLUMNS_PORTRAIT = "grid_columns_portrait"
     private const val KEY_GRID_COLUMNS_LANDSCAPE = "grid_columns_landscape"
-    private const val KEY_HORIZONTAL_SCROLL = "horizontal_scroll"
     private const val KEY_THEME_MODE = "theme_mode" // 0: Dark, 1: Light, 2: OLED, 3: Color
     private const val KEY_IS_PREMIUM = "is_premium"
     private const val KEY_SLEEP_TIMER = "sleep_timer_minutes"

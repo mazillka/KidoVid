@@ -15,7 +15,6 @@ class App : Application(), ImageLoaderFactory {
             .components {
                 add(VideoFrameDecoder.Factory())
             }
-            // Optimized for low-end devices (e.g., Samsung SM-T220)
             .decoderDispatcher(Dispatchers.IO.limitedParallelism(2))
             .fetcherDispatcher(Dispatchers.IO.limitedParallelism(3))
             .memoryCache {
