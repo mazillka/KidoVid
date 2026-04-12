@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-            }
+                }
 
             LaunchedEffect(hasPermission, refreshTrigger, isPremium) {
                 if (folders.isEmpty()) {

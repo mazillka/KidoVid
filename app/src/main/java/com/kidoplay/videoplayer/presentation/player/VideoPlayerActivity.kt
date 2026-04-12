@@ -537,30 +537,6 @@ fun AnimatedVisibilityScope.VideoOverlay(
             }
         }
 
-        // Center Play/Pause indicator for visual feedback
-        Box(
-            modifier = Modifier.align(Alignment.Center),
-            contentAlignment = Alignment.Center
-        ) {
-            val icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow
-            Surface(
-                modifier = Modifier
-                    .size(80.dp)
-                    .animateEnterExit(
-                        enter = scaleIn() + fadeIn(),
-                        exit = scaleOut() + fadeOut()
-                    ),
-                color = Color.Black.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(40.dp)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.8f),
-                    modifier = Modifier.padding(16.dp).fillMaxSize()
-                )
-            }
-        }
 
         // Bottom Controls
         Column(
