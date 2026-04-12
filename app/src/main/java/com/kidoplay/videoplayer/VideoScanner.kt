@@ -27,6 +27,8 @@ object VideoScanner {
         val videoDao = database.videoDao()
         var totalVideosFound = 0
 
+        Log.d("VideoScanner", "Starting scan for ${rootUris.size} root folders")
+
         if (rootUris.isEmpty()) {
             emit(ScanUpdate.Progress(0, 0, ""))
             return@flow
@@ -41,12 +43,18 @@ object VideoScanner {
                     val rootDoc = DocumentFile.fromTreeUri(context, Uri.parse(uriString))
                     if (rootDoc != null && rootDoc.exists() && rootDoc.isDirectory) {
                         val rootCategoryName = rootDoc.name ?: context.getString(R.string.unknown_name)
+                        Log.d("VideoScanner", "Scanning DocumentTree: $rootCategoryName")
                         collectFilesFromDocument(context, rootDoc, supportedExtensions, allFilesToProcess, rootCategoryName)
+                    } else {
+                        Log.w("VideoScanner", "DocumentTree invalid or not a directory: $uriString")
                     }
                 } else {
                     val rootFile = File(uriString)
                     if (rootFile.exists() && rootFile.isDirectory) {
+                        Log.d("VideoScanner", "Scanning Raw Path: ${rootFile.name}")
                         collectFilesFromRawPath(context, rootFile, supportedExtensions, allFilesToProcess, rootFile.name)
+                    } else {
+                        Log.w("VideoScanner", "Raw path invalid or not a directory: $uriString")
                     }
                 }
             } catch (e: Exception) {
@@ -55,14 +63,17 @@ object VideoScanner {
         }
 
         val totalToProcess = allFilesToProcess.size
+        Log.d("VideoScanner", "Found $totalToProcess videos to process")
         val categoriesMap = mutableMapOf<String, MutableList<VideoItem>>()
 
         allFilesToProcess.forEachIndexed { index, pair ->
             yield()
             val (fileObj, categoryName) = pair
-            emit(ScanUpdate.Progress(index + 1, totalToProcess, categoryName))
-
-            if (!isPremium && totalVideosFound >= 7) return@forEachIndexed
+            
+            if (!isPremium && totalVideosFound >= 7) {
+                // We've reached the limit, but we should still emit progress or just finish
+                return@forEachIndexed 
+            }
 
             try {
                 val videoItem = if (fileObj is DocumentFile) {
@@ -71,17 +82,21 @@ object VideoScanner {
                     createOrGetVideoItemFromFile(context, fileObj as File, videoDao)
                 }
                 
-                categoriesMap.getOrPut(categoryName) { mutableListOf() }.add(videoItem)
+                val list = categoriesMap.getOrPut(categoryName) { mutableListOf() }
+                list.add(videoItem)
                 totalVideosFound++
+
+                // Emit category update immediately when a new video is added
+                // This allows the UI to update incrementally
+                emit(ScanUpdate.CategoryFound(VideoCategory(categoryName, list.toList())))
+                
             } catch (e: Exception) {
                 Log.e("VideoScanner", "Error processing file", e)
             }
+            
+            emit(ScanUpdate.Progress(index + 1, totalToProcess, categoryName))
         }
 
-        categoriesMap.forEach { (name, videos) ->
-            emit(ScanUpdate.CategoryFound(VideoCategory(name, videos)))
-        }
-        
         emit(ScanUpdate.Progress(totalToProcess, totalToProcess, ""))
     }.flowOn(Dispatchers.IO)
 

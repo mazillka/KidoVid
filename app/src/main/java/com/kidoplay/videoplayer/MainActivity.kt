@@ -210,21 +210,18 @@ class MainActivity : ComponentActivity() {
                 ActivityResultContracts.RequestPermission()
             ) { isGranted ->
                 hasPermission = isGranted
-                if (!isGranted) {
-                    isLoading = false
+                // Always try to launch the folder picker, as SAF works even without broad permission
+                try {
+                    folderPickerLauncher.launch(null)
+                } catch (e: Exception) {
+                    Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
+                    Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
                 }
             }
 
-            LaunchedEffect(hasPermission) {
-                if (!hasPermission) {
-                    permissionLauncher.launch(permission)
-                }
-            }
-
-            LaunchedEffect(hasPermission, isPremium) {
-                if (hasPermission) {
-                    VideoDatabase.Companion.getDatabase(context).videoDao().observeFavoriteVideos()
-                        .collect { favorites ->
+            LaunchedEffect(isPremium) {
+                VideoDatabase.Companion.getDatabase(context).videoDao().observeFavoriteVideos()
+                    .collect { favorites ->
                             val favoritesToDisplay =
                                 if (!isPremium) favorites.take(3) else favorites
                             val favoriteFilePaths = favoritesToDisplay.map { it.filePath }.toSet()
@@ -284,50 +281,46 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                }
             }
 
             LaunchedEffect(hasPermission, refreshTrigger, isPremium) {
-                if (hasPermission) {
-                    isLoading = true
-                    scanProcessed = 0
-                    scanTotal = 0
-                    scanStatusText = ""
-                    val scannedCategories = mutableListOf<VideoCategory>()
-                    VideoScanner.scanCategories(context, isPremium)
-                        .onCompletion {
-                            // Clear only non-favorite categories
-                            val favoriteCategoryName = context.getString(R.string.category_favorite)
-                            val favoriteCat = categories.find { it.name == favoriteCategoryName }
-                            
-                            // Re-sync selectedCategory if it was a folder category
-                            val currentSelectedName = selectedCategory?.name
-                            
-                            categories.clear()
-                            if (favoriteCat != null) categories.add(favoriteCat)
-                            categories.addAll(scannedCategories)
-                            
-                            if (currentSelectedName != null) {
-                                selectedCategory = categories.find { it.name == currentSelectedName }
-                            }
-                            
-                            isLoading = false
-                        }
-                        .collect { update ->
-                            when (update) {
-                                is ScanUpdate.Progress -> {
-                                    scanProcessed = update.processed
-                                    scanTotal = update.total
-                                    scanStatusText = if (update.currentFolderName.isNotEmpty()) {
-                                        context.getString(R.string.scanning_folder, update.currentFolderName)
-                                    } else ""
-                                }
-                                is ScanUpdate.CategoryFound -> {
-                                    scannedCategories.add(update.category)
-                                }
-                            }
-                        }
+                if (folders.isEmpty()) {
+                    isLoading = false
+                    val favoriteCategoryName = context.getString(R.string.category_favorite)
+                    categories.removeAll { it.name != favoriteCategoryName }
+                    return@LaunchedEffect
                 }
+
+                isLoading = true
+                scanProcessed = 0
+                scanTotal = 0
+                scanStatusText = ""
+                
+                VideoScanner.scanCategories(context, isPremium)
+                    .onCompletion {
+                        isLoading = false
+                    }
+                    .collect { update ->
+                        when (update) {
+                            is ScanUpdate.Progress -> {
+                                scanProcessed = update.processed
+                                scanTotal = update.total
+                                scanStatusText = if (update.currentFolderName.isNotEmpty()) {
+                                    context.getString(R.string.scanning_folder, update.currentFolderName)
+                                } else ""
+                            }
+                            is ScanUpdate.CategoryFound -> {
+                                val index = categories.indexOfFirst { it.name == update.category.name }
+                                if (index != -1) {
+                                    // Update existing category
+                                    categories[index] = update.category
+                                } else {
+                                    // New category found
+                                    categories.add(update.category)
+                                }
+                            }
+                        }
+                    }
             }
 
             splashScreen.setKeepOnScreenCondition { isLoading }
@@ -365,19 +358,15 @@ class MainActivity : ComponentActivity() {
                                     refreshTrigger++
                                 },
                                 onAddFolderClick = {
-                                    try {
-                                        folderPickerLauncher.launch(null)
-                                    } catch (e: Exception) {
-                                        Log.e(
-                                            "KidsVideoPlayer",
-                                            "Failed to launch folder picker",
-                                            e
-                                        )
-                                        Toast.makeText(
-                                            context,
-                                            R.string.file_picker_not_found,
-                                            Toast.LENGTH_LONG
-                                        ).show()
+                                    if (hasPermission) {
+                                        try {
+                                            folderPickerLauncher.launch(null)
+                                        } catch (e: Exception) {
+                                            Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
+                                            Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
+                                        }
+                                    } else {
+                                        permissionLauncher.launch(permission)
                                     }
                                 },
                                 gridColumnsPortrait = gridColumnsPortrait,
@@ -423,7 +412,7 @@ class MainActivity : ComponentActivity() {
                                     emptyList(),
                                     selectedCategory,
                                     shuffleTrigger,
-                                    categories.size
+                                    categories.map { it.videos.size }.sum()
                                 ) {
                                     value = withContext(Dispatchers.Default) {
                                         // Copy to a snapshot list to avoid ConcurrentModificationException
@@ -454,68 +443,120 @@ class MainActivity : ComponentActivity() {
                                         onSettingsClicked = { showLock = true }
                                     )
 
-                                    LazyVerticalGrid(
-                                        state = gridState,
-                                        columns = if (currentGridColumns == 0) GridCells.Adaptive(
-                                            minSize = 240.dp
-                                        ) else GridCells.Fixed(currentGridColumns),
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                                    ) {
-                                        if (categories.isEmpty() && !isLoading) {
-                                            item(
-                                                span = { GridItemSpan(maxLineSpan) },
-                                                key = "empty_state"
+                                    if (folders.isEmpty() && !isLoading) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(32.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.welcome_title),
+                                                fontSize = 32.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center,
+                                                color = MaterialTheme.colorScheme.onBackground
+                                            )
+                                            Spacer(modifier = Modifier.height(16.dp))
+                                            Text(
+                                                text = stringResource(R.string.welcome_desc),
+                                                fontSize = 18.sp,
+                                                textAlign = TextAlign.Center,
+                                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                                            )
+                                            Spacer(modifier = Modifier.height(32.dp))
+                                            Button(
+                                                onClick = {
+                                                    if (hasPermission) {
+                                                        try {
+                                                            folderPickerLauncher.launch(null)
+                                                        } catch (e: Exception) {
+                                                            Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
+                                                            Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
+                                                        }
+                                                    } else {
+                                                        permissionLauncher.launch(permission)
+                                                    }
+                                                },
+                                                modifier = Modifier.height(56.dp),
+                                                shape = RoundedCornerShape(28.dp),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.primary
+                                                )
                                             ) {
-                                                Box(
-                                                    modifier = Modifier.fillMaxWidth()
-                                                        .padding(top = 100.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        stringResource(R.string.no_folders_added),
-                                                        style = MaterialTheme.typography.bodyLarge,
-                                                        color = MaterialTheme.colorScheme.onBackground,
-                                                        modifier = Modifier.clickable {
-                                                            showLock = true
-                                                        },
-                                                        textAlign = TextAlign.Center
-                                                    )
-                                                }
+                                                Text(
+                                                    stringResource(R.string.btn_select_folder),
+                                                    fontSize = 20.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                                )
                                             }
                                         }
-
-                                        items(
-                                            items = displayVideos,
-                                            key = { it.filePath },
-                                            contentType = { "video" }
-                                        ) { video ->
-                                            VideoCard(
-                                                video = video,
-                                                getPlaylist = getPlaylist,
-                                                modifier = Modifier
-                                                    .fillMaxWidth(),
-                                                onFavoriteLimitReached = {
-                                                    Toast.makeText(
-                                                        context,
-                                                        R.string.premium_limit_favorites,
-                                                        Toast.LENGTH_LONG
-                                                    ).show()
-                                                },
-                                                onFavoriteChanged = { isFav ->
-                                                    scope.launch {
-                                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                                        snackbarHostState.showSnackbar(
-                                                            if (isFav) context.getString(R.string.added_to_favorite) else context.getString(
-                                                                R.string.removed_from_favorite
-                                                            ),
-                                                            duration = SnackbarDuration.Short
+                                    } else {
+                                        LazyVerticalGrid(
+                                            state = gridState,
+                                            columns = if (currentGridColumns == 0) GridCells.Adaptive(
+                                                minSize = 240.dp
+                                            ) else GridCells.Fixed(currentGridColumns),
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentPadding = PaddingValues(16.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(24.dp)
+                                        ) {
+                                            if (categories.isEmpty() && !isLoading) {
+                                                item(
+                                                    span = { GridItemSpan(maxLineSpan) },
+                                                    key = "empty_state"
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier.fillMaxWidth()
+                                                            .padding(top = 100.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(
+                                                            stringResource(R.string.no_folders_added),
+                                                            style = MaterialTheme.typography.bodyLarge,
+                                                            color = MaterialTheme.colorScheme.onBackground,
+                                                            modifier = Modifier.clickable {
+                                                                showLock = true
+                                                            },
+                                                            textAlign = TextAlign.Center
                                                         )
                                                     }
                                                 }
-                                            )
+                                            }
+
+                                            items(
+                                                items = displayVideos,
+                                                key = { it.filePath },
+                                                contentType = { "video" }
+                                            ) { video ->
+                                                VideoCard(
+                                                    video = video,
+                                                    getPlaylist = getPlaylist,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth(),
+                                                    onFavoriteLimitReached = {
+                                                        Toast.makeText(
+                                                            context,
+                                                            R.string.premium_limit_favorites,
+                                                            Toast.LENGTH_LONG
+                                                        ).show()
+                                                    },
+                                                    onFavoriteChanged = { isFav ->
+                                                        scope.launch {
+                                                            snackbarHostState.currentSnackbarData?.dismiss()
+                                                            snackbarHostState.showSnackbar(
+                                                                if (isFav) context.getString(R.string.added_to_favorite) else context.getString(
+                                                                    R.string.removed_from_favorite
+                                                                ),
+                                                                duration = SnackbarDuration.Short
+                                                            )
+                                                        }
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -570,6 +611,15 @@ class MainActivity : ComponentActivity() {
                                             textAlign = TextAlign.Center,
                                             modifier = Modifier.padding(horizontal = 32.dp)
                                         )
+                                    }
+
+                                    // Add a "Cancel" button or just allow some interaction?
+                                    // For now, let's add a button to close the overlay if it takes too long
+                                    if (scanProcessed > 0) {
+                                        Spacer(Modifier.height(32.dp))
+                                        Button(onClick = { isLoading = false }) {
+                                            Text("Show what's found so far")
+                                        }
                                     }
                                 }
                             }

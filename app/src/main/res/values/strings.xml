@@ -62,4 +62,7 @@
     <string name="label_random_previews">Random Previews</string>
     <string name="subtitle_random_previews">Show random frames as thumbnails</string>
     <string name="scanning_folder">Scanning: %1$s</string>
+    <string name="welcome_title">Welcome to KidoPlay!</string>
+    <string name="welcome_desc">Please select a folder containing your kid\'s favorite videos to get started.</string>
+    <string name="btn_select_folder">Select Video Folder</string>
 </resources>
