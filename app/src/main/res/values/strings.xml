@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Kids Friendly Video Player</string>
+    <string name="app_name">KidoPlay – Video Player</string>
     <string name="sleep_timer_warning">Sleep Timer: App will close in 1 minute</string>
     <string name="category_favorite">Favorite</string>
     <string name="premium_limit_videos">Non-Premium users can only see 7 videos. Please upgrade to Premium to unlock your full library.</string>
@@ -62,4 +62,7 @@
     <string name="label_random_previews">Random Previews</string>
     <string name="subtitle_random_previews">Show random frames as thumbnails</string>
     <string name="scanning_folder">Scanning: %1$s</string>
+    <string name="welcome_title">Welcome to KidoPlay!</string>
+    <string name="welcome_desc">Please select a folder containing your kid\'s favorite videos to get started.</string>
+    <string name="btn_select_folder">Select Video Folder</string>
 </resources>
