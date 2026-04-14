@@ -1,13 +1,4 @@
 package com.kidoplay.videoplayer.data.scanner
-import com.kidoplay.videoplayer.R
-import com.kidoplay.videoplayer.data.local.*
-import com.kidoplay.videoplayer.data.manager.*
-import com.kidoplay.videoplayer.data.scanner.*
-import com.kidoplay.videoplayer.domain.model.*
-import com.kidoplay.videoplayer.presentation.main.*
-import com.kidoplay.videoplayer.presentation.player.*
-import com.kidoplay.videoplayer.presentation.settings.*
-import com.kidoplay.videoplayer.presentation.components.*
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -15,6 +6,15 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
+import com.kidoplay.videoplayer.R
+import com.kidoplay.videoplayer.data.local.*
+import com.kidoplay.videoplayer.data.manager.*
+import com.kidoplay.videoplayer.data.scanner.*
+import com.kidoplay.videoplayer.domain.model.*
+import com.kidoplay.videoplayer.presentation.components.*
+import com.kidoplay.videoplayer.presentation.main.*
+import com.kidoplay.videoplayer.presentation.player.*
+import com.kidoplay.videoplayer.presentation.settings.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow

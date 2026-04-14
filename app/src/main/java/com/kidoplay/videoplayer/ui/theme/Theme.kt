@@ -1,13 +1,4 @@
 package com.kidoplay.videoplayer.ui.theme
-import com.kidoplay.videoplayer.R
-import com.kidoplay.videoplayer.data.local.*
-import com.kidoplay.videoplayer.data.manager.*
-import com.kidoplay.videoplayer.data.scanner.*
-import com.kidoplay.videoplayer.domain.model.*
-import com.kidoplay.videoplayer.presentation.main.*
-import com.kidoplay.videoplayer.presentation.player.*
-import com.kidoplay.videoplayer.presentation.settings.*
-import com.kidoplay.videoplayer.presentation.components.*
 
 import android.app.Activity
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.kidoplay.videoplayer.data.manager.SettingsManager
 
 
 private val DarkColorScheme = darkColorScheme(

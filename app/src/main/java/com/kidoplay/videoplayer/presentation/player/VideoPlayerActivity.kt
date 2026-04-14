@@ -1,13 +1,4 @@
 package com.kidoplay.videoplayer.presentation.player
-import com.kidoplay.videoplayer.R
-import com.kidoplay.videoplayer.data.local.*
-import com.kidoplay.videoplayer.data.manager.*
-import com.kidoplay.videoplayer.data.scanner.*
-import com.kidoplay.videoplayer.domain.model.*
-import com.kidoplay.videoplayer.presentation.main.*
-import com.kidoplay.videoplayer.presentation.player.*
-import com.kidoplay.videoplayer.presentation.settings.*
-import com.kidoplay.videoplayer.presentation.components.*
 
 import android.content.Context
 import android.content.res.Configuration
@@ -28,8 +19,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -84,10 +73,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -105,6 +94,15 @@ import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
+import com.kidoplay.videoplayer.R
+import com.kidoplay.videoplayer.data.local.*
+import com.kidoplay.videoplayer.data.manager.*
+import com.kidoplay.videoplayer.data.scanner.*
+import com.kidoplay.videoplayer.domain.model.*
+import com.kidoplay.videoplayer.presentation.components.*
+import com.kidoplay.videoplayer.presentation.main.*
+import com.kidoplay.videoplayer.presentation.player.*
+import com.kidoplay.videoplayer.presentation.settings.*
 import com.kidoplay.videoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
