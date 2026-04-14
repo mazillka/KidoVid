@@ -52,7 +52,7 @@ interface VideoDao {
     suspend fun getVideo(filePath: String): VideoEntity?
 }
 
-@Database(entities = [VideoEntity::class], version = 3)
+@Database(entities = [VideoEntity::class], version = 3, exportSchema = false)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
 

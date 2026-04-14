@@ -42,6 +42,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kidoplay.videoplayer.R
+import com.kidoplay.videoplayer.data.manager.BillingManager
 import com.kidoplay.videoplayer.data.manager.SettingsManager
 import com.kidoplay.videoplayer.domain.model.VideoItem
 import com.kidoplay.videoplayer.presentation.components.KidsTopBar
@@ -55,9 +56,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private lateinit var billingManager: BillingManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        billingManager = BillingManager(this)
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -222,7 +227,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 isPremium = state.isPremium,
                                 onPremiumChanged = {
-                                    viewModel.setPremium(it)
+                                    billingManager.launchBillingFlow(this@MainActivity)
                                 },
                                 sleepTimer = state.sleepTimer,
                                 onSleepTimerChanged = {
