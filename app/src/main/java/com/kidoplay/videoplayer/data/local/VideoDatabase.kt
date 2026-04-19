@@ -45,14 +45,20 @@ interface VideoDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertVideo(video: VideoEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertVideos(videos: List<VideoEntity>)
+
     @Query("DELETE FROM videos WHERE filePath = :filePath")
     suspend fun deleteVideo(filePath: String)
 
     @Query("SELECT * FROM videos WHERE filePath = :filePath")
     suspend fun getVideo(filePath: String): VideoEntity?
+
+    @Query("SELECT * FROM videos WHERE filePath IN (:paths)")
+    suspend fun getVideosByPaths(paths: List<String>): List<VideoEntity>
 }
 
-@Database(entities = [VideoEntity::class], version = 3, exportSchema = false)
+@Database(entities = [VideoEntity::class], version = 4, exportSchema = false)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
 

@@ -9,16 +9,15 @@ import androidx.documentfile.provider.DocumentFile
 import com.kidoplay.videoplayer.R
 import com.kidoplay.videoplayer.data.local.*
 import com.kidoplay.videoplayer.data.manager.*
-import com.kidoplay.videoplayer.data.scanner.*
 import com.kidoplay.videoplayer.domain.model.*
-import com.kidoplay.videoplayer.presentation.components.*
-import com.kidoplay.videoplayer.presentation.main.*
-import com.kidoplay.videoplayer.presentation.player.*
-import com.kidoplay.videoplayer.presentation.settings.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.yield
 import java.io.File
 import java.util.Locale
@@ -29,9 +28,14 @@ sealed class ScanUpdate {
 }
 
 object VideoScanner {
-    fun scanCategories(context: Context, isPremium: Boolean): Flow<ScanUpdate> = flow {
-        val supportedExtensions = listOf("mp4", "mkv", "avi", "mov", "webm")
-        val rootUris = SettingsManager.getRootFolders(context)
+
+    private const val PARALLEL_WORKERS = 4
+    private const val THUMBNAIL_QUALITY = 60
+    private const val DB_CHUNK_SIZE = 500
+
+    private val supportedExtensions = setOf("mp4", "mkv", "avi", "mov", "webm", "m4v", "3gp", "ts", "flv", "wmv")
+
+    fun scanCategories(context: Context, rootUris: Set<String>, isPremium: Boolean): Flow<ScanUpdate> = flow {
         val database = VideoDatabase.getDatabase(context)
         val videoDao = database.videoDao()
         var totalVideosFound = 0
@@ -43,8 +47,11 @@ object VideoScanner {
             return@flow
         }
 
-        val allFilesToProcess = mutableListOf<Pair<Any, String>>() 
-        
+        emit(ScanUpdate.Progress(0, 0, context.getString(R.string.scanning_searching)))
+
+        // Phase 1: Collect all file references (fast, no I/O per file)
+        val allFilesToProcess = mutableListOf<Pair<Any, String>>()
+
         for (uriString in rootUris) {
             yield()
             try {
@@ -53,7 +60,7 @@ object VideoScanner {
                     if (rootDoc != null && rootDoc.exists() && rootDoc.isDirectory) {
                         val rootCategoryName = rootDoc.name ?: context.getString(R.string.unknown_name)
                         Log.d("VideoScanner", "Scanning DocumentTree: $rootCategoryName")
-                        collectFilesFromDocument(context, rootDoc, supportedExtensions, allFilesToProcess, rootCategoryName)
+                        collectFilesFromDocument(context, rootDoc, allFilesToProcess, rootCategoryName)
                     } else {
                         Log.w("VideoScanner", "DocumentTree invalid or not a directory: $uriString")
                     }
@@ -61,7 +68,7 @@ object VideoScanner {
                     val rootFile = File(uriString)
                     if (rootFile.exists() && rootFile.isDirectory) {
                         Log.d("VideoScanner", "Scanning Raw Path: ${rootFile.name}")
-                        collectFilesFromRawPath(context, rootFile, supportedExtensions, allFilesToProcess, rootFile.name)
+                        collectFilesFromRawPath(context, rootFile, allFilesToProcess, rootFile.name)
                     } else {
                         Log.w("VideoScanner", "Raw path invalid or not a directory: $uriString")
                     }
@@ -73,56 +80,192 @@ object VideoScanner {
 
         val totalToProcess = allFilesToProcess.size
         Log.d("VideoScanner", "Found $totalToProcess videos to process")
-        val categoriesMap = mutableMapOf<String, MutableList<VideoItem>>()
 
-        allFilesToProcess.forEachIndexed { index, pair ->
+        // Phase 2: Bulk-load DB cache to avoid N individual SELECT queries
+        val allPaths = allFilesToProcess.map { (fileObj, _) ->
+            if (fileObj is DocumentFile) fileObj.uri.toString() else (fileObj as File).absolutePath
+        }
+        val dbCache = buildDbCache(videoDao, allPaths)
+        Log.d("VideoScanner", "DB cache loaded: ${dbCache.size} existing entries")
+
+        // Phase 3: Process videos in parallel batches
+        val categoriesMap = mutableMapOf<String, MutableList<VideoItem>>()
+        val isRandom = SettingsManager.isRandomPreviewsEnabled(context)
+
+        val batches = allFilesToProcess.chunked(PARALLEL_WORKERS)
+        var processedCount = 0
+
+        for (batch in batches) {
             yield()
-            val (fileObj, categoryName) = pair
-            
-            if (!isPremium && totalVideosFound >= 7) {
-                // We've reached the limit, but we should still emit progress or just finish
-                return@forEachIndexed 
+
+            // Check non-premium limit
+            if (!isPremium && totalVideosFound >= 7) break
+
+            val results = coroutineScope {
+                batch.map { (fileObj, categoryName) ->
+                    async {
+                        try {
+                            val path = if (fileObj is DocumentFile) fileObj.uri.toString() else (fileObj as File).absolutePath
+                            val cached = dbCache[path]
+                            if (cached != null) {
+                                Triple(cached, categoryName, null as VideoEntity?)
+                            } else {
+                                val (item, entity) = createVideoItem(context, fileObj, isRandom)
+                                Triple(item, categoryName, entity)
+                            }
+                        } catch (e: Exception) {
+                            Log.e("VideoScanner", "Error processing file", e)
+                            null
+                        }
+                    }
+                }.awaitAll()
             }
 
-            try {
-                val videoItem = if (fileObj is DocumentFile) {
-                    createOrGetVideoItem(context, fileObj, videoDao)
-                } else {
-                    createOrGetVideoItemFromFile(context, fileObj as File, videoDao)
-                }
-                
+            // Collect results and batch-insert new entities
+            val newEntities = mutableListOf<VideoEntity>()
+            var currentFolderName = ""
+
+            for (result in results) {
+                if (result == null) continue
+                if (!isPremium && totalVideosFound >= 7) break
+
+                val (videoItem, categoryName, newEntity) = result
+                currentFolderName = categoryName
+
                 val list = categoriesMap.getOrPut(categoryName) { mutableListOf() }
                 list.add(videoItem)
                 totalVideosFound++
 
-                // Emit category update immediately when a new video is added
-                // This allows the UI to update incrementally
-                emit(ScanUpdate.CategoryFound(VideoCategory(categoryName, list.toList())))
-                
-            } catch (e: Exception) {
-                Log.e("VideoScanner", "Error processing file", e)
+                if (newEntity != null) {
+                    newEntities.add(newEntity)
+                }
             }
-            
-            emit(ScanUpdate.Progress(index + 1, totalToProcess, categoryName))
+
+            // Batch insert new entities into DB
+            if (newEntities.isNotEmpty()) {
+                try {
+                    videoDao.insertVideos(newEntities)
+                } catch (e: Exception) {
+                    Log.e("VideoScanner", "Batch insert failed, falling back to individual inserts", e)
+                    for (entity in newEntities) {
+                        try { videoDao.insertVideo(entity) } catch (_: Exception) {}
+                    }
+                }
+            }
+
+            processedCount += batch.size
+
+            // Emit progress once per batch (throttled)
+            emit(ScanUpdate.Progress(processedCount.coerceAtMost(totalToProcess), totalToProcess, currentFolderName))
+
+            // Emit category updates for categories affected by this batch
+            val affectedCategories = batch.map { it.second }.distinct()
+            for (catName in affectedCategories) {
+                categoriesMap[catName]?.let { videos ->
+                    emit(ScanUpdate.CategoryFound(VideoCategory(catName, videos.toList())))
+                }
+            }
         }
 
         emit(ScanUpdate.Progress(totalToProcess, totalToProcess, ""))
     }.flowOn(Dispatchers.IO)
 
+    /**
+     * Build a path -> VideoItem cache from the database in bulk.
+     * Chunks queries to stay within Room's bind-variable limit.
+     */
+    private suspend fun buildDbCache(videoDao: VideoDao, paths: List<String>): Map<String, VideoItem> {
+        if (paths.isEmpty()) return emptyMap()
+
+        val cache = HashMap<String, VideoItem>(paths.size)
+        for (chunk in paths.chunked(DB_CHUNK_SIZE)) {
+            val entities = videoDao.getVideosByPaths(chunk)
+            for (entity in entities) {
+                cache[entity.filePath] = VideoItem(
+                    filePath = entity.filePath,
+                    title = entity.title,
+                    thumbnail = entity.thumbnail,
+                    lastPosition = entity.lastPosition,
+                    duration = entity.duration,
+                    previewTimestamp = entity.previewTimestamp,
+                    isFavorite = entity.isFavorite
+                )
+            }
+        }
+        return cache
+    }
+
+    /**
+     * Create a VideoItem + VideoEntity for a new (uncached) file.
+     * Handles both DocumentFile and raw File types.
+     */
+    private fun createVideoItem(context: Context, fileObj: Any, isRandom: Boolean): Pair<VideoItem, VideoEntity> {
+        return if (fileObj is DocumentFile) {
+            val path = fileObj.uri.toString()
+            val (duration, thumbPath) = extractDurationAndThumbnail(context, fileObj.uri, path, isRandom)
+            val item = VideoItem(
+                filePath = path,
+                title = fileObj.name ?: context.getString(R.string.unknown_name),
+                thumbnail = thumbPath ?: "",
+                lastPosition = 0L,
+                duration = duration,
+                previewTimestamp = 0L,
+                isFavorite = false
+            )
+            val entity = VideoEntity(
+                filePath = path,
+                title = item.title,
+                thumbnail = item.thumbnail,
+                lastPosition = 0L,
+                duration = duration,
+                previewTimestamp = 0L,
+                folderPath = fileObj.parentFile?.uri?.toString() ?: "",
+                lastModified = fileObj.lastModified(),
+                isFavorite = false
+            )
+            item to entity
+        } else {
+            val file = fileObj as File
+            val (duration, thumbPath) = extractDurationAndThumbnail(context, Uri.fromFile(file), file.absolutePath, isRandom)
+            val item = VideoItem(
+                filePath = file.absolutePath,
+                title = file.name,
+                thumbnail = thumbPath ?: "",
+                lastPosition = 0L,
+                duration = duration,
+                previewTimestamp = 0L,
+                isFavorite = false
+            )
+            val entity = VideoEntity(
+                filePath = file.absolutePath,
+                title = item.title,
+                thumbnail = item.thumbnail,
+                lastPosition = 0L,
+                duration = duration,
+                previewTimestamp = 0L,
+                folderPath = file.parent ?: "",
+                lastModified = file.lastModified(),
+                isFavorite = false
+            )
+            item to entity
+        }
+    }
+
+    // --- File collection (unchanged logic, cleaned up extension parameter) ---
+
     private fun collectFilesFromDocument(
         context: Context,
         directory: DocumentFile,
-        extensions: List<String>,
         result: MutableList<Pair<Any, String>>,
         rootCategoryName: String
     ) {
         directory.listFiles().forEach { file ->
             if (file.isDirectory) {
                 val categoryName = file.name ?: context.getString(R.string.unknown_name)
-                collectAllVideosUnder(file, extensions, result, categoryName)
+                collectAllVideosUnder(file, result, categoryName)
             } else {
                 val name = file.name?.lowercase(Locale.ROOT) ?: ""
-                if (extensionsMatch(name, extensions)) {
+                if (extensionsMatch(name)) {
                     result.add(file to rootCategoryName)
                 }
             }
@@ -131,16 +274,15 @@ object VideoScanner {
 
     private fun collectAllVideosUnder(
         directory: DocumentFile,
-        extensions: List<String>,
         result: MutableList<Pair<Any, String>>,
         categoryName: String
     ) {
         directory.listFiles().forEach { file ->
             if (file.isDirectory) {
-                collectAllVideosUnder(file, extensions, result, categoryName)
+                collectAllVideosUnder(file, result, categoryName)
             } else {
                 val name = file.name?.lowercase(Locale.ROOT) ?: ""
-                if (extensionsMatch(name, extensions)) {
+                if (extensionsMatch(name)) {
                     result.add(file to categoryName)
                 }
             }
@@ -150,15 +292,14 @@ object VideoScanner {
     private fun collectFilesFromRawPath(
         context: Context,
         directory: File,
-        extensions: List<String>,
         result: MutableList<Pair<Any, String>>,
         rootCategoryName: String
     ) {
         directory.listFiles()?.forEach { file ->
             if (file.isDirectory) {
-                collectAllVideosUnderRaw(file, extensions, result, file.name)
+                collectAllVideosUnderRaw(file, result, file.name)
             } else {
-                if (extensionsMatch(file.name.lowercase(Locale.ROOT), extensions)) {
+                if (extensionsMatch(file.name.lowercase(Locale.ROOT))) {
                     result.add(file to rootCategoryName)
                 }
             }
@@ -167,127 +308,59 @@ object VideoScanner {
 
     private fun collectAllVideosUnderRaw(
         directory: File,
-        extensions: List<String>,
         result: MutableList<Pair<Any, String>>,
         categoryName: String
     ) {
         directory.listFiles()?.forEach { file ->
             if (file.isDirectory) {
-                collectAllVideosUnderRaw(file, extensions, result, categoryName)
+                collectAllVideosUnderRaw(file, result, categoryName)
             } else {
-                if (extensionsMatch(file.name.lowercase(Locale.ROOT), extensions)) {
+                if (extensionsMatch(file.name.lowercase(Locale.ROOT))) {
                     result.add(file to categoryName)
                 }
             }
         }
     }
 
-    private suspend fun createOrGetVideoItemFromFile(context: Context, file: File, videoDao: VideoDao): VideoItem {
-        val existing = videoDao.getVideo(file.absolutePath)
-        if (existing != null) {
-            return VideoItem(
-                filePath = existing.filePath,
-                title = existing.title,
-                thumbnail = existing.thumbnail,
-                lastPosition = existing.lastPosition,
-                duration = existing.duration,
-                previewTimestamp = existing.previewTimestamp,
-                isFavorite = existing.isFavorite
-            )
-        }
+    // --- Metadata extraction ---
 
-        val (duration, thumbPath) = extractDurationAndThumbnail(context, Uri.fromFile(file), file.absolutePath)
-        val newItem = VideoItem(
-            filePath = file.absolutePath,
-            title = file.name,
-            thumbnail = thumbPath ?: "",
-            lastPosition = 0L,
-            duration = duration,
-            previewTimestamp = 0L,
-            isFavorite = false
-        )
-        videoDao.insertVideo(
-            VideoEntity(
-                filePath = newItem.filePath,
-                title = newItem.title,
-                thumbnail = newItem.thumbnail,
-                lastPosition = newItem.lastPosition,
-                duration = newItem.duration,
-                previewTimestamp = newItem.previewTimestamp,
-                folderPath = file.parent ?: "",
-                lastModified = file.lastModified(),
-                isFavorite = newItem.isFavorite
-            )
-        )
-        return newItem
-    }
-
-    private suspend fun createOrGetVideoItem(context: Context, docFile: DocumentFile, videoDao: VideoDao): VideoItem {
-        val path = docFile.uri.toString()
-        val existing = videoDao.getVideo(path)
-        if (existing != null) {
-            return VideoItem(
-                filePath = existing.filePath,
-                title = existing.title,
-                thumbnail = existing.thumbnail,
-                lastPosition = existing.lastPosition,
-                duration = existing.duration,
-                previewTimestamp = existing.previewTimestamp,
-                isFavorite = existing.isFavorite
-            )
-        }
-
-        val (duration, thumbPath) = extractDurationAndThumbnail(context, docFile.uri, path)
-        val newItem = VideoItem(
-            filePath = path,
-            title = docFile.name ?: context.getString(R.string.unknown_name),
-            thumbnail = thumbPath ?: "",
-            lastPosition = 0L,
-            duration = duration,
-            previewTimestamp = 0L,
-            isFavorite = false
-        )
-        videoDao.insertVideo(
-            VideoEntity(
-                filePath = path,
-                title = newItem.title,
-                thumbnail = newItem.thumbnail,
-                lastPosition = newItem.lastPosition,
-                duration = newItem.duration,
-                previewTimestamp = newItem.previewTimestamp,
-                folderPath = docFile.parentFile?.uri?.toString() ?: "",
-                lastModified = docFile.lastModified(),
-                isFavorite = newItem.isFavorite
-            )
-        )
-        return newItem
-    }
-
-    private fun extractDurationAndThumbnail(context: Context, uri: Uri, path: String): Pair<Long, String?> {
+    private fun extractDurationAndThumbnail(context: Context, uri: Uri, path: String, isRandom: Boolean): Pair<Long, String?> {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, uri)
             val durationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
             val duration = durationStr?.toLong() ?: 0L
-            
-            val isRandom = SettingsManager.isRandomPreviewsEnabled(context)
+
             val timeUs = if (isRandom && duration > 0) {
                 (0..duration).random() * 1000
             } else {
                 1000000L
             }
-            
+
             val bitmap = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 ?: retriever.frameAtTime
-            
+
             var thumbPath: String? = null
             bitmap?.let {
-                // Use a unique name if random to avoid cache hits if we want to refresh
+                // Scale down the bitmap to reduce I/O and storage
+                val scaled = if (it.width > 320 || it.height > 180) {
+                    val aspectRatio = it.width.toFloat() / it.height
+                    val (w, h) = if (aspectRatio > 1) {
+                        320 to (320 / aspectRatio).toInt()
+                    } else {
+                        (180 * aspectRatio).toInt() to 180
+                    }
+                    Bitmap.createScaledBitmap(it, w, h, true).also { scaled ->
+                        if (scaled !== it) it.recycle()
+                    }
+                } else it
+
                 val suffix = if (isRandom) "_${System.currentTimeMillis()}" else ""
                 val thumbFile = File(context.cacheDir, "thumb_${path.hashCode()}$suffix.jpg")
                 thumbFile.outputStream().use { out ->
-                    it.compress(Bitmap.CompressFormat.JPEG, 75, out)
+                    scaled.compress(Bitmap.CompressFormat.JPEG, THUMBNAIL_QUALITY, out)
                 }
+                if (scaled !== bitmap) scaled.recycle()
                 thumbPath = thumbFile.absolutePath
             }
             Pair(duration, thumbPath)
@@ -299,10 +372,9 @@ object VideoScanner {
         }
     }
 
-    private fun extensionsMatch(name: String, extensions: List<String>): Boolean {
-        for (ext in extensions) {
-            if (name.endsWith(".$ext")) return true
-        }
-        return false
+    private fun extensionsMatch(name: String): Boolean {
+        val dotIndex = name.lastIndexOf('.')
+        if (dotIndex < 0) return false
+        return supportedExtensions.contains(name.substring(dotIndex + 1))
     }
 }

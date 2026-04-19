@@ -10,10 +10,10 @@ import com.kidoplay.videoplayer.data.scanner.ScanUpdate
 import com.kidoplay.videoplayer.data.scanner.VideoScanner
 import com.kidoplay.videoplayer.domain.model.VideoCategory
 import com.kidoplay.videoplayer.domain.model.VideoItem
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -21,6 +21,7 @@ data class MainUiState(
     val themeMode: SettingsManager.ThemeMode = SettingsManager.ThemeMode.COLOR,
     val folders: Set<String> = emptySet(),
     val isLoading: Boolean = true,
+    val isInitialLoad: Boolean = true,
     val categories: List<VideoCategory> = emptyList(),
     val selectedCategory: VideoCategory? = null,
     val showSettings: Boolean = false,
@@ -76,12 +77,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addFolder(uriString: String) {
         SettingsManager.addRootFolder(context, uriString)
-        _uiState.update { it.copy(folders = SettingsManager.getRootFolders(context)) }
+        _uiState.update { it.copy(
+            folders = SettingsManager.getRootFolders(context),
+            isLoading = true,
+            scanProcessed = 0,
+            scanTotal = 0,
+            scanStatusText = ""
+        ) }
         refreshScan()
     }
 
     fun updateFolders(newFolders: Set<String>) {
-        _uiState.update { it.copy(folders = newFolders) }
+        _uiState.update { it.copy(
+            folders = newFolders,
+            isLoading = true,
+            scanProcessed = 0,
+            scanTotal = 0,
+            scanStatusText = ""
+        ) }
         refreshScan()
     }
 
@@ -92,7 +105,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPremium(isPremium: Boolean) {
         SettingsManager.setPremium(context, isPremium)
-        _uiState.update { it.copy(isPremium = isPremium) }
+        _uiState.update { it.copy(
+            isPremium = isPremium,
+            isLoading = true,
+            scanProcessed = 0,
+            scanTotal = 0,
+            scanStatusText = ""
+        ) }
         // Restart favorites/scan based on new premium status
         observeFavorites()
         refreshScan()
@@ -105,7 +124,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setRandomPreviews(random: Boolean) {
         SettingsManager.setRandomPreviewsEnabled(context, random)
-        _uiState.update { it.copy(randomPreviews = random) }
+        _uiState.update { it.copy(
+            randomPreviews = random,
+            isLoading = true,
+            scanProcessed = 0,
+            scanTotal = 0,
+            scanStatusText = ""
+        ) }
         // Trigger a rescan if needed, or just let next launch handle it
         refreshScan()
     }
@@ -187,20 +212,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var scanJob: Job? = null
+
     private fun refreshScan() {
-        viewModelScope.launch {
-            val currentState = _uiState.value
-            if (currentState.folders.isEmpty()) {
+        scanJob?.cancel()
+        scanJob = viewModelScope.launch {
+            val folders = _uiState.value.folders
+            if (folders.isEmpty()) {
                 _uiState.update { 
                     val favoriteCategoryName = context.getString(R.string.category_favorite)
                     it.copy(
                         isLoading = false,
+                        isInitialLoad = false,
                         categories = it.categories.filter { cat -> cat.name == favoriteCategoryName }
                     )
                 }
                 return@launch
             }
 
+            // Ensure isLoading is true and reset progress
             _uiState.update { 
                 it.copy(
                     isLoading = true,
@@ -210,35 +240,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
 
-            VideoScanner.scanCategories(context, currentState.isPremium)
-                .onCompletion {
-                    _uiState.update { it.copy(isLoading = false) }
-                }
-                .collect { update ->
-                    _uiState.update { current ->
-                        when (update) {
-                            is ScanUpdate.Progress -> {
-                                current.copy(
-                                    scanProcessed = update.processed,
-                                    scanTotal = update.total,
-                                    scanStatusText = if (update.currentFolderName.isNotEmpty()) {
-                                        context.getString(R.string.scanning_folder, update.currentFolderName)
-                                    } else ""
-                                )
-                            }
-                            is ScanUpdate.CategoryFound -> {
-                                val mutableCategories = current.categories.toMutableList()
-                                val index = mutableCategories.indexOfFirst { it.name == update.category.name }
-                                if (index != -1) {
-                                    mutableCategories[index] = update.category
-                                } else {
-                                    mutableCategories.add(update.category)
+            try {
+                VideoScanner.scanCategories(context, folders, _uiState.value.isPremium)
+                    .collect { update ->
+                        _uiState.update { current ->
+                            when (update) {
+                                is ScanUpdate.Progress -> {
+                                    current.copy(
+                                        scanProcessed = update.processed,
+                                        scanTotal = update.total,
+                                        scanStatusText = if (update.currentFolderName.isNotEmpty()) {
+                                            context.getString(R.string.scanning_folder, update.currentFolderName)
+                                        } else ""
+                                    )
                                 }
-                                current.copy(categories = mutableCategories)
+                                is ScanUpdate.CategoryFound -> {
+                                    val mutableCategories = current.categories.toMutableList()
+                                    val index = mutableCategories.indexOfFirst { it.name == update.category.name }
+                                    if (index != -1) {
+                                        mutableCategories[index] = update.category
+                                    } else {
+                                        mutableCategories.add(update.category)
+                                    }
+                                    current.copy(categories = mutableCategories)
+                                }
                             }
                         }
                     }
+            } finally {
+                if (scanJob == coroutineContext[Job]) {
+                    _uiState.update { it.copy(isLoading = false, isInitialLoad = false) }
                 }
+            }
         }
     }
 }

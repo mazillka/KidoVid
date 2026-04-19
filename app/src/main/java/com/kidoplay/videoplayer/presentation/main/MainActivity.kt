@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
                 viewModel.setPermissionGranted(hasPermission)
             }
 
-            splashScreen.setKeepOnScreenCondition { state.isLoading }
+            splashScreen.setKeepOnScreenCondition { state.isInitialLoad }
 
             var gridColumnsPortrait by remember {
                 mutableIntStateOf(SettingsManager.getGridColumnsPortrait(context))
@@ -180,282 +180,299 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Scaffold(
-                        snackbarHost = { SnackbarHost(snackbarHostState) },
-                        containerColor = MaterialTheme.colorScheme.background
-                    ) { paddingValues ->
-                        if (state.showSettings) {
-                            BackHandler {
-                                viewModel.setShowSettings(false)
-                            }
-                            SettingsScreen(
-                                onBack = { viewModel.setShowSettings(false) },
-                                folders = state.folders,
-                                onFoldersChanged = {
-                                    viewModel.updateFolders(it)
-                                },
-                                onAddFolderClick = {
-                                    if (hasPermission) {
-                                        try {
-                                            folderPickerLauncher.launch(null)
-                                        } catch (e: Exception) {
-                                            Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
-                                            Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
-                                        }
-                                    } else {
-                                        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                            Manifest.permission.READ_MEDIA_VIDEO
-                                        } else {
-                                            Manifest.permission.READ_EXTERNAL_STORAGE
-                                        }
-                                        permissionLauncher.launch(permission)
-                                    }
-                                },
-                                gridColumnsPortrait = gridColumnsPortrait,
-                                onGridColumnsPortraitChanged = {
-                                    gridColumnsPortrait = it
-                                    SettingsManager.setGridColumnsPortrait(context, it)
-                                },
-                                gridColumnsLandscape = gridColumnsLandscape,
-                                onGridColumnsLandscapeChanged = {
-                                    gridColumnsLandscape = it
-                                    SettingsManager.setGridColumnsLandscape(context, it)
-                                },
-                                themeMode = state.themeMode,
-                                onThemeModeChanged = {
-                                    viewModel.setThemeMode(it)
-                                },
-                                isPremium = state.isPremium,
-                                onPremiumChanged = {
-                                    billingManager.launchBillingFlow(this@MainActivity)
-                                },
-                                sleepTimer = state.sleepTimer,
-                                onSleepTimerChanged = {
-                                    viewModel.setSleepTimer(it)
-                                },
-                                randomPreviews = state.randomPreviews,
-                                onRandomPreviewsChanged = {
-                                    viewModel.setRandomPreviews(it)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Scaffold(
+                            snackbarHost = { SnackbarHost(snackbarHostState) },
+                            containerColor = MaterialTheme.colorScheme.background
+                        ) { paddingValues ->
+                            if (state.showSettings) {
+                                BackHandler {
+                                    viewModel.setShowSettings(false)
                                 }
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(paddingValues),
-                                contentAlignment = Alignment.TopCenter
-                            ) {
-                                val displayVideos by produceState(
-                                    emptyList(),
-                                    state.selectedCategory,
-                                    state.shuffleTrigger,
-                                    state.categories.map { it.videos.size }.sum()
+                                SettingsScreen(
+                                    onBack = { viewModel.setShowSettings(false) },
+                                    folders = state.folders,
+                                    onFoldersChanged = {
+                                        viewModel.updateFolders(it)
+                                    },
+                                    onAddFolderClick = {
+                                        if (hasPermission) {
+                                            try {
+                                                folderPickerLauncher.launch(null)
+                                            } catch (e: Exception) {
+                                                Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
+                                                Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
+                                            }
+                                        } else {
+                                            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                                Manifest.permission.READ_MEDIA_VIDEO
+                                            } else {
+                                                Manifest.permission.READ_EXTERNAL_STORAGE
+                                            }
+                                            permissionLauncher.launch(permission)
+                                        }
+                                    },
+                                    gridColumnsPortrait = gridColumnsPortrait,
+                                    onGridColumnsPortraitChanged = {
+                                        gridColumnsPortrait = it
+                                        SettingsManager.setGridColumnsPortrait(context, it)
+                                    },
+                                    gridColumnsLandscape = gridColumnsLandscape,
+                                    onGridColumnsLandscapeChanged = {
+                                        gridColumnsLandscape = it
+                                        SettingsManager.setGridColumnsLandscape(context, it)
+                                    },
+                                    themeMode = state.themeMode,
+                                    onThemeModeChanged = {
+                                        viewModel.setThemeMode(it)
+                                    },
+                                    isPremium = state.isPremium,
+                                    onPremiumChanged = {
+                                        // TODO: use on PROD
+                                        // billingManager.launchBillingFlow(this@MainActivity)
+
+                                        // for test purpose only
+                                        viewModel.setPremium(it)
+                                    },
+                                    sleepTimer = state.sleepTimer,
+                                    onSleepTimerChanged = {
+                                        viewModel.setSleepTimer(it)
+                                    },
+                                    randomPreviews = state.randomPreviews,
+                                    onRandomPreviewsChanged = {
+                                        viewModel.setRandomPreviews(it)
+                                    }
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(paddingValues),
+                                    contentAlignment = Alignment.TopCenter
                                 ) {
-                                    value = withContext(Dispatchers.Default) {
-                                        val snapshot = state.categories.toList()
-                                        if (state.selectedCategory == null) {
-                                            snapshot.flatMap { it.videos }
-                                                .distinctBy { it.filePath }
-                                                .shuffled()
-                                        } else {
-                                            state.selectedCategory?.videos ?: emptyList()
+                                    val displayVideos by produceState(
+                                        emptyList<VideoItem>(),
+                                        state.selectedCategory,
+                                        state.shuffleTrigger,
+                                        state.categories
+                                    ) {
+                                        value = withContext(Dispatchers.Default) {
+                                            val snapshot = state.categories.toList()
+                                            if (state.selectedCategory == null) {
+                                                snapshot.flatMap { it.videos }
+                                                    .distinctBy { it.filePath }
+                                                    .shuffled()
+                                            } else {
+                                                state.selectedCategory?.videos ?: emptyList()
+                                            }
                                         }
                                     }
-                                }
 
-                                val gridState = rememberLazyGridState()
-                                val getPlaylist: () -> List<VideoItem> =
-                                    remember(displayVideos) { { displayVideos } }
+                                    val gridState = rememberLazyGridState()
+                                    val getPlaylist: () -> List<VideoItem> =
+                                        remember(displayVideos) { { displayVideos } }
 
-                                Column(modifier = Modifier.fillMaxSize()) {
-                                    KidsTopBar(
-                                        categories = state.categories,
-                                        selectedCategory = state.selectedCategory,
-                                        onCategorySelected = {
-                                            viewModel.selectCategory(it)
-                                        },
-                                        onSettingsClicked = { viewModel.setShowLock(true) }
-                                    )
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        KidsTopBar(
+                                            categories = state.categories,
+                                            selectedCategory = state.selectedCategory,
+                                            onCategorySelected = {
+                                                viewModel.selectCategory(it)
+                                            },
+                                            onSettingsClicked = { viewModel.setShowLock(true) }
+                                        )
 
-                                    if (state.folders.isEmpty() && !state.isLoading) {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .padding(32.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.welcome_title),
-                                                fontSize = 32.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                textAlign = TextAlign.Center,
-                                                color = MaterialTheme.colorScheme.onBackground
-                                            )
-                                            Spacer(modifier = Modifier.height(16.dp))
-                                            Text(
-                                                text = stringResource(R.string.welcome_desc),
-                                                fontSize = 18.sp,
-                                                textAlign = TextAlign.Center,
-                                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-                                            )
-                                            Spacer(modifier = Modifier.height(32.dp))
-                                            Button(
-                                                onClick = {
-                                                    if (hasPermission) {
-                                                        try {
-                                                            folderPickerLauncher.launch(null)
-                                                        } catch (e: Exception) {
-                                                            Log.e("KidsVideoPlayer", "Failed to launch", e)
-                                                            Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
-                                                        }
-                                                    } else {
-                                                        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                                            Manifest.permission.READ_MEDIA_VIDEO
-                                                        } else {
-                                                            Manifest.permission.READ_EXTERNAL_STORAGE
-                                                        }
-                                                        permissionLauncher.launch(permission)
-                                                    }
-                                                },
-                                                modifier = Modifier.height(56.dp),
-                                                shape = RoundedCornerShape(28.dp),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = MaterialTheme.colorScheme.primary
-                                                )
+                                        if (state.folders.isEmpty() && !state.isLoading) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(32.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.Center
                                             ) {
                                                 Text(
-                                                    stringResource(R.string.btn_select_folder),
-                                                    fontSize = 20.sp,
+                                                    text = stringResource(R.string.welcome_title),
+                                                    fontSize = 32.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                                    textAlign = TextAlign.Center,
+                                                    color = MaterialTheme.colorScheme.onBackground
                                                 )
-                                            }
-                                        }
-                                    } else {
-                                        LazyVerticalGrid(
-                                            state = gridState,
-                                            columns = if (currentGridColumns == 0) GridCells.Adaptive(
-                                                minSize = 240.dp
-                                            ) else GridCells.Fixed(currentGridColumns),
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentPadding = PaddingValues(16.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(24.dp)
-                                        ) {
-                                            if (state.categories.isEmpty() && !state.isLoading) {
-                                                item(
-                                                    span = { GridItemSpan(maxLineSpan) },
-                                                    key = "empty_state"
+                                                Spacer(modifier = Modifier.height(16.dp))
+                                                Text(
+                                                    text = stringResource(R.string.welcome_desc),
+                                                    fontSize = 18.sp,
+                                                    textAlign = TextAlign.Center,
+                                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                                                )
+                                                Spacer(modifier = Modifier.height(32.dp))
+                                                Button(
+                                                    onClick = {
+                                                        if (hasPermission) {
+                                                            try {
+                                                                folderPickerLauncher.launch(null)
+                                                            } catch (e: Exception) {
+                                                                Log.e("KidsVideoPlayer", "Failed to launch", e)
+                                                                Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
+                                                            }
+                                                        } else {
+                                                            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                                                Manifest.permission.READ_MEDIA_VIDEO
+                                                            } else {
+                                                                Manifest.permission.READ_EXTERNAL_STORAGE
+                                                            }
+                                                            permissionLauncher.launch(permission)
+                                                        }
+                                                    },
+                                                    modifier = Modifier.height(56.dp),
+                                                    shape = RoundedCornerShape(28.dp),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = MaterialTheme.colorScheme.primary
+                                                    )
                                                 ) {
-                                                    Box(
-                                                        modifier = Modifier.fillMaxWidth()
-                                                            .padding(top = 100.dp),
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Text(
-                                                            stringResource(R.string.no_folders_added),
-                                                            style = MaterialTheme.typography.bodyLarge,
-                                                            color = MaterialTheme.colorScheme.onBackground,
-                                                            modifier = Modifier.clickable {
-                                                                viewModel.setShowLock(true)
-                                                            },
-                                                            textAlign = TextAlign.Center
-                                                        )
-                                                    }
+                                                    Text(
+                                                        stringResource(R.string.btn_select_folder),
+                                                        fontSize = 20.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 16.dp)
+                                                    )
                                                 }
                                             }
-
-                                            items(
-                                                items = displayVideos,
-                                                key = { it.filePath },
-                                                contentType = { "video" }
-                                            ) { video ->
-                                                VideoCard(
-                                                    video = video,
-                                                    getPlaylist = getPlaylist,
-                                                    modifier = Modifier
-                                                        .fillMaxWidth(),
-                                                    onFavoriteLimitReached = {
-                                                        Toast.makeText(
-                                                            context,
-                                                            R.string.premium_limit_favorites,
-                                                            Toast.LENGTH_LONG
-                                                        ).show()
-                                                    },
-                                                    onFavoriteChanged = { isFav ->
-                                                        scope.launch {
-                                                            snackbarHostState.currentSnackbarData?.dismiss()
-                                                            snackbarHostState.showSnackbar(
-                                                                if (isFav) context.getString(R.string.added_to_favorite) else context.getString(
-                                                                    R.string.removed_from_favorite
-                                                                ),
-                                                                duration = SnackbarDuration.Short
+                                        } else {
+                                            LazyVerticalGrid(
+                                                state = gridState,
+                                                columns = if (currentGridColumns == 0) GridCells.Adaptive(
+                                                    minSize = 240.dp
+                                                ) else GridCells.Fixed(currentGridColumns),
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentPadding = PaddingValues(16.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(24.dp)
+                                            ) {
+                                                if (state.categories.isEmpty() && !state.isLoading) {
+                                                    item(
+                                                        span = { GridItemSpan(maxLineSpan) },
+                                                        key = "empty_state"
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier.fillMaxWidth()
+                                                                .padding(top = 100.dp),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Text(
+                                                                stringResource(R.string.no_folders_added),
+                                                                style = MaterialTheme.typography.bodyLarge,
+                                                                color = MaterialTheme.colorScheme.onBackground,
+                                                                modifier = Modifier.clickable {
+                                                                    viewModel.setShowLock(true)
+                                                                },
+                                                                textAlign = TextAlign.Center
                                                             )
                                                         }
                                                     }
-                                                )
+                                                }
+
+                                                items(
+                                                    items = displayVideos,
+                                                    key = { it.filePath },
+                                                    contentType = { "video" }
+                                                ) { video ->
+                                                    VideoCard(
+                                                        video = video,
+                                                        getPlaylist = getPlaylist,
+                                                        modifier = Modifier
+                                                            .fillMaxWidth(),
+                                                        onFavoriteLimitReached = {
+                                                            Toast.makeText(
+                                                                context,
+                                                                R.string.premium_limit_favorites,
+                                                                Toast.LENGTH_LONG
+                                                            ).show()
+                                                        },
+                                                        onFavoriteChanged = { isFav ->
+                                                            scope.launch {
+                                                                snackbarHostState.currentSnackbarData?.dismiss()
+                                                                snackbarHostState.showSnackbar(
+                                                                    if (isFav) context.getString(R.string.added_to_favorite) else context.getString(
+                                                                        R.string.removed_from_favorite
+                                                                    ),
+                                                                    duration = SnackbarDuration.Short
+                                                                )
+                                                            }
+                                                        }
+                                                    )
+                                                }
                                             }
                                         }
                                     }
-                                }
 
-                                if (state.showLock) {
-                                    ParentalLockDialog(
-                                        onDismiss = { viewModel.setShowLock(false) },
-                                        onUnlocked = {
-                                            viewModel.setShowLock(false)
-                                            viewModel.setShowSettings(true)
-                                        }
-                                    )
+                                    if (state.showLock) {
+                                        ParentalLockDialog(
+                                            onDismiss = { viewModel.setShowLock(false) },
+                                            onUnlocked = {
+                                                viewModel.setShowLock(false)
+                                                viewModel.setShowSettings(true)
+                                            }
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        
-                        if (state.isLoading) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.8f))
-                                    .clickable(enabled = false) {}, // Block interaction
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    val progressValue = if (state.scanTotal > 0) state.scanProcessed.toFloat() / state.scanTotal else 0f
-                                    CircularProgressIndicator(
-                                        progress = { progressValue },
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(84.dp),
-                                        strokeWidth = 8.dp,
-                                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    )
-                                    
-                                    Spacer(Modifier.height(24.dp))
-                                    
-                                    if (state.scanTotal > 0) {
-                                        Text(
-                                            "${state.scanProcessed} / ${state.scanTotal}",
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
 
-                                    if (state.scanStatusText.isNotEmpty()) {
-                                        Spacer(Modifier.height(8.dp))
-                                        Text(
-                                            state.scanStatusText,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onBackground,
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.padding(horizontal = 32.dp)
-                                        )
-                                    }
+                            if (state.isLoading) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
+                                        .clickable(enabled = true) {
+                                            // Block interaction including children
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        if (state.scanTotal > 0) {
+                                            CircularProgressIndicator(
+                                                progress = { state.scanProcessed.toFloat() / state.scanTotal },
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(84.dp),
+                                                strokeWidth = 8.dp,
+                                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            )
+                                        } else {
+                                            CircularProgressIndicator(
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(84.dp),
+                                                strokeWidth = 8.dp,
+                                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            )
+                                        }
 
-                                    if (state.scanProcessed > 0) {
-                                        Spacer(Modifier.height(32.dp))
-                                        Button(onClick = { viewModel.clearLoading() }) {
-                                            Text("Show what's found so far")
+                                        Spacer(Modifier.height(24.dp))
+
+                                        if (state.scanProcessed > 0) {
+                                            Spacer(Modifier.height(8.dp))
+                                            Text(
+                                                stringResource(R.string.parsing_progress, state.scanProcessed, state.scanTotal),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+
+                                        if (state.scanStatusText.isNotEmpty()) {
+                                            Spacer(Modifier.height(8.dp))
+                                            Text(
+                                                state.scanStatusText,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.padding(horizontal = 32.dp)
+                                            )
+                                        }
+
+                                        if (state.scanProcessed > 0) {
+                                            Spacer(Modifier.height(32.dp))
+                                            Button(onClick = { viewModel.clearLoading() }) {
+                                                Text(stringResource(R.string.label_show_results))
+                                            }
                                         }
                                     }
                                 }
