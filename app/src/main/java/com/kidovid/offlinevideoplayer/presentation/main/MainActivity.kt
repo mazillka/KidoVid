@@ -15,6 +15,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,13 +25,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -43,6 +49,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,6 +61,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -365,69 +377,79 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             }
                                         } else {
-                                            LazyVerticalGrid(
-                                                state = gridState,
-                                                columns = if (currentGridColumns == 0) GridCells.Adaptive(
-                                                    minSize = 240.dp
-                                                ) else GridCells.Fixed(currentGridColumns),
-                                                modifier = Modifier.fillMaxSize(),
-                                                contentPadding = PaddingValues(16.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                                verticalArrangement = Arrangement.spacedBy(24.dp)
-                                            ) {
-                                                if (state.categories.isEmpty() && !state.isLoading) {
-                                                    item(
-                                                        span = { GridItemSpan(maxLineSpan) },
-                                                        key = "empty_state"
-                                                    ) {
-                                                        Box(
-                                                            modifier = Modifier.fillMaxWidth()
-                                                                .padding(top = 100.dp),
-                                                            contentAlignment = Alignment.Center
+                                            Box(modifier = Modifier.fillMaxSize()) {
+                                                LazyVerticalGrid(
+                                                    state = gridState,
+                                                    columns = if (currentGridColumns == 0) GridCells.Adaptive(
+                                                        minSize = 240.dp
+                                                    ) else GridCells.Fixed(currentGridColumns),
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentPadding = PaddingValues(16.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                                                ) {
+                                                    if (state.categories.isEmpty() && !state.isLoading) {
+                                                        item(
+                                                            span = { GridItemSpan(maxLineSpan) },
+                                                            key = "empty_state"
                                                         ) {
-                                                            Text(
-                                                                stringResource(R.string.no_folders_added),
-                                                                style = MaterialTheme.typography.bodyLarge,
-                                                                color = MaterialTheme.colorScheme.onBackground,
-                                                                modifier = Modifier.clickable {
-                                                                    viewModel.setShowLock(true)
-                                                                },
-                                                                textAlign = TextAlign.Center
-                                                            )
-                                                        }
-                                                    }
-                                                }
-
-                                                items(
-                                                    items = displayVideos,
-                                                    key = { it.filePath },
-                                                    contentType = { "video" }
-                                                ) { video ->
-                                                    VideoCard(
-                                                        video = video,
-                                                        getPlaylist = getPlaylist,
-                                                        modifier = Modifier
-                                                            .fillMaxWidth(),
-                                                        onFavoriteLimitReached = {
-                                                            Toast.makeText(
-                                                                context,
-                                                                R.string.premium_limit_favorites,
-                                                                Toast.LENGTH_LONG
-                                                            ).show()
-                                                        },
-                                                        onFavoriteChanged = { isFav ->
-                                                            scope.launch {
-                                                                snackbarHostState.currentSnackbarData?.dismiss()
-                                                                snackbarHostState.showSnackbar(
-                                                                    if (isFav) context.getString(R.string.added_to_favorite) else context.getString(
-                                                                        R.string.removed_from_favorite
-                                                                    ),
-                                                                    duration = SnackbarDuration.Short
+                                                            Box(
+                                                                modifier = Modifier.fillMaxWidth()
+                                                                    .padding(top = 100.dp),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                Text(
+                                                                    stringResource(R.string.no_folders_added),
+                                                                    style = MaterialTheme.typography.bodyLarge,
+                                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                                    modifier = Modifier.clickable {
+                                                                        viewModel.setShowLock(true)
+                                                                    },
+                                                                    textAlign = TextAlign.Center
                                                                 )
                                                             }
                                                         }
-                                                    )
+                                                    }
+
+                                                    items(
+                                                        items = displayVideos,
+                                                        key = { it.filePath },
+                                                        contentType = { "video" }
+                                                    ) { video ->
+                                                        VideoCard(
+                                                            video = video,
+                                                            getPlaylist = getPlaylist,
+                                                            modifier = Modifier
+                                                                .fillMaxWidth(),
+                                                            onFavoriteLimitReached = {
+                                                                Toast.makeText(
+                                                                    context,
+                                                                    R.string.premium_limit_favorites,
+                                                                    Toast.LENGTH_LONG
+                                                                ).show()
+                                                            },
+                                                            onFavoriteChanged = { isFav ->
+                                                                scope.launch {
+                                                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                                                    snackbarHostState.showSnackbar(
+                                                                        if (isFav) context.getString(R.string.added_to_favorite) else context.getString(
+                                                                            R.string.removed_from_favorite
+                                                                        ),
+                                                                        duration = SnackbarDuration.Short
+                                                                    )
+                                                                }
+                                                            }
+                                                        )
+                                                    }
                                                 }
+
+                                                VerticalScrollbar(
+                                                    gridState = gridState,
+                                                    modifier = Modifier
+                                                        .align(Alignment.CenterEnd)
+                                                        .fillMaxHeight()
+                                                        .padding(vertical = 16.dp, horizontal = 4.dp)
+                                                )
                                             }
                                         }
                                     }
@@ -506,6 +528,44 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun VerticalScrollbar(
+    gridState: LazyGridState,
+    modifier: Modifier = Modifier
+) {
+    val scrollbarAlpha by animateFloatAsState(
+        targetValue = if (gridState.isScrollInProgress) 1f else 0f,
+        animationSpec = tween(durationMillis = 500),
+        label = "scrollbar_alpha"
+    )
+
+    if (scrollbarAlpha > 0f) {
+        Canvas(modifier = modifier.width(8.dp).alpha(scrollbarAlpha)) {
+            val totalItems = gridState.layoutInfo.totalItemsCount
+            if (totalItems > 0) {
+                val visibleItemsInfo = gridState.layoutInfo.visibleItemsInfo
+                if (visibleItemsInfo.isNotEmpty()) {
+                    val firstVisibleItemIndex = visibleItemsInfo.first().index
+                    val lastVisibleItemIndex = visibleItemsInfo.last().index
+                    val visibleItemsCount = lastVisibleItemIndex - firstVisibleItemIndex + 1
+                    
+                    val viewportHeight = size.height
+                    val scrollbarHeight = (visibleItemsCount.toFloat() / totalItems) * viewportHeight
+                    val scrollbarOffsetY = (firstVisibleItemIndex.toFloat() / totalItems) * viewportHeight
+                    
+                    drawRoundRect(
+                        color = Color.Gray,
+                        topLeft = Offset(x = 0f, y = scrollbarOffsetY),
+                        size = Size(width = size.width, height = scrollbarHeight),
+                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                        alpha = 0.6f
+                    )
                 }
             }
         }
