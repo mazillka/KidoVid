@@ -1,13 +1,4 @@
 package com.kidoplay.videoplayer.presentation.components
-import com.kidoplay.videoplayer.R
-import com.kidoplay.videoplayer.data.local.*
-import com.kidoplay.videoplayer.data.manager.*
-import com.kidoplay.videoplayer.data.scanner.*
-import com.kidoplay.videoplayer.domain.model.*
-import com.kidoplay.videoplayer.presentation.main.*
-import com.kidoplay.videoplayer.presentation.player.*
-import com.kidoplay.videoplayer.presentation.settings.*
-import com.kidoplay.videoplayer.presentation.components.*
 
 import android.content.Context
 import android.content.res.Configuration
@@ -44,12 +35,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kidoplay.videoplayer.R
+import com.kidoplay.videoplayer.data.local.*
+import com.kidoplay.videoplayer.data.manager.*
+import com.kidoplay.videoplayer.data.scanner.*
+import com.kidoplay.videoplayer.domain.model.*
+import com.kidoplay.videoplayer.presentation.components.*
+import com.kidoplay.videoplayer.presentation.main.*
+import com.kidoplay.videoplayer.presentation.player.*
+import com.kidoplay.videoplayer.presentation.settings.*
 
 @Composable
 fun KidsTopBar(

@@ -1,13 +1,4 @@
 package com.kidoplay.videoplayer.presentation.components
-import com.kidoplay.videoplayer.R
-import com.kidoplay.videoplayer.data.local.*
-import com.kidoplay.videoplayer.data.manager.*
-import com.kidoplay.videoplayer.data.scanner.*
-import com.kidoplay.videoplayer.domain.model.*
-import com.kidoplay.videoplayer.presentation.main.*
-import com.kidoplay.videoplayer.presentation.player.*
-import com.kidoplay.videoplayer.presentation.settings.*
-import com.kidoplay.videoplayer.presentation.components.*
 
 import android.content.Intent
 import android.graphics.Bitmap
@@ -58,6 +49,15 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Size
+import com.kidoplay.videoplayer.R
+import com.kidoplay.videoplayer.data.local.*
+import com.kidoplay.videoplayer.data.manager.*
+import com.kidoplay.videoplayer.data.scanner.*
+import com.kidoplay.videoplayer.domain.model.*
+import com.kidoplay.videoplayer.presentation.components.*
+import com.kidoplay.videoplayer.presentation.main.*
+import com.kidoplay.videoplayer.presentation.player.*
+import com.kidoplay.videoplayer.presentation.settings.*
 import com.kidoplay.videoplayer.ui.theme.KidsRed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
