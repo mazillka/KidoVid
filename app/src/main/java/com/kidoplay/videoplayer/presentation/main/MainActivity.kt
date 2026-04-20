@@ -41,6 +41,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kidoplay.videoplayer.BuildConfig
 import com.kidoplay.videoplayer.R
 import com.kidoplay.videoplayer.data.manager.BillingManager
 import com.kidoplay.videoplayer.data.manager.SettingsManager
@@ -228,11 +229,11 @@ class MainActivity : ComponentActivity() {
                                     },
                                     isPremium = state.isPremium,
                                     onPremiumChanged = {
-                                        // TODO: use on PROD
-                                        // billingManager.launchBillingFlow(this@MainActivity)
-
-                                        // for test purpose only
-                                        viewModel.setPremium(it)
+                                        if (BuildConfig.IS_TEST_MODE){
+                                            viewModel.setPremium(it)
+                                        } else {
+                                            billingManager.launchBillingFlow(this@MainActivity)
+                                        }
                                     },
                                     sleepTimer = state.sleepTimer,
                                     onSleepTimerChanged = {
