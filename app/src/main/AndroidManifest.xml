@@ -12,17 +12,17 @@
     </queries>
 
     <application
-        android:name="com.kidoplay.videoplayer.App"
+        android:name="com.kidovid.offlinevideoplayer.App"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:largeHeap="true"
-        android:theme="@style/Theme.Kidoplayvideoplayer">
+        android:theme="@style/Theme.KidoVidOfflineVideoPlayer">
 
         <activity
-            android:name="com.kidoplay.videoplayer.presentation.main.MainActivity"
+            android:name="com.kidovid.offlinevideoplayer.presentation.main.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.App.Starting"
             android:screenOrientation="fullSensor"
@@ -34,7 +34,7 @@
         </activity>
 
         <activity
-            android:name="com.kidoplay.videoplayer.presentation.player.VideoPlayerActivity"
+            android:name="com.kidovid.offlinevideoplayer.presentation.player.VideoPlayerActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|layoutDirection|screenLayout"
             android:screenOrientation="fullSensor" />

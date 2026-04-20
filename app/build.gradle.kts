@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.kidoplay.videoplayer"
+    namespace = "com.kidovid.offlinevideoplayer"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.kidoplay.videoplayer"
+        applicationId = "com.kidovid.offlinevideoplayer"
         minSdk = 24
         targetSdk = 35
         versionCode = 2

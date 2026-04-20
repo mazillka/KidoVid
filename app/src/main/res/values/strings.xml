@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">KidoPlay – Video Player</string>
+    <string name="app_name">KidoVid</string>
     <string name="sleep_timer_warning">Sleep Timer: App will close in 1 minute</string>
     <string name="category_favorite">Favorite</string>
     <string name="no_folders_added">No folders added. Go to settings to add video folders.</string>
@@ -62,7 +62,7 @@
     <string name="subtitle_random_previews">Show random frames as thumbnails</string>
     <string name="scanning_folder">Scanning: %1$s</string>
     <string name="scanning_searching">Searching for videos...</string>
-    <string name="welcome_title">Welcome to KidoPlay!</string>
+    <string name="welcome_title">Welcome to KidoVid \n Offline Video Player \n for Kids</string>
     <string name="welcome_desc">Please select a folder containing your kid\'s favorite videos to get started.</string>
     <string name="btn_select_folder">Select Video Folder</string>
     <string name="parsing_progress">Parsing: %1$d / %2$d</string>
