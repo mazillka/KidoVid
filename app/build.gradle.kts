@@ -13,8 +13,8 @@ android {
         applicationId = "com.kidovid.offlinevideoplayer"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "2026.4.23"
 
 
         vectorDrawables {
@@ -73,7 +73,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.compose.material3)
-    implementation("androidx.compose.material:material-icons-extended")
+    implementation(libs.androidx.compose.material.icons.extended)
     
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
@@ -85,7 +85,7 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.video)
-    implementation("androidx.documentfile:documentfile:1.0.1")
+    implementation(libs.androidx.documentfile)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.material)
 
