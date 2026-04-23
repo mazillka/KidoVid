@@ -239,6 +239,9 @@ class MainActivity : ComponentActivity() {
                 onUpdateFolders = { viewModel.updateFolders(it) },
                 onThemeModeChanged = { viewModel.setThemeMode(it) },
                 onPremiumChanged = {
+                    // TODO: REMOVE BEFORE PROD RELEASE
+                    viewModel.setPremium(it)
+
                     if (BuildConfig.IS_TEST_MODE){
                         viewModel.setPremium(it)
                     } else {
