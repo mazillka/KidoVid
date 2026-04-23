@@ -200,10 +200,11 @@ class VideoPlayerActivity : ComponentActivity() {
             val playVideo: (VideoItem) -> Unit = { video ->
                 scope.launch {
                     try {
+                        val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
                         ProgressManager.saveProgress(
                             context, 
                             currentVideo.filePath, 
-                            exoPlayer.currentPosition, 
+                            posToSave, 
                             exoPlayer.duration
                         )
                         val progress = ProgressManager.getProgress(context, video.filePath)
@@ -244,6 +245,9 @@ class VideoPlayerActivity : ComponentActivity() {
                                 val nextVideo = playlist[currentIndex + 1]
                                 playVideo(nextVideo)
                             } else {
+                                scope.launch {
+                                    ProgressManager.saveProgress(context, currentVideo.filePath, 0L, exoPlayer.duration)
+                                }
                                 showOverlay = true
                             }
                         }
@@ -283,10 +287,11 @@ class VideoPlayerActivity : ComponentActivity() {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_PAUSE) {
                         scope.launch {
+                            val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
                             ProgressManager.saveProgress(
                                 context, 
                                 currentVideo.filePath, 
-                                exoPlayer.currentPosition, 
+                                posToSave,
                                 exoPlayer.duration
                             )
                         }
