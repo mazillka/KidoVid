@@ -66,6 +66,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -687,5 +688,56 @@ fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> 
             modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+
+@Preview(showBackground = true, name = "Landscape Video Player Preview", widthDp = 800, heightDp = 400)
+@Composable
+fun VideoPlayerLandscapePreview() {
+    KidsFriendlyVideoPlayerTheme(themeMode = SettingsManager.ThemeMode.OLED) {
+        AnimatedVisibility(visible = true) {
+            VideoOverlay(
+                currentVideo = VideoItem("path", "Sample Video with a very long title that might overflow", thumbnail = "", duration = 120000),
+                isPlaying = true,
+                isFavorite = true,
+                onFavoriteToggle = {},
+                currentPosition = 30000,
+                totalDuration = 120000,
+                onPlayPause = {},
+                onSeek = {},
+                onBack = {},
+                isLandscape = true,
+                playlist = listOf(
+                    VideoItem("path1", "Video 1", thumbnail = "", duration = 60000),
+                    VideoItem("path2", "Video 2", thumbnail = "", duration = 180000),
+                    VideoItem("path3", "Video 3", thumbnail = "", duration = 90000)
+                ),
+                onVideoSelected = {}
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "Portrait Video Player Preview")
+@Composable
+fun VideoPlayerPortraitPreview() {
+    KidsFriendlyVideoPlayerTheme(themeMode = SettingsManager.ThemeMode.OLED) {
+        AnimatedVisibility(visible = true) {
+            VideoOverlay(
+                currentVideo = VideoItem("path", "Sample Video", thumbnail = "", duration = 120000),
+                isPlaying = false,
+                isFavorite = false,
+                onFavoriteToggle = {},
+                currentPosition = 30000,
+                totalDuration = 120000,
+                onPlayPause = {},
+                onSeek = {},
+                onBack = {},
+                isLandscape = false,
+                playlist = emptyList(),
+                onVideoSelected = {}
+            )
+        }
     }
 }

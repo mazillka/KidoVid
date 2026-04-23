@@ -84,6 +84,8 @@ import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.manager.BillingManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
+import androidx.compose.ui.tooling.preview.Preview
+import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.presentation.components.KidsTopBar
 import com.kidovid.offlinevideoplayer.presentation.components.ParentalLockDialog
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
@@ -214,6 +216,123 @@ class MainActivity : ComponentActivity() {
             val currentGridColumns = if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
 
             val currentTheme = if (state.isPremium) state.themeMode else SettingsManager.ThemeMode.COLOR
+            MainScreen(
+                state = state,
+                hasPermission = hasPermission,
+                onPermissionLaunch = {
+                    val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        Manifest.permission.READ_MEDIA_VIDEO
+                    } else {
+                        Manifest.permission.READ_EXTERNAL_STORAGE
+                    }
+                    permissionLauncher.launch(permission)
+                },
+                onFolderPickerLaunch = {
+                    try {
+                        folderPickerLauncher.launch(null)
+                    } catch (e: Exception) {
+                        Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
+                        Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
+                    }
+                },
+                onShowSettings = { viewModel.setShowSettings(it) },
+                onUpdateFolders = { viewModel.updateFolders(it) },
+                onThemeModeChanged = { viewModel.setThemeMode(it) },
+                onPremiumChanged = {
+                    if (BuildConfig.IS_TEST_MODE){
+                        viewModel.setPremium(it)
+                    } else {
+                        billingManager.launchBillingFlow(this@MainActivity)
+                    }
+                },
+                onSleepTimerChanged = { viewModel.setSleepTimer(it) },
+                onRandomPreviewsChanged = { viewModel.setRandomPreviews(it) },
+                onCategorySelected = { viewModel.selectCategory(it) },
+                onShowLock = { viewModel.setShowLock(it) },
+                onClearLoading = { viewModel.clearLoading() },
+                gridColumnsPortrait = gridColumnsPortrait,
+                gridColumnsLandscape = gridColumnsLandscape,
+                onGridColumnsPortraitChanged = {
+                    gridColumnsPortrait = it
+                    SettingsManager.setGridColumnsPortrait(context, it)
+                },
+                onGridColumnsLandscapeChanged = {
+                    gridColumnsLandscape = it
+                    SettingsManager.setGridColumnsLandscape(context, it)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun VerticalScrollbar(
+    gridState: LazyGridState,
+    modifier: Modifier = Modifier
+) {
+    val scrollbarAlpha by animateFloatAsState(
+        targetValue = if (gridState.isScrollInProgress) 1f else 0f,
+        animationSpec = tween(durationMillis = 500),
+        label = "scrollbar_alpha"
+    )
+
+    if (scrollbarAlpha > 0f) {
+        Canvas(modifier = modifier.width(8.dp).alpha(scrollbarAlpha)) {
+            val totalItems = gridState.layoutInfo.totalItemsCount
+            if (totalItems > 0) {
+                val visibleItemsInfo = gridState.layoutInfo.visibleItemsInfo
+                if (visibleItemsInfo.isNotEmpty()) {
+                    val firstVisibleItemIndex = visibleItemsInfo.first().index
+                    val lastVisibleItemIndex = visibleItemsInfo.last().index
+                    val visibleItemsCount = lastVisibleItemIndex - firstVisibleItemIndex + 1
+                    
+                    val viewportHeight = size.height
+                    val scrollbarHeight = (visibleItemsCount.toFloat() / totalItems) * viewportHeight
+                    val scrollbarOffsetY = (firstVisibleItemIndex.toFloat() / totalItems) * viewportHeight
+                    
+                    drawRoundRect(
+                        color = Color.Gray,
+                        topLeft = Offset(x = 0f, y = scrollbarOffsetY),
+                        size = Size(width = size.width, height = scrollbarHeight),
+                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                        alpha = 0.6f
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+fun MainScreen(
+    state: MainUiState,
+    hasPermission: Boolean,
+    onPermissionLaunch: () -> Unit,
+    onFolderPickerLaunch: () -> Unit,
+    onShowSettings: (Boolean) -> Unit,
+    onUpdateFolders: (Set<String>) -> Unit,
+    onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit,
+    onPremiumChanged: (Boolean) -> Unit,
+    onSleepTimerChanged: (Int) -> Unit,
+    onRandomPreviewsChanged: (Boolean) -> Unit,
+    onCategorySelected: (VideoCategory?) -> Unit,
+    onShowLock: (Boolean) -> Unit,
+    onClearLoading: () -> Unit,
+    gridColumnsPortrait: Int,
+    gridColumnsLandscape: Int,
+    onGridColumnsPortraitChanged: (Int) -> Unit,
+    onGridColumnsLandscapeChanged: (Int) -> Unit
+) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val currentGridColumns = if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
+    val currentTheme = if (state.isPremium) state.themeMode else SettingsManager.ThemeMode.COLOR
+    
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
             KidsFriendlyVideoPlayerTheme(themeMode = currentTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -226,60 +345,38 @@ class MainActivity : ComponentActivity() {
                         ) { paddingValues ->
                             if (state.showSettings) {
                                 BackHandler {
-                                    viewModel.setShowSettings(false)
+                                    onShowSettings(false)
                                 }
                                 SettingsScreen(
-                                    onBack = { viewModel.setShowSettings(false) },
+                                    onBack = { onShowSettings(false) },
                                     folders = state.folders,
                                     onFoldersChanged = {
-                                        viewModel.updateFolders(it)
+                                        onUpdateFolders(it)
                                     },
                                     onAddFolderClick = {
                                         if (hasPermission) {
-                                            try {
-                                                folderPickerLauncher.launch(null)
-                                            } catch (e: Exception) {
-                                                Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
-                                                Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
-                                            }
+                                            onFolderPickerLaunch()
                                         } else {
-                                            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                                Manifest.permission.READ_MEDIA_VIDEO
-                                            } else {
-                                                Manifest.permission.READ_EXTERNAL_STORAGE
-                                            }
-                                            permissionLauncher.launch(permission)
+                                            onPermissionLaunch()
                                         }
                                     },
                                     gridColumnsPortrait = gridColumnsPortrait,
-                                    onGridColumnsPortraitChanged = {
-                                        gridColumnsPortrait = it
-                                        SettingsManager.setGridColumnsPortrait(context, it)
-                                    },
+                                    onGridColumnsPortraitChanged = onGridColumnsPortraitChanged,
                                     gridColumnsLandscape = gridColumnsLandscape,
-                                    onGridColumnsLandscapeChanged = {
-                                        gridColumnsLandscape = it
-                                        SettingsManager.setGridColumnsLandscape(context, it)
-                                    },
+                                    onGridColumnsLandscapeChanged = onGridColumnsLandscapeChanged,
                                     themeMode = state.themeMode,
                                     onThemeModeChanged = {
-                                        viewModel.setThemeMode(it)
+                                        onThemeModeChanged(it)
                                     },
                                     isPremium = state.isPremium,
-                                    onPremiumChanged = {
-                                        if (BuildConfig.IS_TEST_MODE){
-                                            viewModel.setPremium(it)
-                                        } else {
-                                            billingManager.launchBillingFlow(this@MainActivity)
-                                        }
-                                    },
+                                    onPremiumChanged = onPremiumChanged,
                                     sleepTimer = state.sleepTimer,
                                     onSleepTimerChanged = {
-                                        viewModel.setSleepTimer(it)
+                                        onSleepTimerChanged(it)
                                     },
                                     randomPreviews = state.randomPreviews,
                                     onRandomPreviewsChanged = {
-                                        viewModel.setRandomPreviews(it)
+                                        onRandomPreviewsChanged(it)
                                     }
                                 )
                             } else {
@@ -316,9 +413,9 @@ class MainActivity : ComponentActivity() {
                                             categories = state.categories,
                                             selectedCategory = state.selectedCategory,
                                             onCategorySelected = {
-                                                viewModel.selectCategory(it)
+                                                onCategorySelected(it)
                                             },
-                                            onSettingsClicked = { viewModel.setShowLock(true) }
+                                            onSettingsClicked = { onShowLock(true) }
                                         )
 
                                         if (state.folders.isEmpty() && !state.isLoading) {
@@ -347,19 +444,9 @@ class MainActivity : ComponentActivity() {
                                                 Button(
                                                     onClick = {
                                                         if (hasPermission) {
-                                                            try {
-                                                                folderPickerLauncher.launch(null)
-                                                            } catch (e: Exception) {
-                                                                Log.e("KidsVideoPlayer", "Failed to launch", e)
-                                                                Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
-                                                            }
+                                                            onFolderPickerLaunch()
                                                         } else {
-                                                            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                                                Manifest.permission.READ_MEDIA_VIDEO
-                                                            } else {
-                                                                Manifest.permission.READ_EXTERNAL_STORAGE
-                                                            }
-                                                            permissionLauncher.launch(permission)
+                                                            onPermissionLaunch()
                                                         }
                                                     },
                                                     modifier = Modifier.height(56.dp),
@@ -403,7 +490,7 @@ class MainActivity : ComponentActivity() {
                                                                     style = MaterialTheme.typography.bodyLarge,
                                                                     color = MaterialTheme.colorScheme.onBackground,
                                                                     modifier = Modifier.clickable {
-                                                                        viewModel.setShowLock(true)
+                                                                        onShowLock(true)
                                                                     },
                                                                     textAlign = TextAlign.Center
                                                                 )
@@ -456,10 +543,10 @@ class MainActivity : ComponentActivity() {
 
                                     if (state.showLock) {
                                         ParentalLockDialog(
-                                            onDismiss = { viewModel.setShowLock(false) },
+                                            onDismiss = { onShowLock(false) },
                                             onUnlocked = {
-                                                viewModel.setShowLock(false)
-                                                viewModel.setShowSettings(true)
+                                                onShowLock(false)
+                                                onShowSettings(true)
                                             }
                                         )
                                     }
@@ -519,7 +606,7 @@ class MainActivity : ComponentActivity() {
 
                                         if (state.scanProcessed > 0) {
                                             Spacer(Modifier.height(32.dp))
-                                            Button(onClick = { viewModel.clearLoading() }) {
+                                            Button(onClick = { onClearLoading() }) {
                                                 Text(stringResource(R.string.label_show_results))
                                             }
                                         }
@@ -530,44 +617,40 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
-    }
 }
 
+@Preview(showBackground = true, name = "Main Activity Preview")
 @Composable
-fun VerticalScrollbar(
-    gridState: LazyGridState,
-    modifier: Modifier = Modifier
-) {
-    val scrollbarAlpha by animateFloatAsState(
-        targetValue = if (gridState.isScrollInProgress) 1f else 0f,
-        animationSpec = tween(durationMillis = 500),
-        label = "scrollbar_alpha"
+fun MainActivityPreview() {
+    MainScreen(
+        state = MainUiState(
+            folders = setOf("Movies", "Cartoons"),
+            categories = listOf(
+                VideoCategory("Movies", listOf(
+                    VideoItem("path1", "Movie 1", thumbnail = "https://picsum.photos/seed/1/400/300", duration = 120000),
+                    VideoItem("path2", "Movie 2", thumbnail = "https://picsum.photos/seed/2/400/300", duration = 150000)
+                )),
+                VideoCategory("Cartoons", listOf(
+                    VideoItem("path3", "Cartoon 1", thumbnail = "https://picsum.photos/seed/3/400/300", duration = 60000)
+                ))
+            ),
+            isLoading = false
+        ),
+        hasPermission = true,
+        onPermissionLaunch = {},
+        onFolderPickerLaunch = {},
+        onShowSettings = {},
+        onUpdateFolders = {},
+        onThemeModeChanged = {},
+        onPremiumChanged = {},
+        onSleepTimerChanged = {},
+        onRandomPreviewsChanged = {},
+        onCategorySelected = {},
+        onShowLock = {},
+        onClearLoading = {},
+        gridColumnsPortrait = 2,
+        gridColumnsLandscape = 4,
+        onGridColumnsPortraitChanged = {},
+        onGridColumnsLandscapeChanged = {}
     )
-
-    if (scrollbarAlpha > 0f) {
-        Canvas(modifier = modifier.width(8.dp).alpha(scrollbarAlpha)) {
-            val totalItems = gridState.layoutInfo.totalItemsCount
-            if (totalItems > 0) {
-                val visibleItemsInfo = gridState.layoutInfo.visibleItemsInfo
-                if (visibleItemsInfo.isNotEmpty()) {
-                    val firstVisibleItemIndex = visibleItemsInfo.first().index
-                    val lastVisibleItemIndex = visibleItemsInfo.last().index
-                    val visibleItemsCount = lastVisibleItemIndex - firstVisibleItemIndex + 1
-                    
-                    val viewportHeight = size.height
-                    val scrollbarHeight = (visibleItemsCount.toFloat() / totalItems) * viewportHeight
-                    val scrollbarOffsetY = (firstVisibleItemIndex.toFloat() / totalItems) * viewportHeight
-                    
-                    drawRoundRect(
-                        color = Color.Gray,
-                        topLeft = Offset(x = 0f, y = scrollbarOffsetY),
-                        size = Size(width = size.width, height = scrollbarHeight),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-                        alpha = 0.6f
-                    )
-                }
-            }
-        }
-    }
 }
