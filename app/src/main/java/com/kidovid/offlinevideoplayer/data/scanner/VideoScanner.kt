@@ -101,7 +101,7 @@ object VideoScanner {
             yield()
 
             // Check non-premium limit
-            if (!isPremium && totalVideosFound >= 7) break
+            if (!isPremium && totalVideosFound >= 10) break
 
             val results = coroutineScope {
                 batch.map { (fileObj, categoryName) ->
