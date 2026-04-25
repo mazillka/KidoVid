@@ -202,6 +202,13 @@ class MainActivity : ComponentActivity() {
                 viewModel.setPermissionGranted(hasPermission)
             }
 
+            val isPremiumOwned by billingManager.isPremiumOwned.collectAsState()
+            LaunchedEffect(isPremiumOwned) {
+                if (isPremiumOwned != state.isPremium) {
+                    viewModel.setPremium(isPremiumOwned)
+                }
+            }
+
             splashScreen.setKeepOnScreenCondition { state.isInitialLoad }
 
             var gridColumnsPortrait by remember {
