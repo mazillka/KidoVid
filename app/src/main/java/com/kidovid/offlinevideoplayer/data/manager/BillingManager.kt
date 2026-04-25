@@ -76,6 +76,10 @@ class BillingManager(private val context: Context) {
         }
     }
 
+    fun restorePurchases() {
+        queryPurchases()
+    }
+
     private fun queryPurchases() {
         val params = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP)

@@ -79,7 +79,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.manager.BillingManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
@@ -268,6 +267,10 @@ class MainActivity : ComponentActivity() {
                 onGridColumnsLandscapeChanged = {
                     gridColumnsLandscape = it
                     SettingsManager.setGridColumnsLandscape(context, it)
+                },
+                onRestorePurchase = {
+                    billingManager.restorePurchases()
+                    Toast.makeText(context, "Checking for previous purchases...", Toast.LENGTH_SHORT).show()
                 }
             )
         }
@@ -331,7 +334,8 @@ fun MainScreen(
     gridColumnsPortrait: Int,
     gridColumnsLandscape: Int,
     onGridColumnsPortraitChanged: (Int) -> Unit,
-    onGridColumnsLandscapeChanged: (Int) -> Unit
+    onGridColumnsLandscapeChanged: (Int) -> Unit,
+    onRestorePurchase: () -> Unit
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -379,6 +383,7 @@ fun MainScreen(
                                     },
                                     isPremium = state.isPremium,
                                     onPremiumChanged = onPremiumChanged,
+                                    onRestorePurchase = onRestorePurchase,
                                     sleepTimer = state.sleepTimer,
                                     onSleepTimerChanged = {
                                         onSleepTimerChanged(it)
@@ -567,9 +572,7 @@ fun MainScreen(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
-                                        .clickable(enabled = true) {
-                                            // Block interaction including children
-                                        },
+                                        .clickable(enabled = true, onClick = onRestorePurchase),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -652,6 +655,7 @@ fun MainActivityPreview() {
         onUpdateFolders = {},
         onThemeModeChanged = {},
         onPremiumChanged = {},
+        onRestorePurchase = {},
         onSleepTimerChanged = {},
         onRandomPreviewsChanged = {},
         onCategorySelected = {},

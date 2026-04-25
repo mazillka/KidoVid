@@ -72,6 +72,7 @@ import java.io.File
         onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit,
         isPremium: Boolean,
         onPremiumChanged: (Boolean) -> Unit,
+        onRestorePurchase: () -> Unit,
         sleepTimer: Int,
         onSleepTimerChanged: (Int) -> Unit,
         randomPreviews: Boolean,
@@ -200,6 +201,19 @@ import java.io.File
                         }
                     }
                 }
+
+                Text(
+                    stringResource(R.string.button_restore_purchase),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onRestorePurchase() }
+                        .padding(vertical = 8.dp),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(16.dp))
 
                 Text(
                     stringResource(R.string.section_video_folders),
