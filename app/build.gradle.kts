@@ -13,8 +13,8 @@ android {
         applicationId = "com.kidovid.offlinevideoplayer"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "2026.4.23"
+        versionCode = 4
+        versionName = "2026.4.24"
 
 
         vectorDrawables {
@@ -30,11 +30,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
-    }
-    kotlinOptions {
-        jvmTarget = "1.8"
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
         compose = true
@@ -96,4 +93,10 @@ dependencies {
 
     // Billing
     implementation(libs.billing.ktx)
+}
+
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }

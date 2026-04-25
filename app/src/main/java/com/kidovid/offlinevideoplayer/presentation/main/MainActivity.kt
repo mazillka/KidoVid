@@ -246,11 +246,13 @@ class MainActivity : ComponentActivity() {
                 onUpdateFolders = { viewModel.updateFolders(it) },
                 onThemeModeChanged = { viewModel.setThemeMode(it) },
                 onPremiumChanged = {
-                    if (BuildConfig.IS_TEST_MODE){
-                        viewModel.setPremium(it)
-                    } else {
-                        billingManager.launchBillingFlow(this@MainActivity)
-                    }
+                    billingManager.launchBillingFlow(this@MainActivity)
+
+                    //if (BuildConfig.IS_TEST_MODE){
+                    //    viewModel.setPremium(it)
+                    //} else {
+                    //    billingManager.launchBillingFlow(this@MainActivity)
+                    //}
                 },
                 onSleepTimerChanged = { viewModel.setSleepTimer(it) },
                 onRandomPreviewsChanged = { viewModel.setRandomPreviews(it) },
