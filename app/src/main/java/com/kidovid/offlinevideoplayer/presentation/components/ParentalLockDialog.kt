@@ -40,208 +40,228 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kidovid.offlinevideoplayer.R
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
+
 @Composable
-    fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
-        val configuration = LocalConfiguration.current
-        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isTablet = configuration.smallestScreenWidthDp >= 600
 
-        var num1 by remember { mutableStateOf((3..8).random()) }
-        var num2 by remember { mutableStateOf((4..9).random()) }
-        var result by remember { mutableStateOf(num1 + num2) }
-        var input by remember { mutableStateOf("") }
+    var num1 by remember { mutableStateOf((3..8).random()) }
+    var num2 by remember { mutableStateOf((4..9).random()) }
+    var result by remember { mutableStateOf(num1 + num2) }
+    var input by remember { mutableStateOf("") }
 
-        fun refreshProblem() {
-            num1 = (3..8).random()
-            num2 = (4..9).random()
-            result = num1 + num2
-            input = ""
-        }
-
-        val buttonSize = if (isLandscape) 48.dp else 68.dp
-        val fontSize = if (isLandscape) 18.sp else 24.sp
-
-        Dialog(
-            onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier
-                    .width(if (isLandscape) 500.dp else 320.dp)
-                    .padding(16.dp)
-                    .wrapContentHeight()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(if (isLandscape) 12.dp else 20.dp)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        stringResource(R.string.parental_gate_title),
-                        fontSize = if (isLandscape) 20.sp else 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.parental_gate_subtitle),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        fontSize = 14.sp
-                    )
-
-                    if (isLandscape) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    stringResource(R.string.math_problem, num1, num2),
-                                    fontSize = 32.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .width(80.dp)
-                                        .height(40.dp)
-                                        .background(
-                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                                            RoundedCornerShape(8.dp)
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (input.isNotEmpty()) {
-                                        Text(
-                                            input,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-
-                            Box(modifier = Modifier.padding(start = 16.dp)) {
-                                NumberPadView(
-                                    onNumberClick = { if (input.length < 3) input += it },
-                                    onClearClick = { input = "" },
-                                    onOkClick = {
-                                        if (input == result.toString()) onUnlocked()
-                                        else refreshProblem()
-                                    },
-                                    buttonSize = buttonSize,
-                                    fontSize = fontSize
-                                )
-                            }
-                        }
-                    } else {
-                        Spacer(Modifier.height(24.dp))
-                        Text(
-                            stringResource(R.string.math_problem, num1, num2),
-                            fontSize = 44.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Box(
-                            modifier = Modifier
-                                .width(120.dp)
-                                .height(56.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                                    RoundedCornerShape(12.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (input.isNotEmpty()) {
-                                Text(
-                                    input,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 36.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(24.dp))
-
-                        NumberPadView(
-                            onNumberClick = { if (input.length < 3) input += it },
-                            onClearClick = { input = "" },
-                            onOkClick = {
-                                if (input == result.toString()) onUnlocked()
-                                else refreshProblem()
-                            },
-                            buttonSize = buttonSize,
-                            fontSize = fontSize
-                        )
-                    }
-                }
-            }
-        }
+    fun refreshProblem() {
+        num1 = (3..8).random()
+        num2 = (4..9).random()
+        result = num1 + num2
+        input = ""
     }
 
-    @Composable
-    fun NumberPadView(
-        onNumberClick: (String) -> Unit,
-        onClearClick: () -> Unit,
-        onOkClick: () -> Unit,
-        buttonSize: Dp,
-        fontSize: TextUnit
-    ) {
-        val labelOk = stringResource(R.string.button_ok)
-        val labelClear = stringResource(R.string.button_cancel_short)
-        val rows = listOf(
-            listOf("1", "2", "3"),
-            listOf("4", "5", "6"),
-            listOf("7", "8", "9"),
-            listOf(labelClear, "0", labelOk)
-        )
+    val buttonSize = when {
+        isTablet && isLandscape -> 80.dp
+        isTablet -> 96.dp
+        isLandscape -> 48.dp
+        else -> 68.dp
+    }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { item ->
-                        Button(
-                            onClick = {
-                                when (item) {
-                                    labelClear -> onClearClick()
-                                    labelOk -> onOkClick()
-                                    else -> onNumberClick(item)
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = when (item) {
-                                    labelOk -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                    labelClear -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
-                                    else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-                                }
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.size(buttonSize),
-                            contentPadding = PaddingValues(0.dp)
+    val fontSize = when {
+        isTablet -> 32.sp
+        isLandscape -> 18.sp
+        else -> 24.sp
+    }
+
+    val dialogWidth = when {
+        isTablet && isLandscape -> 700.dp
+        isTablet -> 500.dp
+        isLandscape -> 500.dp
+        else -> 320.dp
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+                .width(dialogWidth)
+                .padding(16.dp)
+                .wrapContentHeight()
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(if (isLandscape) 12.dp else 20.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    stringResource(R.string.parental_gate_title),
+                    fontSize = if (isLandscape) 20.sp else 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.parental_gate_subtitle),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = item,
-                                fontSize = if (item == labelOk) (fontSize.value * 0.7f).sp else fontSize,
-                                fontWeight = FontWeight.Bold,
-                                color = when (item) {
-                                    labelOk -> MaterialTheme.colorScheme.primary
-                                    labelClear -> MaterialTheme.colorScheme.error
-                                    else -> MaterialTheme.colorScheme.onSurface
+                                stringResource(R.string.math_problem, num1, num2),
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(80.dp)
+                                    .height(40.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                                        RoundedCornerShape(8.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (input.isNotEmpty()) {
+                                    Text(
+                                        input,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontSize = 24.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
+                            }
+                        }
+
+                        Box(modifier = Modifier.padding(start = 16.dp)) {
+                            NumberPadView(
+                                onNumberClick = { if (input.length < 3) input += it },
+                                onClearClick = { input = "" },
+                                onOkClick = {
+                                    if (input == result.toString()) onUnlocked()
+                                    else refreshProblem()
+                                },
+                                buttonSize = buttonSize,
+                                fontSize = fontSize
                             )
                         }
                     }
+                } else {
+                    Spacer(Modifier.height(24.dp))
+                    Text(
+                        stringResource(R.string.math_problem, num1, num2),
+                        fontSize = 44.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(120.dp)
+                            .height(56.dp)
+                            .background(
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                                RoundedCornerShape(12.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (input.isNotEmpty()) {
+                            Text(
+                                input,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+
+                    NumberPadView(
+                        onNumberClick = { if (input.length < 3) input += it },
+                        onClearClick = { input = "" },
+                        onOkClick = {
+                            if (input == result.toString()) onUnlocked()
+                            else refreshProblem()
+                        },
+                        buttonSize = buttonSize,
+                        fontSize = fontSize
+                    )
                 }
             }
         }
     }
+}
 
+@Composable
+fun NumberPadView(
+    onNumberClick: (String) -> Unit,
+    onClearClick: () -> Unit,
+    onOkClick: () -> Unit,
+    buttonSize: Dp,
+    fontSize: TextUnit
+) {
+    val labelOk = stringResource(R.string.button_ok)
+    val labelClear = stringResource(R.string.button_cancel_short)
+    val rows = listOf(
+        listOf("1", "2", "3"),
+        listOf("4", "5", "6"),
+        listOf("7", "8", "9"),
+        listOf(labelClear, "0", labelOk)
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { item ->
+                    Button(
+                        onClick = {
+                            when (item) {
+                                labelClear -> onClearClick()
+                                labelOk -> onOkClick()
+                                else -> onNumberClick(item)
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = when (item) {
+                                labelOk -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                labelClear -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
+                                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+                            }
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.size(buttonSize),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(
+                            text = item,
+                            fontSize = if (item == labelOk) (fontSize.value * 0.7f).sp else fontSize,
+                            fontWeight = FontWeight.Bold,
+                            color = when (item) {
+                                labelOk -> MaterialTheme.colorScheme.primary
+                                labelClear -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
