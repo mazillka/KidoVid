@@ -146,6 +146,7 @@ class VideoPlayerActivity : ComponentActivity() {
                 val lifecycleOwner = LocalLifecycleOwner.current
                 val configuration = LocalConfiguration.current
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                val isTablet = configuration.smallestScreenWidthDp >= 600
             
             var isPlaying by remember { mutableStateOf(true) }
             var showOverlay by remember { mutableStateOf(false) }
@@ -374,6 +375,7 @@ class VideoPlayerActivity : ComponentActivity() {
                             },
                             onBack = { finish() },
                             isLandscape = true,
+                            isTablet = isTablet,
                             playlist = playlist,
                             landscapeListState = landscapeListState,
                             onVideoSelected = playVideo
@@ -502,6 +504,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
     onSeek: (Long) -> Unit,
     onBack: () -> Unit,
     isLandscape: Boolean,
+    isTablet: Boolean = false,
     modifier: Modifier = Modifier,
     playlist: List<VideoItem> = emptyList(),
     landscapeListState: LazyListState = rememberLazyListState(),
@@ -585,6 +588,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
                         LandscapePlaylistItem(
                             video = video, 
                             isSelected = video.filePath == currentVideo.filePath,
+                            isTablet = isTablet,
                             onClick = { onVideoSelected(video) }
                         )
                     }
@@ -635,7 +639,12 @@ private fun formatTime(context: Context, millis: Long): String {
 
 @OptIn(UnstableApi::class)
 @Composable
-fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> Unit) {
+fun LandscapePlaylistItem(
+    video: VideoItem,
+    isSelected: Boolean,
+    isTablet: Boolean = false,
+    onClick: () -> Unit
+) {
     val context = LocalContext.current
     
     val interactionSource = remember { MutableInteractionSource() }
@@ -645,6 +654,8 @@ fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> 
         label = "landscapeItemScale"
     )
 
+    val itemWidth = if (isTablet) 280.dp else 180.dp
+
     val imageRequest = remember(video.thumbnail) {
         ImageRequest.Builder(context)
             .data(video.thumbnail)
@@ -652,7 +663,7 @@ fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> 
             .diskCacheKey(video.thumbnail)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .diskCachePolicy(CachePolicy.ENABLED)
-            .size(320, 180)
+            .size(if (isTablet) 640 else 320, if (isTablet) 360 else 180)
             .bitmapConfig(Bitmap.Config.RGB_565)
             .precision(Precision.INEXACT)
             .allowHardware(true)
@@ -661,7 +672,7 @@ fun LandscapePlaylistItem(video: VideoItem, isSelected: Boolean, onClick: () -> 
 
     Column(
         modifier = Modifier
-            .width(180.dp)
+            .width(itemWidth)
             .graphicsLayer(scaleX = scale, scaleY = scale)
     ) {
         Card(
@@ -730,6 +741,35 @@ fun VideoPlayerLandscapePreview() {
                 onSeek = {},
                 onBack = {},
                 isLandscape = true,
+                isTablet = false,
+                playlist = listOf(
+                    VideoItem("path1", "Video 1", thumbnail = "", duration = 60000),
+                    VideoItem("path2", "Video 2", thumbnail = "", duration = 180000),
+                    VideoItem("path3", "Video 3", thumbnail = "", duration = 90000)
+                ),
+                onVideoSelected = {}
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "Landscape Video Player Preview - Tablet", widthDp = 1280, heightDp = 800)
+@Composable
+fun VideoPlayerLandscapeTabletPreview() {
+    KidsFriendlyVideoPlayerTheme(themeMode = SettingsManager.ThemeMode.OLED) {
+        AnimatedVisibility(visible = true) {
+            VideoOverlay(
+                currentVideo = VideoItem("path", "Sample Video - Tablet", thumbnail = "", duration = 120000),
+                isPlaying = true,
+                isFavorite = true,
+                onFavoriteToggle = {},
+                currentPosition = 30000,
+                totalDuration = 120000,
+                onPlayPause = {},
+                onSeek = {},
+                onBack = {},
+                isLandscape = true,
+                isTablet = true,
                 playlist = listOf(
                     VideoItem("path1", "Video 1", thumbnail = "", duration = 60000),
                     VideoItem("path2", "Video 2", thumbnail = "", duration = 180000),
