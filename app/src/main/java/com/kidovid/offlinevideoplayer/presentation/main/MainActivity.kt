@@ -84,6 +84,7 @@ import com.kidovid.offlinevideoplayer.data.manager.BillingManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import androidx.compose.ui.tooling.preview.Preview
+import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.presentation.components.KidsTopBar
 import com.kidovid.offlinevideoplayer.presentation.components.ParentalLockDialog
@@ -141,9 +142,6 @@ class MainActivity : ComponentActivity() {
                     ) == PackageManager.PERMISSION_GRANTED
                 )
             }
-            
-            val snackbarHostState = remember { SnackbarHostState() }
-            val scope = rememberCoroutineScope()
 
             LaunchedEffect(state.sleepTimer) {
                 if (state.sleepTimer > 0) {
@@ -217,11 +215,6 @@ class MainActivity : ComponentActivity() {
                 mutableIntStateOf(SettingsManager.getGridColumnsLandscape(context))
             }
 
-            val configuration = LocalConfiguration.current
-            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            val currentGridColumns = if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
-
-            val currentTheme = if (state.isPremium) state.themeMode else SettingsManager.ThemeMode.COLOR
             MainScreen(
                 state = state,
                 hasPermission = hasPermission,
@@ -245,13 +238,11 @@ class MainActivity : ComponentActivity() {
                 onUpdateFolders = { viewModel.updateFolders(it) },
                 onThemeModeChanged = { viewModel.setThemeMode(it) },
                 onPremiumChanged = {
-                    billingManager.launchBillingFlow(this@MainActivity)
-
-                    //if (BuildConfig.IS_TEST_MODE){
-                    //    viewModel.setPremium(it)
-                    //} else {
-                    //    billingManager.launchBillingFlow(this@MainActivity)
-                    //}
+                    if (BuildConfig.IS_TEST_MODE) {
+                        viewModel.setPremium(it)
+                    } else {
+                        billingManager.launchBillingFlow(this@MainActivity)
+                    }
                 },
                 onSleepTimerChanged = { viewModel.setSleepTimer(it) },
                 onRandomPreviewsChanged = { viewModel.setRandomPreviews(it) },
@@ -401,7 +392,7 @@ fun MainScreen(
                                     contentAlignment = Alignment.TopCenter
                                 ) {
                                     val displayVideos by produceState(
-                                        emptyList<VideoItem>(),
+                                        emptyList(),
                                         state.selectedCategory,
                                         state.shuffleTrigger,
                                         state.categories
@@ -413,7 +404,7 @@ fun MainScreen(
                                                     .distinctBy { it.filePath }
                                                     .shuffled()
                                             } else {
-                                                state.selectedCategory?.videos ?: emptyList()
+                                                state.selectedCategory.videos
                                             }
                                         }
                                     }

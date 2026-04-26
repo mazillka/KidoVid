@@ -3,6 +3,7 @@ package com.kidovid.offlinevideoplayer.data.manager
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.kidovid.offlinevideoplayer.BuildConfig
 
 object SettingsManager {
     private const val PREFS_NAME = "settings_prefs"
@@ -27,7 +28,7 @@ object SettingsManager {
     }
 
     fun isPremium(context: Context): Boolean {
-        return getPrefs(context).getBoolean(KEY_IS_PREMIUM, false)
+        return getPrefs(context).getBoolean(KEY_IS_PREMIUM, BuildConfig.IS_TEST_MODE)
     }
 
     fun setPremium(context: Context, premium: Boolean) {
