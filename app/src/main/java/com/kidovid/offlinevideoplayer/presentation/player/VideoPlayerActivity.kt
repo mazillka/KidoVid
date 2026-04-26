@@ -40,8 +40,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -153,6 +155,10 @@ class VideoPlayerActivity : ComponentActivity() {
             
             var currentPosition by remember { mutableLongStateOf(0L) }
             var totalDuration by remember { mutableLongStateOf(0L) }
+
+            val portraitListState = rememberLazyListState()
+            val landscapeListState = rememberLazyListState()
+            val isInteracting = portraitListState.isScrollInProgress || landscapeListState.isScrollInProgress
             
             val playerWeight by animateFloatAsState(
                 targetValue = if (showOverlay) 0.4f else 0.999f,
@@ -276,8 +282,8 @@ class VideoPlayerActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(showOverlay, isPlaying) {
-                if (showOverlay && isPlaying) {
+            LaunchedEffect(showOverlay, isPlaying, isInteracting) {
+                if (showOverlay && isPlaying && !isInteracting) {
                     delay(5000)
                     showOverlay = false
                 }
@@ -362,6 +368,7 @@ class VideoPlayerActivity : ComponentActivity() {
                             onBack = { finish() },
                             isLandscape = true,
                             playlist = playlist,
+                            landscapeListState = landscapeListState,
                             onVideoSelected = playVideo
                         )
                     }
@@ -449,6 +456,7 @@ class VideoPlayerActivity : ComponentActivity() {
                             
                             val playlistState = remember(playlist) { playlist }
                             LazyColumn(
+                                state = portraitListState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -489,6 +497,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
     isLandscape: Boolean,
     modifier: Modifier = Modifier,
     playlist: List<VideoItem> = emptyList(),
+    landscapeListState: LazyListState = rememberLazyListState(),
     onVideoSelected: (VideoItem) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -553,6 +562,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
             if (isLandscape && playlist.isNotEmpty()) {
                 val playlistState = remember(playlist) { playlist }
                 LazyRow(
+                    state = landscapeListState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp),
