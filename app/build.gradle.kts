@@ -13,8 +13,8 @@ android {
         applicationId = "com.kidovid.offlinevideoplayer"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "2026.4.24"
+        versionCode = 5
+        versionName = "2026.4.26"
 
 
         vectorDrawables {
