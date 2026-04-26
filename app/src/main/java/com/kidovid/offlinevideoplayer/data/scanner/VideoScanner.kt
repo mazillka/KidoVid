@@ -112,7 +112,7 @@ object VideoScanner {
                             if (cached != null) {
                                 Triple(cached, categoryName, null as VideoEntity?)
                             } else {
-                                val (item, entity) = createVideoItem(context, fileObj, isRandom)
+                                val (item, entity) = createVideoItem(context, fileObj, isRandom, categoryName)
                                 Triple(item, categoryName, entity)
                             }
                         } catch (e: Exception) {
@@ -201,7 +201,7 @@ object VideoScanner {
      * Create a VideoItem + VideoEntity for a new (uncached) file.
      * Handles both DocumentFile and raw File types.
      */
-    private fun createVideoItem(context: Context, fileObj: Any, isRandom: Boolean): Pair<VideoItem, VideoEntity> {
+    private fun createVideoItem(context: Context, fileObj: Any, isRandom: Boolean, categoryName: String): Pair<VideoItem, VideoEntity> {
         return if (fileObj is DocumentFile) {
             val path = fileObj.uri.toString()
             val (duration, thumbPath) = extractDurationAndThumbnail(context, fileObj.uri, path, isRandom)
@@ -223,6 +223,7 @@ object VideoScanner {
                 previewTimestamp = 0L,
                 folderPath = fileObj.parentFile?.uri?.toString() ?: "",
                 lastModified = fileObj.lastModified(),
+                categoryName = categoryName,
                 isFavorite = false
             )
             item to entity
@@ -247,6 +248,7 @@ object VideoScanner {
                 previewTimestamp = 0L,
                 folderPath = file.parent ?: "",
                 lastModified = file.lastModified(),
+                categoryName = categoryName,
                 isFavorite = false
             )
             item to entity

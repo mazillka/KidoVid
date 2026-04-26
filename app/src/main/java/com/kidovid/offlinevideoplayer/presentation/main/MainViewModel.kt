@@ -53,7 +53,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         observeFavorites()
-        refreshScan()
+        loadFromDatabaseAndScan()
     }
 
     fun setPermissionGranted(granted: Boolean) {
@@ -84,7 +84,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             scanTotal = 0,
             scanStatusText = ""
         ) }
-        refreshScan()
+        refreshScan(showLoading = true)
     }
 
     fun updateFolders(newFolders: Set<String>) {
@@ -95,7 +95,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             scanTotal = 0,
             scanStatusText = ""
         ) }
-        refreshScan()
+        refreshScan(showLoading = true)
     }
 
     fun setThemeMode(mode: SettingsManager.ThemeMode) {
@@ -114,7 +114,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ) }
         // Restart favorites/scan based on new premium status
         observeFavorites()
-        refreshScan()
+        refreshScan(showLoading = true)
     }
 
     fun setSleepTimer(timer: Int) {
@@ -132,7 +132,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             scanStatusText = ""
         ) }
         // Trigger a rescan if needed, or just let next launch handle it
-        refreshScan()
+        refreshScan(showLoading = true)
     }
     
     fun clearLoading() {
@@ -212,9 +212,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun loadFromDatabaseAndScan() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val allVideos = videoDao.getAllVideos()
+            if (allVideos.isNotEmpty()) {
+                val categories = allVideos.groupBy { it.categoryName }.map { (name, entities) ->
+                    VideoCategory(
+                        name = if (name.isEmpty()) context.getString(R.string.unknown_name) else name,
+                        videos = entities.map { entity ->
+                            VideoItem(
+                                filePath = entity.filePath,
+                                title = entity.title,
+                                thumbnail = entity.thumbnail,
+                                lastPosition = entity.lastPosition,
+                                duration = entity.duration,
+                                previewTimestamp = entity.previewTimestamp,
+                                isFavorite = entity.isFavorite
+                            )
+                        }
+                    )
+                }
+                
+                _uiState.update { it.copy(
+                    categories = categories,
+                    isLoading = false,
+                    isInitialLoad = false
+                ) }
+                // Background scan without blocking UI
+                refreshScan(showLoading = false)
+            } else {
+                // First launch or no videos, show loading
+                refreshScan(showLoading = true)
+            }
+        }
+    }
+
     private var scanJob: Job? = null
 
-    private fun refreshScan() {
+    private fun refreshScan(showLoading: Boolean = false) {
         scanJob?.cancel()
         scanJob = viewModelScope.launch {
             val folders = _uiState.value.folders
@@ -230,14 +265,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
-            // Ensure isLoading is true and reset progress
-            _uiState.update { 
-                it.copy(
-                    isLoading = true,
-                    scanProcessed = 0,
-                    scanTotal = 0,
-                    scanStatusText = ""
-                )
+            // Ensure isLoading is true and reset progress only if showLoading is true
+            if (showLoading) {
+                _uiState.update { 
+                    it.copy(
+                        isLoading = true,
+                        scanProcessed = 0,
+                        scanTotal = 0,
+                        scanStatusText = ""
+                    )
+                }
             }
 
             try {

@@ -22,6 +22,7 @@ data class VideoEntity(
     val previewTimestamp: Long,
     val folderPath: String,
     val lastModified: Long,
+    val categoryName: String = "",
     val isFavorite: Boolean = false
 )
 
@@ -58,7 +59,7 @@ interface VideoDao {
     suspend fun getVideosByPaths(paths: List<String>): List<VideoEntity>
 }
 
-@Database(entities = [VideoEntity::class], version = 4, exportSchema = false)
+@Database(entities = [VideoEntity::class], version = 5, exportSchema = false)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
 
@@ -68,11 +69,18 @@ abstract class VideoDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context): VideoDatabase {
             return INSTANCE ?: synchronized(this) {
+                val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        database.execSQL("ALTER TABLE videos ADD COLUMN categoryName TEXT NOT NULL DEFAULT ''")
+                    }
+                }
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
                 )
+                .addMigrations(MIGRATION_4_5)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance
