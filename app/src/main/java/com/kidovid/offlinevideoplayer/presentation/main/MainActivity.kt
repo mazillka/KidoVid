@@ -1,0 +1,659 @@
+package com.kidovid.offlinevideoplayer.presentation.main
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kidovid.offlinevideoplayer.R
+import com.kidovid.offlinevideoplayer.data.manager.BillingManager
+import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
+import com.kidovid.offlinevideoplayer.domain.model.VideoItem
+import androidx.compose.ui.tooling.preview.Preview
+import com.kidovid.offlinevideoplayer.BuildConfig
+import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
+import com.kidovid.offlinevideoplayer.presentation.components.KidsTopBar
+import com.kidovid.offlinevideoplayer.presentation.components.ParentalLockDialog
+import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
+import com.kidovid.offlinevideoplayer.presentation.settings.SettingsScreen
+import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    private lateinit var billingManager: BillingManager
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        super.onCreate(savedInstanceState)
+
+        billingManager = BillingManager(this)
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+        windowInsetsController.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+
+        window.decorView.setOnApplyWindowInsetsListener { view, insets ->
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+            insetsController.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            view.onApplyWindowInsets(insets)
+        }
+
+        setContent {
+            val context = LocalContext.current
+            val viewModel: MainViewModel = viewModel()
+            val state by viewModel.uiState.collectAsState()
+
+            var hasPermission by remember {
+                val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    Manifest.permission.READ_MEDIA_VIDEO
+                } else {
+                    Manifest.permission.READ_EXTERNAL_STORAGE
+                }
+                mutableStateOf(
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        permission
+                    ) == PackageManager.PERMISSION_GRANTED
+                )
+            }
+
+            LaunchedEffect(state.sleepTimer) {
+                if (state.sleepTimer > 0) {
+                    val totalMillis = state.sleepTimer * 60 * 1000L
+                    val warningThreshold = 60 * 1000L // 1 minute warning
+
+                    if (totalMillis > warningThreshold) {
+                        delay(totalMillis - warningThreshold)
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.sleep_timer_warning),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        delay(warningThreshold)
+                    } else {
+                        delay(totalMillis)
+                    }
+                    (context as? ComponentActivity)?.finish()
+                }
+            }
+
+            val folderPickerLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocumentTree()
+            ) { uri: Uri? ->
+                Log.d("KidsVideoPlayer", "Folder picker result: $uri")
+                uri?.let { treeUri ->
+                    try {
+                        context.contentResolver.takePersistableUriPermission(
+                            treeUri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                        viewModel.addFolder(treeUri.toString())
+                    } catch (e: Exception) {
+                        Log.e("KidsVideoPlayer", "Failed to add folder", e)
+                    }
+                }
+            }
+
+            val permissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { isGranted ->
+                hasPermission = isGranted
+                viewModel.setPermissionGranted(isGranted)
+                try {
+                    folderPickerLauncher.launch(null)
+                } catch (e: Exception) {
+                    Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
+                    Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
+                }
+            }
+            
+            LaunchedEffect(hasPermission) {
+                viewModel.setPermissionGranted(hasPermission)
+            }
+
+            val isPremiumOwned by billingManager.isPremiumOwned.collectAsState()
+            LaunchedEffect(isPremiumOwned) {
+                if (isPremiumOwned != state.isPremium) {
+                    viewModel.setPremium(isPremiumOwned)
+                }
+            }
+
+            splashScreen.setKeepOnScreenCondition { state.isInitialLoad }
+
+            var gridColumnsPortrait by remember {
+                mutableIntStateOf(SettingsManager.getGridColumnsPortrait(context))
+            }
+            var gridColumnsLandscape by remember {
+                mutableIntStateOf(SettingsManager.getGridColumnsLandscape(context))
+            }
+
+            MainScreen(
+                state = state,
+                hasPermission = hasPermission,
+                onPermissionLaunch = {
+                    val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        Manifest.permission.READ_MEDIA_VIDEO
+                    } else {
+                        Manifest.permission.READ_EXTERNAL_STORAGE
+                    }
+                    permissionLauncher.launch(permission)
+                },
+                onFolderPickerLaunch = {
+                    try {
+                        folderPickerLauncher.launch(null)
+                    } catch (e: Exception) {
+                        Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
+                        Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG).show()
+                    }
+                },
+                onShowSettings = { viewModel.setShowSettings(it) },
+                onUpdateFolders = { viewModel.updateFolders(it) },
+                onThemeModeChanged = { viewModel.setThemeMode(it) },
+                onPremiumChanged = {
+                    if (BuildConfig.IS_TEST_MODE) {
+                        viewModel.setPremium(it)
+                    } else {
+                        billingManager.launchBillingFlow(this@MainActivity)
+                    }
+                },
+                onSleepTimerChanged = { viewModel.setSleepTimer(it) },
+                onRandomPreviewsChanged = { viewModel.setRandomPreviews(it) },
+                onCategorySelected = { viewModel.selectCategory(it) },
+                onShowLock = { viewModel.setShowLock(it) },
+                onClearLoading = { viewModel.clearLoading() },
+                gridColumnsPortrait = gridColumnsPortrait,
+                gridColumnsLandscape = gridColumnsLandscape,
+                onGridColumnsPortraitChanged = {
+                    gridColumnsPortrait = it
+                    SettingsManager.setGridColumnsPortrait(context, it)
+                },
+                onGridColumnsLandscapeChanged = {
+                    gridColumnsLandscape = it
+                    SettingsManager.setGridColumnsLandscape(context, it)
+                },
+                onRestorePurchase = {
+                    billingManager.restorePurchases()
+                    Toast.makeText(context, "Checking for previous purchases...", Toast.LENGTH_SHORT).show()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun VerticalScrollbar(
+    gridState: LazyGridState,
+    modifier: Modifier = Modifier
+) {
+    val scrollbarAlpha by animateFloatAsState(
+        targetValue = if (gridState.isScrollInProgress) 1f else 0f,
+        animationSpec = tween(durationMillis = 500),
+        label = "scrollbar_alpha"
+    )
+
+    if (scrollbarAlpha > 0f) {
+        Canvas(modifier = modifier.width(8.dp).alpha(scrollbarAlpha)) {
+            val totalItems = gridState.layoutInfo.totalItemsCount
+            if (totalItems > 0) {
+                val visibleItemsInfo = gridState.layoutInfo.visibleItemsInfo
+                if (visibleItemsInfo.isNotEmpty()) {
+                    val firstVisibleItemIndex = visibleItemsInfo.first().index
+                    val lastVisibleItemIndex = visibleItemsInfo.last().index
+                    val visibleItemsCount = lastVisibleItemIndex - firstVisibleItemIndex + 1
+                    
+                    val viewportHeight = size.height
+                    val scrollbarHeight = (visibleItemsCount.toFloat() / totalItems) * viewportHeight
+                    val scrollbarOffsetY = (firstVisibleItemIndex.toFloat() / totalItems) * viewportHeight
+                    
+                    drawRoundRect(
+                        color = Color.Gray,
+                        topLeft = Offset(x = 0f, y = scrollbarOffsetY),
+                        size = Size(width = size.width, height = scrollbarHeight),
+                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                        alpha = 0.6f
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+fun MainScreen(
+    state: MainUiState,
+    hasPermission: Boolean,
+    onPermissionLaunch: () -> Unit,
+    onFolderPickerLaunch: () -> Unit,
+    onShowSettings: (Boolean) -> Unit,
+    onUpdateFolders: (Set<String>) -> Unit,
+    onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit,
+    onPremiumChanged: (Boolean) -> Unit,
+    onSleepTimerChanged: (Int) -> Unit,
+    onRandomPreviewsChanged: (Boolean) -> Unit,
+    onCategorySelected: (VideoCategory?) -> Unit,
+    onShowLock: (Boolean) -> Unit,
+    onClearLoading: () -> Unit,
+    gridColumnsPortrait: Int,
+    gridColumnsLandscape: Int,
+    onGridColumnsPortraitChanged: (Int) -> Unit,
+    onGridColumnsLandscapeChanged: (Int) -> Unit,
+    onRestorePurchase: () -> Unit
+) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val currentGridColumns = if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
+    val currentTheme = if (state.isPremium) state.themeMode else SettingsManager.ThemeMode.COLOR
+    
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+            KidsFriendlyVideoPlayerTheme(themeMode = currentTheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Scaffold(
+                            snackbarHost = { SnackbarHost(snackbarHostState) },
+                            containerColor = MaterialTheme.colorScheme.background
+                        ) { paddingValues ->
+                            if (state.showSettings) {
+                                BackHandler {
+                                    onShowSettings(false)
+                                }
+                                SettingsScreen(
+                                    onBack = { onShowSettings(false) },
+                                    folders = state.folders,
+                                    onFoldersChanged = {
+                                        onUpdateFolders(it)
+                                    },
+                                    onAddFolderClick = {
+                                        if (hasPermission) {
+                                            onFolderPickerLaunch()
+                                        } else {
+                                            onPermissionLaunch()
+                                        }
+                                    },
+                                    gridColumnsPortrait = gridColumnsPortrait,
+                                    onGridColumnsPortraitChanged = onGridColumnsPortraitChanged,
+                                    gridColumnsLandscape = gridColumnsLandscape,
+                                    onGridColumnsLandscapeChanged = onGridColumnsLandscapeChanged,
+                                    themeMode = state.themeMode,
+                                    onThemeModeChanged = {
+                                        onThemeModeChanged(it)
+                                    },
+                                    isPremium = state.isPremium,
+                                    onPremiumChanged = onPremiumChanged,
+                                    onRestorePurchase = onRestorePurchase,
+                                    sleepTimer = state.sleepTimer,
+                                    onSleepTimerChanged = {
+                                        onSleepTimerChanged(it)
+                                    },
+                                    randomPreviews = state.randomPreviews,
+                                    onRandomPreviewsChanged = {
+                                        onRandomPreviewsChanged(it)
+                                    }
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(paddingValues),
+                                    contentAlignment = Alignment.TopCenter
+                                ) {
+                                    val displayVideos by produceState(
+                                        emptyList(),
+                                        state.selectedCategory,
+                                        state.shuffleTrigger,
+                                        state.categories
+                                    ) {
+                                        value = withContext(Dispatchers.Default) {
+                                            val snapshot = state.categories.toList()
+                                            if (state.selectedCategory == null) {
+                                                snapshot.flatMap { it.videos }
+                                                    .distinctBy { it.filePath }
+                                                    .shuffled()
+                                            } else {
+                                                state.selectedCategory.videos
+                                            }
+                                        }
+                                    }
+
+                                    val gridState = rememberLazyGridState()
+                                    val getPlaylist: () -> List<VideoItem> =
+                                        remember(displayVideos) { { displayVideos } }
+
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        KidsTopBar(
+                                            categories = state.categories,
+                                            selectedCategory = state.selectedCategory,
+                                            onCategorySelected = {
+                                                onCategorySelected(it)
+                                            },
+                                            onSettingsClicked = { onShowLock(true) }
+                                        )
+
+                                        if (state.folders.isEmpty() && !state.isLoading) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(32.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.Center
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.welcome_title),
+                                                    fontSize = 32.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    textAlign = TextAlign.Center,
+                                                    color = MaterialTheme.colorScheme.onBackground
+                                                )
+                                                Spacer(modifier = Modifier.height(16.dp))
+                                                Text(
+                                                    text = stringResource(R.string.welcome_desc),
+                                                    fontSize = 18.sp,
+                                                    textAlign = TextAlign.Center,
+                                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                                                )
+                                                Spacer(modifier = Modifier.height(32.dp))
+                                                Button(
+                                                    onClick = {
+                                                        if (hasPermission) {
+                                                            onFolderPickerLaunch()
+                                                        } else {
+                                                            onPermissionLaunch()
+                                                        }
+                                                    },
+                                                    modifier = Modifier.height(56.dp),
+                                                    shape = RoundedCornerShape(28.dp),
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = MaterialTheme.colorScheme.primary
+                                                    )
+                                                ) {
+                                                    Text(
+                                                        stringResource(R.string.btn_select_folder),
+                                                        fontSize = 20.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 16.dp)
+                                                    )
+                                                }
+                                            }
+                                        } else {
+                                            Box(modifier = Modifier.fillMaxSize()) {
+                                                LazyVerticalGrid(
+                                                    state = gridState,
+                                                    columns = if (currentGridColumns == 0) GridCells.Adaptive(
+                                                        minSize = 240.dp
+                                                    ) else GridCells.Fixed(currentGridColumns),
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentPadding = PaddingValues(16.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                                                ) {
+                                                    if (state.categories.isEmpty() && !state.isLoading) {
+                                                        item(
+                                                            span = { GridItemSpan(maxLineSpan) },
+                                                            key = "empty_state"
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier.fillMaxWidth()
+                                                                    .padding(top = 100.dp),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                Text(
+                                                                    stringResource(R.string.no_folders_added),
+                                                                    style = MaterialTheme.typography.bodyLarge,
+                                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                                    modifier = Modifier.clickable {
+                                                                        onShowLock(true)
+                                                                    },
+                                                                    textAlign = TextAlign.Center
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+
+                                                    items(
+                                                        items = displayVideos,
+                                                        key = { it.filePath },
+                                                        contentType = { "video" }
+                                                    ) { video ->
+                                                        VideoCard(
+                                                            video = video,
+                                                            getPlaylist = getPlaylist,
+                                                            modifier = Modifier
+                                                                .fillMaxWidth(),
+                                                            onFavoriteLimitReached = {
+                                                                Toast.makeText(
+                                                                    context,
+                                                                    R.string.premium_limit_favorites,
+                                                                    Toast.LENGTH_LONG
+                                                                ).show()
+                                                            },
+                                                            onFavoriteChanged = { isFav ->
+                                                                scope.launch {
+                                                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                                                    snackbarHostState.showSnackbar(
+                                                                        if (isFav) context.getString(R.string.added_to_favorite) else context.getString(
+                                                                            R.string.removed_from_favorite
+                                                                        ),
+                                                                        duration = SnackbarDuration.Short
+                                                                    )
+                                                                }
+                                                            }
+                                                        )
+                                                    }
+                                                }
+
+                                                VerticalScrollbar(
+                                                    gridState = gridState,
+                                                    modifier = Modifier
+                                                        .align(Alignment.CenterEnd)
+                                                        .fillMaxHeight()
+                                                        .padding(vertical = 16.dp, horizontal = 4.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (state.showLock) {
+                                        ParentalLockDialog(
+                                            onDismiss = { onShowLock(false) },
+                                            onUnlocked = {
+                                                onShowLock(false)
+                                                onShowSettings(true)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (state.isLoading) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
+                                        .clickable(enabled = true, onClick = onRestorePurchase),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        if (state.scanTotal > 0) {
+                                            CircularProgressIndicator(
+                                                progress = { state.scanProcessed.toFloat() / state.scanTotal },
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(84.dp),
+                                                strokeWidth = 8.dp,
+                                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            )
+                                        } else {
+                                            CircularProgressIndicator(
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(84.dp),
+                                                strokeWidth = 8.dp,
+                                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                            )
+                                        }
+
+                                        Spacer(Modifier.height(24.dp))
+
+                                        if (state.scanProcessed > 0) {
+                                            Spacer(Modifier.height(8.dp))
+                                            Text(
+                                                stringResource(R.string.parsing_progress, state.scanProcessed, state.scanTotal),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+
+                                        if (state.scanStatusText.isNotEmpty()) {
+                                            Spacer(Modifier.height(8.dp))
+                                            Text(
+                                                state.scanStatusText,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.padding(horizontal = 32.dp)
+                                            )
+                                        }
+
+                                        if (state.scanProcessed > 0) {
+                                            Spacer(Modifier.height(32.dp))
+                                            Button(onClick = { onClearLoading() }) {
+                                                Text(stringResource(R.string.label_show_results))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+}
+
+@Preview(showBackground = true, name = "Main Activity Preview")
+@Composable
+fun MainActivityPreview() {
+    MainScreen(
+        state = MainUiState(
+            folders = setOf("Movies", "Cartoons"),
+            categories = listOf(
+                VideoCategory("Movies", listOf(
+                    VideoItem("path1", "Movie 1", thumbnail = "https://picsum.photos/seed/1/400/300", duration = 120000),
+                    VideoItem("path2", "Movie 2", thumbnail = "https://picsum.photos/seed/2/400/300", duration = 150000)
+                )),
+                VideoCategory("Cartoons", listOf(
+                    VideoItem("path3", "Cartoon 1", thumbnail = "https://picsum.photos/seed/3/400/300", duration = 60000)
+                ))
+            ),
+            isLoading = false
+        ),
+        hasPermission = true,
+        onPermissionLaunch = {},
+        onFolderPickerLaunch = {},
+        onShowSettings = {},
+        onUpdateFolders = {},
+        onThemeModeChanged = {},
+        onPremiumChanged = {},
+        onRestorePurchase = {},
+        onSleepTimerChanged = {},
+        onRandomPreviewsChanged = {},
+        onCategorySelected = {},
+        onShowLock = {},
+        onClearLoading = {},
+        gridColumnsPortrait = 2,
+        gridColumnsLandscape = 4,
+        onGridColumnsPortraitChanged = {},
+        onGridColumnsLandscapeChanged = {}
+    )
+}
