@@ -64,14 +64,14 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
     val buttonSize = when {
         isTablet && isLandscape -> 80.dp
         isTablet -> 96.dp
-        isLandscape -> 48.dp
-        else -> 68.dp
+        isLandscape -> 56.dp
+        else -> 72.dp
     }
 
     val fontSize = when {
         isTablet -> 32.sp
-        isLandscape -> 18.sp
-        else -> 24.sp
+        isLandscape -> 20.sp
+        else -> 26.sp
     }
 
     val dialogWidth = when {
@@ -263,5 +263,27 @@ fun NumberPadView(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true, name = "NumberPad - Phone")
+@Composable
+fun NumberPadPhonePreview() {
+    KidsFriendlyVideoPlayerTheme {
+        NumberPadView(
+            onNumberClick = {},
+            onClearClick = {},
+            onOkClick = {},
+            buttonSize = 72.dp,
+            fontSize = 26.sp
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Parental Lock - Tablet", widthDp = 1280, heightDp = 800)
+@Composable
+fun ParentalLockTabletPreview() {
+    KidsFriendlyVideoPlayerTheme {
+        ParentalLockDialog(onDismiss = {}, onUnlocked = {})
     }
 }
