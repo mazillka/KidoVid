@@ -27,3 +27,6 @@ captures/
 *.apk
 output-metadata.json
 google-services.json
+/app/release
+/.kotlin
+/app/prod

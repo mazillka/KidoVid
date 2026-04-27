@@ -5,17 +5,28 @@ plugins {
     alias(libs.plugins.kotlin.symbol.processor)
 }
 
+val appName = "KidoVid"
+val packageName = "com.kidovid.offlinevideoplayer"
+val appVersionCode = 6
+val appVersionName = "2026.4.27-($appVersionCode)"
+
+// Set base name for all outputs (including AAB)
+base {
+    archivesName.set("$appName-v$appVersionName")
+}
+
 android {
-    namespace = "com.kidovid.offlinevideoplayer"
+    namespace = packageName
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.kidovid.offlinevideoplayer"
+        applicationId = packageName
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "2026.4.26"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
+        manifestPlaceholders["appName"] = appName
 
         vectorDrawables {
             useSupportLibrary = true
@@ -23,10 +34,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["appName"] = "$appName DEBUG"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
+            manifestPlaceholders["appName"] = appName
         }
     }
     compileOptions {
@@ -55,6 +73,16 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+
+    applicationVariants.all {
+        val variant = this
+        variant.outputs.all {
+            val output = this
+            if (output is com.android.build.gradle.internal.api.BaseVariantOutputImpl) {
+                output.outputFileName = "$appName-v${variant.versionName}-${variant.name}.apk"
+            }
         }
     }
 }

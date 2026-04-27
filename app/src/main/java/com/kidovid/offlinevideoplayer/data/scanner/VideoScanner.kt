@@ -60,7 +60,7 @@ object VideoScanner {
                 if (uriString.startsWith("content://")) {
                     val rootDoc = DocumentFile.fromTreeUri(context, Uri.parse(uriString))
                     if (rootDoc != null && rootDoc.exists() && rootDoc.isDirectory) {
-                        val rootCategoryName = rootDoc.name ?: context.getString(R.string.unknown_name)
+                        val rootCategoryName = rootDoc.name ?: ""
                         Log.d("VideoScanner", "Scanning DocumentTree: $rootCategoryName")
                         collectFilesFromDocument(context, rootDoc, allFilesToProcess, rootCategoryName)
                     } else {
@@ -207,7 +207,7 @@ object VideoScanner {
             val (duration, thumbPath) = extractDurationAndThumbnail(context, fileObj.uri, path, isRandom)
             val item = VideoItem(
                 filePath = path,
-                title = fileObj.name ?: context.getString(R.string.unknown_name),
+                title = fileObj.name ?: "",
                 thumbnail = thumbPath ?: "",
                 lastPosition = 0L,
                 duration = duration,
@@ -265,7 +265,7 @@ object VideoScanner {
     ) {
         directory.listFiles().forEach { file ->
             if (file.isDirectory) {
-                val categoryName = file.name ?: context.getString(R.string.unknown_name)
+                val categoryName = file.name ?: ""
                 collectAllVideosUnder(file, result, categoryName)
             } else {
                 val name = file.name?.lowercase(Locale.ROOT) ?: ""
@@ -335,24 +335,54 @@ object VideoScanner {
             val durationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
             val duration = durationStr?.toLong() ?: 0L
 
-            val timeUs = if (isRandom && duration > 0) {
-                (0..duration).random() * 1000
-            } else {
-                1000000L
-            }
+            var bitmap: Bitmap? = null
+            var finalTimeUs = 1000000L
 
-            val bitmap = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                ?: retriever.frameAtTime
+            if (duration > 0) {
+                // Try up to 3 times to find a "meaningful" (non-black) frame
+                val attempts = if (isRandom) 3 else 2
+                for (i in 0 until attempts) {
+                    val timeUs = if (isRandom) {
+                        (0..duration).random() * 1000
+                    } else {
+                        // For non-random, try 10%, 25%, 50%
+                        val factors = listOf(0.1, 0.25, 0.5)
+                        (duration * factors[i.coerceAtMost(factors.size - 1)] * 1000).toLong()
+                    }
+                    
+                    val tempBitmap = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        ?: retriever.frameAtTime
+                    
+                    if (tempBitmap != null) {
+                        if (isBitmapMeaningful(tempBitmap)) {
+                            bitmap = tempBitmap
+                            finalTimeUs = timeUs
+                            break
+                        } else {
+                            // If it's the last attempt, take what we have even if dark
+                            if (i == attempts - 1) {
+                                bitmap = tempBitmap
+                                finalTimeUs = timeUs
+                            } else {
+                                tempBitmap.recycle()
+                            }
+                        }
+                    }
+                }
+            } else {
+                bitmap = retriever.getFrameAtTime(1000000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?: retriever.frameAtTime
+            }
 
             var thumbPath: String? = null
             bitmap?.let {
                 // Scale down the bitmap to reduce I/O and storage
-                val scaled = if (it.width > 320 || it.height > 180) {
+                val scaled = if (it.width > 480 || it.height > 270) {
                     val aspectRatio = it.width.toFloat() / it.height
                     val (w, h) = if (aspectRatio > 1) {
-                        320 to (320 / aspectRatio).toInt()
+                        480 to (480 / aspectRatio).toInt()
                     } else {
-                        (180 * aspectRatio).toInt() to 180
+                        (270 * aspectRatio).toInt() to 270
                     }
                     Bitmap.createScaledBitmap(it, w, h, true).also { scaled ->
                         if (scaled !== it) it.recycle()
@@ -364,7 +394,7 @@ object VideoScanner {
                 thumbFile.outputStream().use { out ->
                     scaled.compress(Bitmap.CompressFormat.JPEG, THUMBNAIL_QUALITY, out)
                 }
-                if (scaled !== bitmap) scaled.recycle()
+                if (scaled !== bitmap && !scaled.isRecycled) scaled.recycle()
                 thumbPath = thumbFile.absolutePath
             }
             Pair(duration, thumbPath)
@@ -374,6 +404,36 @@ object VideoScanner {
         } finally {
             retriever.release()
         }
+    }
+
+    /**
+     * Simple check to see if a bitmap is "meaningful" (not just black/very dark)
+     */
+    private fun isBitmapMeaningful(bitmap: Bitmap): Boolean {
+        val width = bitmap.width
+        val height = bitmap.height
+        
+        // Sample 25 points to calculate average brightness
+        var totalBrightness = 0L
+        val sampleCount = 25
+        
+        for (i in 1..5) {
+            for (j in 1..5) {
+                val x = (width * i / 6)
+                val y = (height * j / 6)
+                val pixel = bitmap.getPixel(x, y)
+                
+                val r = (pixel shr 16) and 0xFF
+                val g = (pixel shr 8) and 0xFF
+                val b = pixel and 0xFF
+                
+                totalBrightness += (r + g + b) / 3
+            }
+        }
+        
+        val averageBrightness = totalBrightness / sampleCount
+        // Threshold: 35 is generally enough to avoid solid black or very dark gradients
+        return averageBrightness > 35
     }
 
     private fun extensionsMatch(name: String): Boolean {
