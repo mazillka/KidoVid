@@ -60,7 +60,7 @@ object VideoScanner {
                 if (uriString.startsWith("content://")) {
                     val rootDoc = DocumentFile.fromTreeUri(context, Uri.parse(uriString))
                     if (rootDoc != null && rootDoc.exists() && rootDoc.isDirectory) {
-                        val rootCategoryName = rootDoc.name ?: context.getString(R.string.unknown_name)
+                        val rootCategoryName = rootDoc.name ?: ""
                         Log.d("VideoScanner", "Scanning DocumentTree: $rootCategoryName")
                         collectFilesFromDocument(context, rootDoc, allFilesToProcess, rootCategoryName)
                     } else {
@@ -207,7 +207,7 @@ object VideoScanner {
             val (duration, thumbPath) = extractDurationAndThumbnail(context, fileObj.uri, path, isRandom)
             val item = VideoItem(
                 filePath = path,
-                title = fileObj.name ?: context.getString(R.string.unknown_name),
+                title = fileObj.name ?: "",
                 thumbnail = thumbPath ?: "",
                 lastPosition = 0L,
                 duration = duration,
@@ -265,7 +265,7 @@ object VideoScanner {
     ) {
         directory.listFiles().forEach { file ->
             if (file.isDirectory) {
-                val categoryName = file.name ?: context.getString(R.string.unknown_name)
+                val categoryName = file.name ?: ""
                 collectAllVideosUnder(file, result, categoryName)
             } else {
                 val name = file.name?.lowercase(Locale.ROOT) ?: ""

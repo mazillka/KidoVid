@@ -391,17 +391,15 @@ fun MainScreen(
                                     contentAlignment = Alignment.TopCenter
                                 ) {
                                     val displayVideos by produceState(
-                                        emptyList(),
+                                        emptyList<VideoItem>(),
                                         state.selectedCategory,
                                         state.shuffleTrigger,
-                                        state.categories
+                                        state.categories,
+                                        state.allVideos
                                     ) {
                                         value = withContext(Dispatchers.Default) {
-                                            val snapshot = state.categories.toList()
                                             if (state.selectedCategory == null) {
-                                                snapshot.flatMap { it.videos }
-                                                    .distinctBy { it.filePath }
-                                                    .shuffled()
+                                                state.allVideos.distinctBy { it.filePath }.shuffled()
                                             } else {
                                                 state.selectedCategory.videos
                                             }

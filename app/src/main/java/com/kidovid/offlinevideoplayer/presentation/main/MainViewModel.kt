@@ -23,6 +23,7 @@ data class MainUiState(
     val isLoading: Boolean = true,
     val isInitialLoad: Boolean = true,
     val categories: List<VideoCategory> = emptyList(),
+    val allVideos: List<VideoItem> = emptyList(),
     val selectedCategory: VideoCategory? = null,
     val showSettings: Boolean = false,
     val showLock: Boolean = false,
@@ -165,6 +166,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     } else null
 
                     val mutableCategories = current.categories.toMutableList()
+                    val mutableAllVideos = current.allVideos.toMutableList()
                     
                     // Update star state for all categories
                     for (i in mutableCategories.indices) {
@@ -179,6 +181,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         if (updatedVideos != cat.videos) {
                             mutableCategories[i] = cat.copy(videos = updatedVideos)
+                        }
+                    }
+
+                    // Update star state for allVideos
+                    for (i in mutableAllVideos.indices) {
+                        val video = mutableAllVideos[i]
+                        val shouldBeFavorite = favoriteFilePaths.contains(video.filePath)
+                        if (video.isFavorite != shouldBeFavorite) {
+                            mutableAllVideos[i] = video.copy(isFavorite = shouldBeFavorite)
                         }
                     }
 
@@ -205,6 +216,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                     current.copy(
                         categories = mutableCategories,
+                        allVideos = mutableAllVideos,
                         selectedCategory = newSelected
                     )
                 }
@@ -214,27 +226,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun loadFromDatabaseAndScan() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val allVideos = videoDao.getAllVideos()
-            if (allVideos.isNotEmpty()) {
-                val categories = allVideos.groupBy { it.categoryName }.map { (name, entities) ->
-                    VideoCategory(
-                        name = if (name.isEmpty()) context.getString(R.string.unknown_name) else name,
-                        videos = entities.map { entity ->
-                            VideoItem(
-                                filePath = entity.filePath,
-                                title = entity.title,
-                                thumbnail = entity.thumbnail,
-                                lastPosition = entity.lastPosition,
-                                duration = entity.duration,
-                                previewTimestamp = entity.previewTimestamp,
-                                isFavorite = entity.isFavorite
-                            )
-                        }
+            val allVideosEntities = videoDao.getAllVideos()
+            if (allVideosEntities.isNotEmpty()) {
+                val allItems = allVideosEntities.map { entity ->
+                    VideoItem(
+                        filePath = entity.filePath,
+                        title = entity.title,
+                        thumbnail = entity.thumbnail,
+                        lastPosition = entity.lastPosition,
+                        duration = entity.duration,
+                        previewTimestamp = entity.previewTimestamp,
+                        isFavorite = entity.isFavorite
                     )
                 }
+
+                val categories = allVideosEntities.groupBy { it.categoryName }
+                    .filterKeys { it.isNotEmpty() } // Hide unknown/empty categories
+                    .map { (name, entities) ->
+                        VideoCategory(
+                            name = name,
+                            videos = entities.map { entity ->
+                                VideoItem(
+                                    filePath = entity.filePath,
+                                    title = entity.title,
+                                    thumbnail = entity.thumbnail,
+                                    lastPosition = entity.lastPosition,
+                                    duration = entity.duration,
+                                    previewTimestamp = entity.previewTimestamp,
+                                    isFavorite = entity.isFavorite
+                                )
+                            }
+                        )
+                    }
                 
                 _uiState.update { it.copy(
                     categories = categories,
+                    allVideos = allItems,
                     isLoading = false,
                     isInitialLoad = false
                 ) }
@@ -259,7 +286,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         isLoading = false,
                         isInitialLoad = false,
-                        categories = it.categories.filter { cat -> cat.name == favoriteCategoryName }
+                        categories = it.categories.filter { cat -> cat.name == favoriteCategoryName },
+                        allVideos = emptyList()
                     )
                 }
                 return@launch
@@ -293,13 +321,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 }
                                 is ScanUpdate.CategoryFound -> {
                                     val mutableCategories = current.categories.toMutableList()
-                                    val index = mutableCategories.indexOfFirst { it.name == update.category.name }
-                                    if (index != -1) {
-                                        mutableCategories[index] = update.category
-                                    } else {
-                                        mutableCategories.add(update.category)
+                                    val mutableAllVideos = current.allVideos.toMutableList()
+
+                                    // Update categories
+                                    if (update.category.name.isNotEmpty()) {
+                                        val index = mutableCategories.indexOfFirst { it.name == update.category.name }
+                                        if (index != -1) {
+                                            mutableCategories[index] = update.category
+                                        } else {
+                                            mutableCategories.add(update.category)
+                                        }
                                     }
-                                    current.copy(categories = mutableCategories)
+
+                                    // Update allVideos
+                                    update.category.videos.forEach { newVideo ->
+                                        val index = mutableAllVideos.indexOfFirst { it.filePath == newVideo.filePath }
+                                        if (index != -1) {
+                                            mutableAllVideos[index] = newVideo
+                                        } else {
+                                            mutableAllVideos.add(newVideo)
+                                        }
+                                    }
+
+                                    current.copy(
+                                        categories = mutableCategories,
+                                        allVideos = mutableAllVideos
+                                    )
                                 }
                             }
                         }
