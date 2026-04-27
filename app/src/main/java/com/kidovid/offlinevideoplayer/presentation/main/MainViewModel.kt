@@ -241,7 +241,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 val categories = allVideosEntities.groupBy { it.categoryName }
-                    .filterKeys { it.isNotEmpty() } // Hide unknown/empty categories
+                    .filterKeys { 
+                        it.isNotEmpty() && !it.equals(context.getString(R.string.category_all), ignoreCase = true)
+                    } // Hide unknown/empty or "All" categories
                     .map { (name, entities) ->
                         VideoCategory(
                             name = name,
@@ -258,6 +260,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             }
                         )
                     }
+                    .sortedBy { it.name }
                 
                 _uiState.update { it.copy(
                     categories = categories,
@@ -320,6 +323,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     )
                                 }
                                 is ScanUpdate.CategoryFound -> {
+                                    if (update.category.name.equals(context.getString(R.string.category_all), ignoreCase = true)) {
+                                        return@update current
+                                    }
+
                                     val mutableCategories = current.categories.toMutableList()
                                     val mutableAllVideos = current.allVideos.toMutableList()
 
@@ -331,6 +338,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                         } else {
                                             mutableCategories.add(update.category)
                                         }
+
+                                        // Re-sort categories (keep Favorite at 0 if it exists)
+                                        val favoriteCategoryName = context.getString(R.string.category_favorite)
+                                        val favoriteCat = mutableCategories.find { it.name == favoriteCategoryName }
+                                        
+                                        val othersSorted = mutableCategories
+                                            .filter { it.name != favoriteCategoryName }
+                                            .sortedBy { it.name }
+                                        
+                                        mutableCategories.clear()
+                                        favoriteCat?.let { mutableCategories.add(it) }
+                                        mutableCategories.addAll(othersSorted)
                                     }
 
                                     // Update allVideos

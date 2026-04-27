@@ -410,6 +410,10 @@ fun MainScreen(
                                     val getPlaylist: () -> List<VideoItem> =
                                         remember(displayVideos) { { displayVideos } }
 
+                                    LaunchedEffect(displayVideos) {
+                                        gridState.scrollToItem(0)
+                                    }
+
                                     Column(modifier = Modifier.fillMaxSize()) {
                                         KidsTopBar(
                                             categories = state.categories,
