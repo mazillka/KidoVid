@@ -319,100 +319,39 @@ class VideoPlayerActivity : ComponentActivity() {
                 }
             }
 
-            if (isLandscape) {
-                // Landscape: Fullscreen player with overlay (Z-order)
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black)
-                ) {
-                    // Player Section - Fullscreen
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (isLandscape) {
+                    // Landscape: Fullscreen player with overlay (Z-order)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(Color.Black)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                showOverlay = !showOverlay
-                            }
                     ) {
-                        AndroidView(
-                            factory = {
-                                PlayerView(it).apply {
-                                    this.player = exoPlayer
-                                    useController = false
+                        // Player Section - Fullscreen
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) {
+                                    showOverlay = !showOverlay
                                 }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                        ) {
+                            AndroidView(
+                                factory = {
+                                    PlayerView(it).apply {
+                                        this.player = exoPlayer
+                                        useController = false
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
 
-                    // UI Overlay (Controls and Horizontal List)
-                    AnimatedVisibility(
-                        visible = showOverlay,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        VideoOverlay(
-                            currentVideo = currentVideo,
-                            isPlaying = isPlaying,
-                            isFavorite = isFavorite,
-                            onFavoriteToggle = {
-                                isFavorite = !isFavorite
-                                scope.launch(Dispatchers.IO) {
-                                    VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
-                                }
-                            },
-                            currentPosition = currentPosition,
-                            totalDuration = totalDuration,
-                            onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
-                            onSeek = { 
-                                currentPosition = it
-                                exoPlayer.seekTo(it) 
-                            },
-                            onBack = { finish() },
-                            isLandscape = true,
-                            isTablet = isTablet,
-                            playlist = playlist,
-                            landscapeListState = landscapeListState,
-                            onVideoSelected = playVideo
-                        )
-                    }
-                }
-            } else {
-                // Portrait Layout: Video at top, List at bottom (not overlapping)
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black)
-                ) {
-                    // Player Section
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(playerWeight.coerceAtLeast(0.01f))
-                            .background(Color.Black)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                showOverlay = !showOverlay
-                            }
-                    ) {
-                        AndroidView(
-                            factory = {
-                                PlayerView(it).apply {
-                                    this.player = exoPlayer
-                                    useController = false
-                                }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-
-                        this@Column.AnimatedVisibility(
+                        // UI Overlay (Controls and Horizontal List)
+                        AnimatedVisibility(
                             visible = showOverlay,
                             enter = fadeIn(),
                             exit = fadeOut(),
@@ -436,59 +375,122 @@ class VideoPlayerActivity : ComponentActivity() {
                                     exoPlayer.seekTo(it) 
                                 },
                                 onBack = { finish() },
-                                isLandscape = false,
-                                playlist = emptyList(), // No playlist inside the player overlay for portrait
-                                onVideoSelected = {}
+                                isLandscape = true,
+                                isTablet = isTablet,
+                                playlist = playlist,
+                                landscapeListState = landscapeListState,
+                                onVideoSelected = playVideo
                             )
                         }
                     }
-
-                    // Portrait List below the player
-                    this@Column.AnimatedVisibility(
-                        visible = showOverlay,
-                        enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeIn(),
-                        exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut(),
-                        modifier = Modifier.weight((1f - playerWeight).coerceAtLeast(0.01f))
+                } else {
+                    // Portrait Layout: Video at top, List at bottom (not overlapping)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black)
                     ) {
-                        Column(
+                        // Player Section
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .weight(playerWeight.coerceAtLeast(0.01f))
                                 .background(Color.Black)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) {
+                                    showOverlay = !showOverlay
+                                }
                         ) {
-                            Text(
-                                stringResource(R.string.label_more_videos),
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(16.dp)
+                            AndroidView(
+                                factory = {
+                                    PlayerView(it).apply {
+                                        this.player = exoPlayer
+                                        useController = false
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize()
                             )
-                            
-                            val playlistState = remember(playlist) { playlist }
-                            LazyColumn(
-                                state = portraitListState,
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
+
+                            this@Column.AnimatedVisibility(
+                                visible = showOverlay,
+                                enter = fadeIn(),
+                                exit = fadeOut(),
+                                modifier = Modifier.fillMaxSize()
                             ) {
-                                items(
-                                    items = playlistState,
-                                    key = { it.filePath },
-                                    contentType = { "video" }
-                                ) { video ->
-                                    VideoCard(
-                                        video = video,
-                                        getPlaylist = { playlistState },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        onClickOverride = { playVideo(video) }
-                                    )
+                                VideoOverlay(
+                                    currentVideo = currentVideo,
+                                    isPlaying = isPlaying,
+                                    isFavorite = isFavorite,
+                                    onFavoriteToggle = {
+                                        isFavorite = !isFavorite
+                                        scope.launch(Dispatchers.IO) {
+                                            VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
+                                        }
+                                    },
+                                    currentPosition = currentPosition,
+                                    totalDuration = totalDuration,
+                                    onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
+                                    onSeek = { 
+                                        currentPosition = it
+                                        exoPlayer.seekTo(it) 
+                                    },
+                                    onBack = { finish() },
+                                    isLandscape = false,
+                                    playlist = emptyList(), // No playlist inside the player overlay for portrait
+                                    onVideoSelected = {}
+                                )
+                            }
+                        }
+
+                        // Portrait List below the player
+                        this@Column.AnimatedVisibility(
+                            visible = showOverlay,
+                            enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeIn(),
+                            exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut(),
+                            modifier = Modifier.weight((1f - playerWeight).coerceAtLeast(0.01f))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color.Black)
+                            ) {
+                                Text(
+                                    stringResource(R.string.label_more_videos),
+                                    color = Color.White,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                                
+                                val playlistState = remember(playlist) { playlist }
+                                LazyColumn(
+                                    state = portraitListState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    items(
+                                        items = playlistState,
+                                        key = { it.filePath },
+                                        contentType = { "video" }
+                                    ) { video ->
+                                        VideoCard(
+                                            video = video,
+                                            getPlaylist = { playlistState },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            onClickOverride = { playVideo(video) }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-                }
             }
         }
+    }
     }
 }
 

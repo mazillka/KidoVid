@@ -148,21 +148,33 @@ fun CategoryChip(
     }
 }
 
-private fun getCategoryIcon(name: String, context: Context): ImageVector {
-    val shows = context.getString(R.string.category_shows).lowercase()
-    val music = context.getString(R.string.category_music).lowercase()
-    val learning = context.getString(R.string.category_learning).lowercase()
-    val explore = context.getString(R.string.category_explore).lowercase()
-    val other = context.getString(R.string.category_other).lowercase()
-    val favorite = context.getString(R.string.category_favorite).lowercase()
+fun getCategoryIcon(name: String, context: Context): ImageVector {
+    val lowerName = name.lowercase()
+    
+    // Check for specific kid-friendly keywords in folder names
+    return when {
+        lowerName.contains("kids") || lowerName.contains("children") -> Icons.Rounded.Star
+        lowerName.contains("cartoon") || lowerName.contains("show") || lowerName.contains("movie") -> Icons.Rounded.Movie
+        lowerName.contains("music") || lowerName.contains("song") -> Icons.Rounded.MusicNote
+        lowerName.contains("learn") || lowerName.contains("abc") || lowerName.contains("school") -> Icons.Rounded.Lightbulb
+        lowerName.contains("explore") || lowerName.contains("world") || lowerName.contains("nature") -> Icons.Rounded.Explore
+        lowerName.contains("favorite") -> Icons.Rounded.Star
+        else -> {
+            // Fallback to localized string matches
+            val shows = context.getString(R.string.category_shows).lowercase()
+            val music = context.getString(R.string.category_music).lowercase()
+            val learning = context.getString(R.string.category_learning).lowercase()
+            val explore = context.getString(R.string.category_explore).lowercase()
+            val favorite = context.getString(R.string.category_favorite).lowercase()
 
-    return when (name.lowercase()) {
-        shows -> Icons.Rounded.Movie
-        music -> Icons.Rounded.MusicNote
-        learning -> Icons.Rounded.Lightbulb
-        explore -> Icons.Rounded.Explore
-        other -> Icons.Rounded.Folder
-        favorite -> Icons.Rounded.Star
-        else -> Icons.Rounded.Folder
+            when (lowerName) {
+                shows -> Icons.Rounded.Movie
+                music -> Icons.Rounded.MusicNote
+                learning -> Icons.Rounded.Lightbulb
+                explore -> Icons.Rounded.Explore
+                favorite -> Icons.Rounded.Star
+                else -> Icons.Rounded.Folder
+            }
+        }
     }
 }
