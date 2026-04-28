@@ -711,30 +711,9 @@ fun AnimatedSplashScreen(onAnimationFinished: () -> Unit) {
                 painter = painterResource(id = R.mipmap.ic_launcher_foreground),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(160.dp)
+                    .size(240.dp)
                     .scale(scale)
                     .graphicsLayer(translationY = bounce)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Text(
-                text = stringResource(R.string.welcome_back),
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 32.dp)
-            )
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            Text(
-                text = "KidoVid",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Medium,
-                color = KidsBlue,
-                textAlign = TextAlign.Center
             )
         }
     }
