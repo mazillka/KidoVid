@@ -441,4 +441,36 @@ object VideoScanner {
         if (dotIndex < 0) return false
         return supportedExtensions.contains(name.substring(dotIndex + 1))
     }
+
+    /**
+     * Deletes thumbnails for videos that are no longer tracked in the database.
+     */
+    suspend fun cleanupUnusedThumbnails(context: Context) {
+        val videoDao = VideoDatabase.getDatabase(context).videoDao()
+        val allVideos = videoDao.getAllVideos()
+        val activeThumbnails = allVideos.map { it.thumbnail }.toSet()
+
+        val cacheDir = context.cacheDir
+        val thumbFiles = cacheDir.listFiles { file -> 
+            file.name.startsWith("thumb_") && file.name.endsWith(".jpg") 
+        }
+
+        thumbFiles?.forEach { file ->
+            if (!activeThumbnails.contains(file.absolutePath)) {
+                Log.d("VideoScanner", "Cleaning up unused thumbnail: ${file.name}")
+                file.delete()
+            }
+        }
+    }
+
+    /**
+     * Calculates the total size of all thumbnails in the cache directory.
+     */
+    fun getThumbnailCacheSize(context: Context): Long {
+        val cacheDir = context.cacheDir
+        val thumbFiles = cacheDir.listFiles { file ->
+            file.name.startsWith("thumb_") && file.name.endsWith(".jpg")
+        }
+        return thumbFiles?.sumOf { it.length() } ?: 0L
+    }
 }
