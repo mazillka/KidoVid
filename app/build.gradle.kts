@@ -7,8 +7,8 @@ plugins {
 
 val appName = "KidoVid"
 val packageName = "com.kidovid.offlinevideoplayer"
-val appVersionCode = 6
-val appVersionName = "2026.4.27-($appVersionCode)"
+val appVersionCode = 7
+val appVersionName = "2026.4.28-($appVersionCode)"
 
 // Set base name for all outputs (including AAB)
 base {
@@ -92,6 +92,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)

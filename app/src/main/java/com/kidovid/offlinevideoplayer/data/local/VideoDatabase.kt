@@ -81,7 +81,7 @@ abstract class VideoDatabase : RoomDatabase() {
                     "video_database"
                 )
                 .addMigrations(MIGRATION_4_5)
-                .fallbackToDestructiveMigration()
+                .fallbackToDestructiveMigration(true)
                 .build()
                 INSTANCE = instance
                 instance

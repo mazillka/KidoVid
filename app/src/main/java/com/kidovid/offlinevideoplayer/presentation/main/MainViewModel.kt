@@ -3,10 +3,14 @@ package com.kidovid.offlinevideoplayer.presentation.main
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
+import com.kidovid.offlinevideoplayer.data.scanner.VideoScanWorker
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
@@ -34,7 +38,9 @@ data class MainUiState(
     val scanStatusText: String = "",
     val sleepTimer: Int = 0,
     val shuffleTrigger: Int = 0,
-    val hasPermission: Boolean = false
+    val hasPermission: Boolean = false,
+    val showAnimatedSplash: Boolean = true,
+    val cacheSize: Long = 0L
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -55,6 +61,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         observeFavorites()
         loadFromDatabaseAndScan()
+        updateCacheSize()
     }
 
     fun setPermissionGranted(granted: Boolean) {
@@ -138,6 +145,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     
     fun clearLoading() {
         _uiState.update { it.copy(isLoading = false) }
+    }
+
+    fun cleanupCache() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            VideoScanner.cleanupUnusedThumbnails(context)
+            updateCacheSize()
+        }
+    }
+
+    private fun updateCacheSize() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val size = VideoScanner.getThumbnailCacheSize(context)
+            _uiState.update { it.copy(cacheSize = size) }
+        }
+    }
+
+    fun onSplashFinished() {
+        _uiState.update { it.copy(showAnimatedSplash = false) }
     }
 
     private fun observeFavorites() {
@@ -280,6 +305,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var scanJob: Job? = null
 
     private fun refreshScan(showLoading: Boolean = false) {
+        // Enqueue background work for persistence
+        val scanRequest = OneTimeWorkRequestBuilder<VideoScanWorker>().build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "VideoScan",
+            ExistingWorkPolicy.REPLACE,
+            scanRequest
+        )
+
         scanJob?.cancel()
         scanJob = viewModelScope.launch {
             val folders = _uiState.value.folders
@@ -373,6 +406,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } finally {
                 if (scanJob == coroutineContext[Job]) {
                     _uiState.update { it.copy(isLoading = false, isInitialLoad = false) }
+                    updateCacheSize()
                 }
             }
         }

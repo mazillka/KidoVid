@@ -76,7 +76,9 @@ import java.io.File
         sleepTimer: Int,
         onSleepTimerChanged: (Int) -> Unit,
         randomPreviews: Boolean,
-        onRandomPreviewsChanged: (Boolean) -> Unit
+        onRandomPreviewsChanged: (Boolean) -> Unit,
+        cacheSize: Long,
+        onClearCache: () -> Unit
     ) {
         val context = LocalContext.current
         val configuration = LocalConfiguration.current
@@ -261,6 +263,9 @@ import java.io.File
                 Spacer(Modifier.height(24.dp))
                 RandomPreviewsOption(randomPreviews, onRandomPreviewsChanged)
 
+                Spacer(Modifier.height(24.dp))
+                StorageOptimizationOption(cacheSize, onClearCache)
+
                 Spacer(Modifier.height(32.dp))
                 PremiumFeaturesSection(
                     isPremium,
@@ -303,6 +308,59 @@ import java.io.File
                 checked = enabled,
                 onCheckedChange = onEnabledChanged
             )
+        }
+    }
+
+    @Composable
+    fun StorageOptimizationOption(
+        cacheSize: Long,
+        onClearCache: () -> Unit
+    ) {
+        val context = LocalContext.current
+        val formattedSize = remember(cacheSize) {
+            android.text.format.Formatter.formatFileSize(context, cacheSize)
+        }
+        Column {
+            Text(
+                stringResource(R.string.section_storage),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onClearCache() },
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.2f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.label_clear_cache),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            stringResource(R.string.label_cache_usage, formattedSize),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            fontSize = 14.sp
+                        )
+                    }
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
     }
 

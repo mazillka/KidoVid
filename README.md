@@ -4,15 +4,17 @@ A lightweight, safe, and easy-to-use Android video player designed specifically 
 
 ## Features
 
-- **Safe Browsing**: Simple, colorful UI built with Jetpack Compose, optimized for kids.
+- **Meaningful Previews**: Smart frame-selection logic skips black screens and intro logos to find recognizable content for thumbnails. Includes an `isBitmapMeaningful` brightness-detection algorithm.
+- **Kid-Intuitive UI**: Playful "Play" icons on every video card and a colorful interface optimized for small hands.
+- **Smart Navigation**: Automatically scrolls back to the beginning whenever you switch categories or refresh the "All" list.
+- **Safe Browsing**: Simplified, ad-free interface built with Jetpack Compose.
 - **Parental Lock**: Secure access to settings via a numeric parental gate with dynamic problem refreshing.
-- **Full-Page Settings**: Comprehensive settings screen for folder management, appearance, and timer.
-- **Folder Management**: Parents can select specific folders from device storage to include in the app.
-- **Smart Categorization**: Automatically organizes videos into categories like Shows, Music, Learning, and Explore based on folder names.
-- **Auto-Saving**: All settings persist immediately as they are changed.
-- **Reactive Scanning**: The video library automatically refreshes when folders or premium status change, with a visual loading indicator.
+- **Folder Management**: Parents can select specific folders from device storage. Subfolders are automatically turned into categories.
+- **Alphabetical Organization**: Automatically sorts your custom video categories alphabetically for easier navigation.
+- **Random "All" Mode**: A dedicated "All" category that shuffles your entire library every time you visit, keeping the content fresh for kids.
+- **Reactive Scanning**: The video library automatically refreshes when folders change, featuring a visual progress indicator.
 - **Premium Features**: 
-    - Unlimited video library (free limit: 7 videos).
+    - Unlimited video library (free limit: 10 videos).
     - Unlimited favorites (free limit: 3 favorites).
     - Sleep Timer for automatic app closing.
     - Exclusive Premium Themes (Dark, Light, OLED, and Color).
@@ -20,17 +22,15 @@ A lightweight, safe, and easy-to-use Android video player designed specifically 
     - Auto-plays the next video in the playlist.
     - Remembers playback progress for every video.
     - Custom kid-friendly player controls.
-- **Optimized for Performance**: Specially tuned for low-end hardware with memory-efficient image loading and optimized video buffering.
-- **No distractions**: Clean interface focused entirely on the content.
 
 ## Technical Highlights
 
 - **UI Framework**: Jetpack Compose
 - **Video Engine**: Android Media3 (ExoPlayer)
-- **Database**: Room Persistence Library for tracking progress and metadata.
-- **Image Loading**: Coil with Video Frame Decoder for high-quality video previews.
-- **Architecture**: Modern Android development practices with Coroutines and Flow.
-- **KSP**: Uses Kotlin Symbol Processing for efficient code generation.
+- **Database**: Room Persistence Library for tracking progress, metadata, and favorites.
+- **Smart Thumbnails**: Custom logic using `MediaMetadataRetriever` with multi-frame sampling and brightness analysis.
+- **Image Loading**: Coil with optimized memory and disk caching for smooth scrolling.
+- **Architecture**: Modern Android development practices with Coroutines and StateFlow.
 
 ## Getting Started
 
@@ -42,9 +42,9 @@ A lightweight, safe, and easy-to-use Android video player designed specifically 
 
 ## Controls
 
-- **Home Screen**: Browse videos by category or view all videos in a shuffled grid.
+- **Home Screen**: Browse videos by alphabetical category or use the "All" (sun icon) for a random shuffle.
 - **Player**: Tap the screen to show/hide controls.
-- **Settings**: Manage source folders and customize grid layout (columns for portrait/landscape).
+- **Settings**: Manage source folders, toggle random previews, and customize grid layouts.
 
 ## License
 

@@ -75,6 +75,7 @@ fun KidsFriendlyVideoPlayerTheme(
             val window = (view.context as Activity).window
             val insetsController = WindowCompat.getInsetsController(window, view)
             
+            @Suppress("DEPRECATION")
             window.statusBarColor = colorScheme.background.toArgb()
             insetsController.isAppearanceLightStatusBars =
                 themeMode == SettingsManager.ThemeMode.LIGHT || themeMode == SettingsManager.ThemeMode.COLOR
