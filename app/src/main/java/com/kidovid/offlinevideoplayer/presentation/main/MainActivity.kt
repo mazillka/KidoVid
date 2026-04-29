@@ -76,6 +76,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -171,13 +172,25 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            LaunchedEffect(state.sleepTimer) {
-                if (state.sleepTimer > 0) {
-                    val totalMillis = state.sleepTimer * 60 * 1000L
-                    val warningThreshold = 60 * 1000L // 1 minute warning
+            // Sleep timer end-time is stored via rememberSaveable so it
+            // survives orientation/configuration changes without resetting.
+            val sleepTimerEndTime = rememberSaveable(state.sleepTimer) {
+                if (state.sleepTimer > 0)
+                    System.currentTimeMillis() + state.sleepTimer * 60 * 1000L
+                else 0L
+            }
 
-                    if (totalMillis > warningThreshold) {
-                        delay(totalMillis - warningThreshold)
+            LaunchedEffect(sleepTimerEndTime) {
+                if (sleepTimerEndTime > 0L) {
+                    val remaining = sleepTimerEndTime - System.currentTimeMillis()
+                    if (remaining <= 0L) {
+                        (context as? ComponentActivity)?.finish()
+                        return@LaunchedEffect
+                    }
+
+                    val warningThreshold = 60_000L // 1 minute warning
+                    if (remaining > warningThreshold) {
+                        delay(remaining - warningThreshold)
                         withContext(Dispatchers.Main) {
                             Toast.makeText(
                                 context,
@@ -187,7 +200,7 @@ class MainActivity : ComponentActivity() {
                         }
                         delay(warningThreshold)
                     } else {
-                        delay(totalMillis)
+                        delay(remaining)
                     }
                     (context as? ComponentActivity)?.finish()
                 }
@@ -297,6 +310,13 @@ class MainActivity : ComponentActivity() {
                     Toast.makeText(context, R.string.cache_cleared, Toast.LENGTH_SHORT).show()
                 }
             )
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (::billingManager.isInitialized) {
+            billingManager.destroy()
         }
     }
 }

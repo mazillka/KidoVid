@@ -130,4 +130,14 @@ class BillingManager(private val context: Context) {
 
         billingClient.launchBillingFlow(activity, billingFlowParams)
     }
+
+    /**
+     * Disconnect the billing client to release resources.
+     * Must be called when the hosting Activity is destroyed.
+     */
+    fun destroy() {
+        if (billingClient.isReady) {
+            billingClient.endConnection()
+        }
+    }
 }
