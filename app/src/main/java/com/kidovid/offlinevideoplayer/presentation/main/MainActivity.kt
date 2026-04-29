@@ -273,6 +273,7 @@ class MainActivity : ComponentActivity() {
                 },
                 onSleepTimerChanged = { viewModel.setSleepTimer(it) },
                 onRandomPreviewsChanged = { viewModel.setRandomPreviews(it) },
+                onShowPlayerArrowsChanged = { viewModel.setShowPlayerArrows(it) },
                 onCategorySelected = { viewModel.selectCategory(it) },
                 onShowLock = { viewModel.setShowLock(it) },
                 onClearLoading = { viewModel.clearLoading() },
@@ -350,6 +351,7 @@ fun MainScreen(
     onPremiumChanged: (Boolean) -> Unit,
     onSleepTimerChanged: (Int) -> Unit,
     onRandomPreviewsChanged: (Boolean) -> Unit,
+    onShowPlayerArrowsChanged: (Boolean) -> Unit,
     onCategorySelected: (VideoCategory?) -> Unit,
     onShowLock: (Boolean) -> Unit,
     onClearLoading: () -> Unit,
@@ -415,6 +417,10 @@ fun MainScreen(
                             randomPreviews = state.randomPreviews,
                             onRandomPreviewsChanged = {
                                 onRandomPreviewsChanged(it)
+                            },
+                            showPlayerArrows = state.showPlayerArrows,
+                            onShowPlayerArrowsChanged = {
+                                onShowPlayerArrowsChanged(it)
                             },
                             cacheSize = state.cacheSize,
                             onClearCache = onClearCache
@@ -747,6 +753,7 @@ fun MainActivityPreview() {
         onRestorePurchase = {},
         onSleepTimerChanged = {},
         onRandomPreviewsChanged = {},
+        onShowPlayerArrowsChanged = {},
         onCategorySelected = {},
         onShowLock = {},
         onClearLoading = {},

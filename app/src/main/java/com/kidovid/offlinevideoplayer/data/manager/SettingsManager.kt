@@ -14,6 +14,7 @@ object SettingsManager {
     private const val KEY_IS_PREMIUM = "is_premium"
     private const val KEY_SLEEP_TIMER = "sleep_timer_minutes"
     private const val KEY_RANDOM_PREVIEWS = "random_previews"
+    private const val KEY_SHOW_PLAYER_ARROWS = "show_player_arrows"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -94,5 +95,13 @@ object SettingsManager {
 
     fun setRandomPreviewsEnabled(context: Context, enabled: Boolean) {
         getPrefs(context).edit { putBoolean(KEY_RANDOM_PREVIEWS, enabled) }
+    }
+
+    fun isShowPlayerArrowsEnabled(context: Context): Boolean {
+        return getPrefs(context).getBoolean(KEY_SHOW_PLAYER_ARROWS, true)
+    }
+
+    fun setShowPlayerArrowsEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit { putBoolean(KEY_SHOW_PLAYER_ARROWS, enabled) }
     }
 }

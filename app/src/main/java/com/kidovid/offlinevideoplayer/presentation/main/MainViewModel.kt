@@ -40,7 +40,8 @@ data class MainUiState(
     val shuffleTrigger: Int = 0,
     val hasPermission: Boolean = false,
     val showAnimatedSplash: Boolean = true,
-    val cacheSize: Long = 0L
+    val cacheSize: Long = 0L,
+    val showPlayerArrows: Boolean = true
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -53,7 +54,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             folders = SettingsManager.getRootFolders(context),
             isPremium = SettingsManager.isPremium(context),
             randomPreviews = SettingsManager.isRandomPreviewsEnabled(context),
-            sleepTimer = SettingsManager.getSleepTimer(context)
+            sleepTimer = SettingsManager.getSleepTimer(context),
+            showPlayerArrows = SettingsManager.isShowPlayerArrowsEnabled(context)
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -141,6 +143,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ) }
         // Trigger a rescan if needed, or just let next launch handle it
         refreshScan(showLoading = true)
+    }
+
+    fun setShowPlayerArrows(show: Boolean) {
+        SettingsManager.setShowPlayerArrowsEnabled(context, show)
+        _uiState.update { it.copy(showPlayerArrows = show) }
     }
     
     fun clearLoading() {

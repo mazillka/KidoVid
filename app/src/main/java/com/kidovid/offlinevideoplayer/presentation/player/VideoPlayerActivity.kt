@@ -56,6 +56,8 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Card
@@ -174,6 +176,7 @@ class VideoPlayerActivity : ComponentActivity() {
                 val configuration = LocalConfiguration.current
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val isTablet = configuration.smallestScreenWidthDp >= 600
+                val showArrows = remember { SettingsManager.isShowPlayerArrowsEnabled(context) }
 
                 var isLocked by rememberSaveable { mutableStateOf(false) }
                 var isPlaying by remember { mutableStateOf(true) }
@@ -278,6 +281,20 @@ class VideoPlayerActivity : ComponentActivity() {
                 }
             }
 
+            val playNext = {
+                val currentIndex = playlist.indexOfFirst { it.filePath == currentVideo.filePath }
+                if (currentIndex != -1 && currentIndex < playlist.size - 1) {
+                    playVideo(playlist[currentIndex + 1])
+                }
+            }
+
+            val playPrev = {
+                val currentIndex = playlist.indexOfFirst { it.filePath == currentVideo.filePath }
+                if (currentIndex != -1 && currentIndex > 0) {
+                    playVideo(playlist[currentIndex - 1])
+                }
+            }
+
             // ExoPlayer Listener for auto-next
             LaunchedEffect(exoPlayer, playlist) {
                 val listener = object : Player.Listener {
@@ -292,16 +309,11 @@ class VideoPlayerActivity : ComponentActivity() {
                         if (state == Player.STATE_READY) {
                             totalDuration = exoPlayer.duration
                         } else if (state == Player.STATE_ENDED) {
-                            val currentIndex = playlist.indexOfFirst { it.filePath == currentVideo.filePath }
-                            if (currentIndex != -1 && currentIndex < playlist.size - 1) {
-                                val nextVideo = playlist[currentIndex + 1]
-                                playVideo(nextVideo)
-                            } else {
-                                scope.launch {
-                                    ProgressManager.saveProgress(context, currentVideo.filePath, 0L, exoPlayer.duration)
-                                }
-                                showOverlay = true
+                            playNext()
+                            scope.launch {
+                                ProgressManager.saveProgress(context, currentVideo.filePath, 0L, exoPlayer.duration)
                             }
+                            showOverlay = true
                         }
                     }
                 }
@@ -420,6 +432,9 @@ class VideoPlayerActivity : ComponentActivity() {
                                     currentPosition = it
                                     exoPlayer.seekTo(it) 
                                 },
+                                onPrev = playPrev,
+                                onNext = playNext,
+                                showArrows = showArrows,
                                 onBack = { finish() },
                                 isLandscape = true,
                                 isTablet = isTablet,
@@ -489,6 +504,9 @@ class VideoPlayerActivity : ComponentActivity() {
                                         currentPosition = it
                                         exoPlayer.seekTo(it) 
                                     },
+                                    onPrev = playPrev,
+                                    onNext = playNext,
+                                    showArrows = showArrows,
                                     onBack = { finish() },
                                     isLandscape = false,
                                     playlist = emptyList(), // No playlist inside the player overlay for portrait
@@ -565,6 +583,9 @@ fun AnimatedVisibilityScope.VideoOverlay(
     totalDuration: Long,
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
+    onPrev: () -> Unit = {},
+    onNext: () -> Unit = {},
+    showArrows: Boolean = true,
     onBack: () -> Unit,
     isLandscape: Boolean,
     isTablet: Boolean = false,
@@ -694,6 +715,17 @@ fun AnimatedVisibilityScope.VideoOverlay(
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (showArrows) {
+                        IconButton(onClick = onPrev) {
+                            Icon(
+                                imageVector = Icons.Default.SkipPrevious,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+
                     IconButton(onClick = onPlayPause) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -701,6 +733,17 @@ fun AnimatedVisibilityScope.VideoOverlay(
                             tint = Color.White,
                             modifier = Modifier.size(32.dp)
                         )
+                    }
+
+                    if (showArrows) {
+                        IconButton(onClick = onNext) {
+                            Icon(
+                                imageVector = Icons.Default.SkipNext,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
                     }
 
                     Text(formatTime(context, currentPosition), color = Color.White, fontSize = 14.sp)
@@ -836,6 +879,9 @@ fun VideoPlayerLandscapePreview() {
                 totalDuration = 120000,
                 onPlayPause = {},
                 onSeek = {},
+                onPrev = {},
+                onNext = {},
+                showArrows = true,
                 onBack = {},
                 isLandscape = true,
                 isTablet = false,
@@ -864,6 +910,9 @@ fun VideoPlayerLandscapeTabletPreview() {
                 totalDuration = 120000,
                 onPlayPause = {},
                 onSeek = {},
+                onPrev = {},
+                onNext = {},
+                showArrows = true,
                 onBack = {},
                 isLandscape = true,
                 isTablet = true,
@@ -892,6 +941,9 @@ fun VideoPlayerPortraitPreview() {
                 totalDuration = 120000,
                 onPlayPause = {},
                 onSeek = {},
+                onPrev = {},
+                onNext = {},
+                showArrows = true,
                 onBack = {},
                 isLandscape = false,
                 playlist = emptyList(),
