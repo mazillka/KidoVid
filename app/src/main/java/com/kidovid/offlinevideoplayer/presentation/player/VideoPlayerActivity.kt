@@ -176,6 +176,7 @@ class VideoPlayerActivity : ComponentActivity() {
                 val context = LocalContext.current
                 val appContainer = (context.applicationContext as com.kidovid.offlinevideoplayer.App).container
                 val settingsManager = appContainer.settingsManager
+                val progressManager = appContainer.progressManager
                 val lifecycleOwner = LocalLifecycleOwner.current
                 val configuration = LocalConfiguration.current
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -241,7 +242,7 @@ class VideoPlayerActivity : ComponentActivity() {
             // Initialize player on first launch
             LaunchedEffect(initialVideo) {
                 try {
-                    val progress = ProgressManager.getProgress(context, initialVideo.filePath)
+                    val progress = progressManager.getProgress(initialVideo.filePath)
                     val uri = if (initialVideo.filePath.startsWith("content://")) {
                         Uri.parse(initialVideo.filePath)
                     } else {
@@ -261,13 +262,12 @@ class VideoPlayerActivity : ComponentActivity() {
                 scope.launch {
                     try {
                         val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
-                        ProgressManager.saveProgress(
-                            context, 
+                        progressManager.saveProgress(
                             currentVideo.filePath, 
                             posToSave, 
                             exoPlayer.duration
                         )
-                        val progress = ProgressManager.getProgress(context, video.filePath)
+                        val progress = progressManager.getProgress(video.filePath)
                         val uri = if (video.filePath.startsWith("content://")) {
                             Uri.parse(video.filePath)
                         } else {
@@ -316,7 +316,7 @@ class VideoPlayerActivity : ComponentActivity() {
                         } else if (state == Player.STATE_ENDED) {
                             playNext()
                             scope.launch {
-                                ProgressManager.saveProgress(context, currentVideo.filePath, 0L, exoPlayer.duration)
+                                progressManager.saveProgress(currentVideo.filePath, 0L, exoPlayer.duration)
                             }
                             showOverlay = true
                         }
@@ -337,8 +337,7 @@ class VideoPlayerActivity : ComponentActivity() {
                         totalDuration = exoPlayer.duration
                         
                         if (isPlaying) {
-                            ProgressManager.saveProgress(
-                                context,
+                            progressManager.saveProgress(
                                 currentVideo.filePath,
                                 currentPosition,
                                 totalDuration
@@ -368,8 +367,7 @@ class VideoPlayerActivity : ComponentActivity() {
                     if (event == Lifecycle.Event.ON_PAUSE) {
                         scope.launch {
                             val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
-                            ProgressManager.saveProgress(
-                                context, 
+                            progressManager.saveProgress(
                                 currentVideo.filePath, 
                                 posToSave,
                                 exoPlayer.duration

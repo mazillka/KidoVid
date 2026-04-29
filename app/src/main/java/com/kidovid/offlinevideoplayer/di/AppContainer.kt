@@ -5,12 +5,16 @@ import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManagerImpl
+import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
+import com.kidovid.offlinevideoplayer.data.manager.ProgressManagerImpl
+import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
 
 interface AppContainer {
     val videoDatabase: VideoDatabase
     val videoDao: VideoDao
     val settingsManager: SettingsManager
-    val videoScanner: com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
+    val videoScanner: VideoScanner
+    val progressManager: ProgressManager
 }
 
 class DefaultAppContainer(private val context: Context) : AppContainer {
@@ -26,7 +30,11 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
         SettingsManagerImpl(context)
     }
 
-    override val videoScanner: com.kidovid.offlinevideoplayer.data.scanner.VideoScanner by lazy {
-        com.kidovid.offlinevideoplayer.data.scanner.VideoScanner(videoDao, settingsManager)
+    override val videoScanner: VideoScanner by lazy {
+        VideoScanner(videoDao, settingsManager)
+    }
+
+    override val progressManager: ProgressManager by lazy {
+        ProgressManagerImpl(videoDao)
     }
 }

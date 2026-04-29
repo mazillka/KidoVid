@@ -47,6 +47,12 @@ interface VideoDao {
     @Query("UPDATE videos SET isFavorite = :isFavorite WHERE filePath = :filePath")
     suspend fun updateFavorite(filePath: String, isFavorite: Boolean)
 
+    @Query("UPDATE videos SET lastPosition = :position, duration = :duration WHERE filePath = :filePath")
+    suspend fun updateProgress(filePath: String, position: Long, duration: Long)
+
+    @Query("UPDATE videos SET previewTimestamp = :timestamp WHERE filePath = :filePath")
+    suspend fun updatePreviewTimestamp(filePath: String, timestamp: Long)
+
     @Query("SELECT * FROM videos")
     suspend fun getAllVideos(): List<VideoEntity>
 

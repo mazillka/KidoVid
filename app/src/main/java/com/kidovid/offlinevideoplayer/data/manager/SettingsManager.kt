@@ -1,0 +1,25 @@
+package com.kidovid.offlinevideoplayer.data.manager
+
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
+
+interface SettingsManager {
+    fun isPremium(): Boolean
+    fun setPremium(premium: Boolean)
+    fun getSleepTimer(): Int
+    fun setSleepTimer(minutes: Int)
+    fun setThemeMode(mode: ThemeMode)
+    fun getThemeMode(): ThemeMode
+    fun addRootFolder(uri: String)
+    fun removeRootFolder(uri: String)
+    fun getRootFolders(): Set<String>
+    fun setGridColumnsPortrait(columns: Int)
+    fun getGridColumnsPortrait(): Int
+    fun setGridColumnsLandscape(columns: Int)
+    fun getGridColumnsLandscape(): Int
+    fun isRandomPreviewsEnabled(): Boolean
+    fun setRandomPreviewsEnabled(enabled: Boolean)
+    fun isShowPlayerArrowsEnabled(): Boolean
+    fun setShowPlayerArrowsEnabled(enabled: Boolean)
+    fun isStickyTopBarEnabled(): Boolean
+    fun setStickyTopBarEnabled(enabled: Boolean)
+}
