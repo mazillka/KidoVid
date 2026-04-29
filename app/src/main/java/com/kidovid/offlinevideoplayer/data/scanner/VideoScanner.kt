@@ -30,6 +30,7 @@ sealed class ScanUpdate {
 }
 
 object VideoScanner {
+    private const val VIDEO_WITHOUT_PREMIUM = 10
 
     private const val PARALLEL_WORKERS = 4
     private const val THUMBNAIL_QUALITY = 60
@@ -101,7 +102,7 @@ object VideoScanner {
             yield()
 
             // Check non-premium limit
-            if (!isPremium && totalVideosFound >= 10) break
+            if (!isPremium && totalVideosFound >= VIDEO_WITHOUT_PREMIUM) break
 
             val results = coroutineScope {
                 batch.map { (fileObj, categoryName) ->
@@ -129,7 +130,7 @@ object VideoScanner {
 
             for (result in results) {
                 if (result == null) continue
-                if (!isPremium && totalVideosFound >= 7) break
+                if (!isPremium && totalVideosFound >= VIDEO_WITHOUT_PREMIUM) break
 
                 val (videoItem, categoryName, newEntity) = result
                 currentFolderName = categoryName
