@@ -296,7 +296,7 @@ class VideoPlayerActivity : ComponentActivity() {
             }
 
             // ExoPlayer Listener for auto-next
-            LaunchedEffect(exoPlayer, playlist) {
+            DisposableEffect(exoPlayer, playlist) {
                 val listener = object : Player.Listener {
                     override fun onIsPlayingChanged(playing: Boolean) {
                         isPlaying = playing
@@ -318,6 +318,9 @@ class VideoPlayerActivity : ComponentActivity() {
                     }
                 }
                 exoPlayer.addListener(listener)
+                onDispose {
+                    exoPlayer.removeListener(listener)
+                }
             }
 
             // Sync progress — runs on main, saves on IO via ProgressManager
@@ -374,6 +377,7 @@ class VideoPlayerActivity : ComponentActivity() {
                 onDispose {
                     lifecycleOwner.lifecycle.removeObserver(observer)
                     exoPlayer.release()
+                    PlaylistHolder.playlist = emptyList()
                 }
             }
 

@@ -602,8 +602,7 @@ fun MainScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
-                                .clickable(enabled = true, onClick = onRestorePurchase),
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
