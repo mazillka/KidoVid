@@ -74,6 +74,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -593,13 +594,13 @@ fun AnimatedVisibilityScope.VideoOverlay(
     totalDuration: Long,
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
+    onBack: () -> Unit,
+    isLandscape: Boolean,
+    modifier: Modifier = Modifier,
     onPrev: () -> Unit = {},
     onNext: () -> Unit = {},
     showArrows: Boolean = true,
-    onBack: () -> Unit,
-    isLandscape: Boolean,
     isTablet: Boolean = false,
-    modifier: Modifier = Modifier,
     playlist: List<VideoItem> = emptyList(),
     landscapeListState: LazyListState = rememberLazyListState(),
     onVideoSelected: (VideoItem) -> Unit = {},

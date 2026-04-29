@@ -68,7 +68,7 @@
     <string name="label_player_arrows">Player Arrows</string>
     <string name="subtitle_player_arrows">Show previous/next video buttons</string>
     <string name="scanning_folder">Scanning: %1$s</string>
-    <string name="scanning_searching">Searching for videos...</string>
+    <string name="scanning_searching">Searching for videos&#8230;</string>
     <string name="welcome_title">Welcome to KidoVid \n Offline Video Player \n for Kids</string>
     <string name="welcome_desc">Please select a folder containing your kid\'s favorite videos to get started.</string>
     <string name="btn_select_folder">Select Video Folder</string>
