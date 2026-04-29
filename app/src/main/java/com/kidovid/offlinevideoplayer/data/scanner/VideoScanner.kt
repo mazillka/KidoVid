@@ -84,18 +84,72 @@ object VideoScanner {
         val totalToProcess = allFilesToProcess.size
         Log.d("VideoScanner", "Found $totalToProcess videos to process")
 
+        // Fetch all existing videos to preserve metadata and cleanup
+        val allExistingVideos = videoDao.getAllVideos()
+        val existingPaths = allExistingVideos.map { it.filePath }.toSet()
+
+        // --- Deduplication Phase ---
+        val uniqueFilesToProcess = mutableListOf<Pair<Any, String>>()
+        val seenSignatures = mutableSetOf<String>()
+
+        // 1. Prioritize files that are already in the database
+        val remainingFiles = mutableListOf<Pair<Any, String>>()
+        for (item in allFilesToProcess) {
+            val fileObj = item.first
+            val path = if (fileObj is DocumentFile) fileObj.uri.toString() else (fileObj as File).absolutePath
+            
+            if (path in existingPaths) {
+                val name = if (fileObj is DocumentFile) fileObj.name ?: "" else (fileObj as File).name
+                val size = if (fileObj is DocumentFile) fileObj.length() else (fileObj as File).length()
+                val signature = "${name}_${size}"
+                
+                if (seenSignatures.add(signature)) {
+                    uniqueFilesToProcess.add(item)
+                }
+            } else {
+                remainingFiles.add(item)
+            }
+        }
+
+        // 2. Process remaining (new) files
+        for (item in remainingFiles) {
+            val fileObj = item.first
+            val name = if (fileObj is DocumentFile) fileObj.name ?: "" else (fileObj as File).name
+            val size = if (fileObj is DocumentFile) fileObj.length() else (fileObj as File).length()
+            val signature = "${name}_${size}"
+            
+            if (seenSignatures.add(signature)) {
+                uniqueFilesToProcess.add(item)
+            } else {
+                Log.d("VideoScanner", "Skipped duplicate file: $name ($size bytes)")
+            }
+        }
+
+        val uniqueTotal = uniqueFilesToProcess.size
+        Log.d("VideoScanner", "Found $uniqueTotal unique videos to process after deduplication")
+
         // Phase 2: Bulk-load DB cache to avoid N individual SELECT queries
-        val allPaths = allFilesToProcess.map { (fileObj, _) ->
+        val allPaths = uniqueFilesToProcess.map { (fileObj, _) ->
             if (fileObj is DocumentFile) fileObj.uri.toString() else (fileObj as File).absolutePath
         }
+        val uniquePathsSet = allPaths.toSet()
         val dbCache = buildDbCache(videoDao, allPaths)
         Log.d("VideoScanner", "DB cache loaded: ${dbCache.size} existing entries")
+
+        // --- Cleanup Phase: Delete removed/duplicated files from DB ---
+        val pathsToDelete = allExistingVideos.filter { it.filePath !in uniquePathsSet }.map { it.filePath }
+        if (pathsToDelete.isNotEmpty()) {
+            Log.d("VideoScanner", "Cleaning up ${pathsToDelete.size} stale/duplicate entries from DB")
+            for (chunk in pathsToDelete.chunked(DB_CHUNK_SIZE)) {
+                videoDao.deleteVideosByPaths(chunk)
+            }
+        }
 
         // Phase 3: Process videos in parallel batches
         val categoriesMap = mutableMapOf<String, MutableList<VideoItem>>()
         val isRandom = SettingsManager.isRandomPreviewsEnabled(context)
 
-        val batches = allFilesToProcess.chunked(PARALLEL_WORKERS)
+        val batches = uniqueFilesToProcess.chunked(PARALLEL_WORKERS)
         var processedCount = 0
 
         for (batch in batches) {
@@ -191,7 +245,8 @@ object VideoScanner {
                     lastPosition = entity.lastPosition,
                     duration = entity.duration,
                     previewTimestamp = entity.previewTimestamp,
-                    isFavorite = entity.isFavorite
+                    isFavorite = entity.isFavorite,
+                    fileSize = entity.fileSize
                 )
             }
         }
@@ -213,7 +268,8 @@ object VideoScanner {
                 lastPosition = 0L,
                 duration = duration,
                 previewTimestamp = 0L,
-                isFavorite = false
+                isFavorite = false,
+                fileSize = fileObj.length()
             )
             val entity = VideoEntity(
                 filePath = path,
@@ -225,7 +281,8 @@ object VideoScanner {
                 folderPath = fileObj.parentFile?.uri?.toString() ?: "",
                 lastModified = fileObj.lastModified(),
                 categoryName = categoryName,
-                isFavorite = false
+                isFavorite = false,
+                fileSize = fileObj.length()
             )
             item to entity
         } else {
@@ -238,7 +295,8 @@ object VideoScanner {
                 lastPosition = 0L,
                 duration = duration,
                 previewTimestamp = 0L,
-                isFavorite = false
+                isFavorite = false,
+                fileSize = file.length()
             )
             val entity = VideoEntity(
                 filePath = file.absolutePath,
@@ -250,7 +308,8 @@ object VideoScanner {
                 folderPath = file.parent ?: "",
                 lastModified = file.lastModified(),
                 categoryName = categoryName,
-                isFavorite = false
+                isFavorite = false,
+                fileSize = file.length()
             )
             item to entity
         }

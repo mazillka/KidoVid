@@ -12,7 +12,13 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import kotlinx.coroutines.flow.Flow
 
-@Entity(tableName = "videos")
+@Entity(
+    tableName = "videos",
+    indices = [
+        androidx.room.Index(value = ["categoryName"]),
+        androidx.room.Index(value = ["folderPath"])
+    ]
+)
 data class VideoEntity(
     @PrimaryKey val filePath: String,
     val title: String,
@@ -23,7 +29,8 @@ data class VideoEntity(
     val folderPath: String,
     val lastModified: Long,
     val categoryName: String = "",
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val fileSize: Long = 0L
 )
 
 @Dao
@@ -43,6 +50,9 @@ interface VideoDao {
     @Query("SELECT * FROM videos")
     suspend fun getAllVideos(): List<VideoEntity>
 
+    @Query("SELECT * FROM videos")
+    fun observeAllVideos(): Flow<List<VideoEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertVideo(video: VideoEntity)
 
@@ -52,6 +62,9 @@ interface VideoDao {
     @Query("DELETE FROM videos WHERE filePath = :filePath")
     suspend fun deleteVideo(filePath: String)
 
+    @Query("DELETE FROM videos WHERE filePath IN (:paths)")
+    suspend fun deleteVideosByPaths(paths: List<String>)
+
     @Query("SELECT * FROM videos WHERE filePath = :filePath")
     suspend fun getVideo(filePath: String): VideoEntity?
 
@@ -59,7 +72,7 @@ interface VideoDao {
     suspend fun getVideosByPaths(paths: List<String>): List<VideoEntity>
 }
 
-@Database(entities = [VideoEntity::class], version = 5, exportSchema = false)
+@Database(entities = [VideoEntity::class], version = 6, exportSchema = false)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
 
@@ -75,12 +88,18 @@ abstract class VideoDatabase : RoomDatabase() {
                     }
                 }
 
+                val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        database.execSQL("ALTER TABLE videos ADD COLUMN fileSize INTEGER NOT NULL DEFAULT 0")
+                    }
+                }
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
                 )
-                .addMigrations(MIGRATION_4_5)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 INSTANCE = instance
