@@ -24,6 +24,8 @@ interface SettingsManager {
     fun setRandomPreviewsEnabled(enabled: Boolean)
     fun isShowPlayerArrowsEnabled(): Boolean
     fun setShowPlayerArrowsEnabled(enabled: Boolean)
+    fun isStickyTopBarEnabled(): Boolean
+    fun setStickyTopBarEnabled(enabled: Boolean)
 }
 
 class SettingsManagerImpl(private val context: Context) : SettingsManager {
@@ -37,6 +39,7 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_SLEEP_TIMER = "sleep_timer_minutes"
     private val KEY_RANDOM_PREVIEWS = "random_previews"
     private val KEY_SHOW_PLAYER_ARROWS = "show_player_arrows"
+    private val KEY_STICKY_TOP_BAR = "sticky_top_bar"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -121,5 +124,13 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
 
     override fun setShowPlayerArrowsEnabled(enabled: Boolean) {
         getPrefs().edit { putBoolean(KEY_SHOW_PLAYER_ARROWS, enabled) }
+    }
+
+    override fun isStickyTopBarEnabled(): Boolean {
+        return getPrefs().getBoolean(KEY_STICKY_TOP_BAR, true)
+    }
+
+    override fun setStickyTopBarEnabled(enabled: Boolean) {
+        getPrefs().edit { putBoolean(KEY_STICKY_TOP_BAR, enabled) }
     }
 }

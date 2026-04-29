@@ -51,7 +51,8 @@ data class MainUiState(
     val cacheSize: Long = 0L,
     val showPlayerArrows: Boolean = true,
     val gridColumnsPortrait: Int = 0,
-    val gridColumnsLandscape: Int = 0
+    val gridColumnsLandscape: Int = 0,
+    val stickyTopBar: Boolean = true
 )
 
 
@@ -72,7 +73,8 @@ class MainViewModel(
             sleepTimer = settingsManager.getSleepTimer(),
             showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
             gridColumnsPortrait = settingsManager.getGridColumnsPortrait(),
-            gridColumnsLandscape = settingsManager.getGridColumnsLandscape()
+            gridColumnsLandscape = settingsManager.getGridColumnsLandscape(),
+            stickyTopBar = settingsManager.isStickyTopBarEnabled()
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -185,6 +187,11 @@ class MainViewModel(
     fun setGridColumnsLandscape(columns: Int) {
         settingsManager.setGridColumnsLandscape(columns)
         _uiState.update { it.copy(gridColumnsLandscape = columns) }
+    }
+
+    fun setStickyTopBar(sticky: Boolean) {
+        settingsManager.setStickyTopBarEnabled(sticky)
+        _uiState.update { it.copy(stickyTopBar = sticky) }
     }
     
     fun clearLoading() {

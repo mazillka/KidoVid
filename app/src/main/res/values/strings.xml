@@ -79,4 +79,6 @@
     <string name="subtitle_clear_cache">Delete thumbnails for missing videos</string>
     <string name="label_cache_usage">Memory usage: %1$s</string>
     <string name="cache_cleared">Thumbnail cache cleared</string>
+    <string name="label_sticky_top_bar">Sticky Top Bar</string>
+    <string name="subtitle_sticky_top_bar">Keep the categories bar fixed at the top while scrolling</string>
 </resources>

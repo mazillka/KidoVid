@@ -283,6 +283,7 @@ class MainActivity : ComponentActivity() {
                 onSleepTimerChanged = { viewModel.setSleepTimer(it) },
                 onRandomPreviewsChanged = { viewModel.setRandomPreviews(it) },
                 onShowPlayerArrowsChanged = { viewModel.setShowPlayerArrows(it) },
+                onStickyTopBarChanged = { viewModel.setStickyTopBar(it) },
                 onCategorySelected = { viewModel.selectCategory(it) },
                 onShowLock = { viewModel.setShowLock(it) },
                 onClearLoading = { viewModel.clearLoading() },
@@ -364,6 +365,7 @@ fun MainScreen(
     onSleepTimerChanged: (Int) -> Unit,
     onRandomPreviewsChanged: (Boolean) -> Unit,
     onShowPlayerArrowsChanged: (Boolean) -> Unit,
+    onStickyTopBarChanged: (Boolean) -> Unit,
     onCategorySelected: (VideoCategory?) -> Unit,
     onShowLock: (Boolean) -> Unit,
     onClearLoading: () -> Unit,
@@ -427,9 +429,9 @@ fun MainScreen(
                                 onRandomPreviewsChanged(it)
                             },
                             showPlayerArrows = state.showPlayerArrows,
-                            onShowPlayerArrowsChanged = {
-                                onShowPlayerArrowsChanged(it)
-                            },
+                            onShowPlayerArrowsChanged = onShowPlayerArrowsChanged,
+                            stickyTopBar = state.stickyTopBar,
+                            onStickyTopBarChanged = onStickyTopBarChanged,
                             cacheSize = state.cacheSize,
                             onClearCache = onClearCache
                         )
@@ -463,14 +465,14 @@ fun MainScreen(
                                 .fillMaxSize()
                                 .padding(paddingValues)
                         ) {
-                            KidsTopBar(
-                                categories = state.categories,
-                                selectedCategory = state.selectedCategory,
-                                onCategorySelected = {
-                                    onCategorySelected(it)
-                                },
-                                onSettingsClicked = { onShowLock(true) }
-                            )
+                            if (state.stickyTopBar) {
+                                KidsTopBar(
+                                    categories = state.categories,
+                                    selectedCategory = state.selectedCategory,
+                                    onCategorySelected = onCategorySelected,
+                                    onSettingsClicked = { onShowLock(true) }
+                                )
+                            }
 
                             if (state.folders.isEmpty() && !state.isLoading) {
                                 Column(
@@ -529,6 +531,17 @@ fun MainScreen(
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(24.dp)
                                     ) {
+                                        if (!state.stickyTopBar) {
+                                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                                KidsTopBar(
+                                                    categories = state.categories,
+                                                    selectedCategory = state.selectedCategory,
+                                                    onCategorySelected = onCategorySelected,
+                                                    onSettingsClicked = { onShowLock(true) }
+                                                )
+                                            }
+                                        }
+                                        
                                         if (state.categories.isEmpty() && !state.isLoading) {
                                             item(
                                                 span = { GridItemSpan(maxLineSpan) },
@@ -762,6 +775,7 @@ fun MainActivityPreview() {
         onSleepTimerChanged = {},
         onRandomPreviewsChanged = {},
         onShowPlayerArrowsChanged = {},
+        onStickyTopBarChanged = {},
         onCategorySelected = {},
         onShowLock = {},
         onClearLoading = {},
