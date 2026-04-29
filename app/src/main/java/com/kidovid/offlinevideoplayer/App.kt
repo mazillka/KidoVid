@@ -9,7 +9,17 @@ import coil.memory.MemoryCache
 import kotlinx.coroutines.Dispatchers
 import java.io.File
 
+import com.kidovid.offlinevideoplayer.di.AppContainer
+import com.kidovid.offlinevideoplayer.di.DefaultAppContainer
+
 class App : Application(), ImageLoaderFactory {
+    lateinit var container: AppContainer
+
+    override fun onCreate() {
+        super.onCreate()
+        container = DefaultAppContainer(this)
+    }
+
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
             .components {

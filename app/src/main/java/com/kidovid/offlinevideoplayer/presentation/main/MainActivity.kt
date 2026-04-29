@@ -1,5 +1,7 @@
 package com.kidovid.offlinevideoplayer.presentation.main
 
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -127,14 +129,15 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private lateinit var billingManager: BillingManager
     private val viewModel: MainViewModel by lazy {
-        androidx.lifecycle.ViewModelProvider(this)[MainViewModel::class.java]
+        androidx.lifecycle.ViewModelProvider(this, MainViewModel.Factory)[MainViewModel::class.java]
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        billingManager = BillingManager(this)
+        val settingsManager = (application as com.kidovid.offlinevideoplayer.App).container.settingsManager
+        billingManager = BillingManager(this, settingsManager)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -248,13 +251,6 @@ class MainActivity : ComponentActivity() {
 
             splashScreen.setKeepOnScreenCondition { false }
 
-            var gridColumnsPortrait by remember {
-                mutableIntStateOf(SettingsManager.getGridColumnsPortrait(context))
-            }
-            var gridColumnsLandscape by remember {
-                mutableIntStateOf(SettingsManager.getGridColumnsLandscape(context))
-            }
-
             MainScreen(
                 state = state,
                 hasPermission = hasPermission,
@@ -275,7 +271,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onShowSettings = { viewModel.setShowSettings(it) },
-                onUpdateFolders = { viewModel.updateFolders(it) },
+                onRemoveFolder = { viewModel.removeFolder(it) },
                 onThemeModeChanged = { viewModel.setThemeMode(it) },
                 onPremiumChanged = {
                     if (BuildConfig.IS_TEST_MODE) {
@@ -290,15 +286,11 @@ class MainActivity : ComponentActivity() {
                 onCategorySelected = { viewModel.selectCategory(it) },
                 onShowLock = { viewModel.setShowLock(it) },
                 onClearLoading = { viewModel.clearLoading() },
-                gridColumnsPortrait = gridColumnsPortrait,
-                gridColumnsLandscape = gridColumnsLandscape,
                 onGridColumnsPortraitChanged = {
-                    gridColumnsPortrait = it
-                    SettingsManager.setGridColumnsPortrait(context, it)
+                    viewModel.setGridColumnsPortrait(it)
                 },
                 onGridColumnsLandscapeChanged = {
-                    gridColumnsLandscape = it
-                    SettingsManager.setGridColumnsLandscape(context, it)
+                    viewModel.setGridColumnsLandscape(it)
                 },
                 onRestorePurchase = {
                     billingManager.restorePurchases()
@@ -366,8 +358,8 @@ fun MainScreen(
     onPermissionLaunch: () -> Unit,
     onFolderPickerLaunch: () -> Unit,
     onShowSettings: (Boolean) -> Unit,
-    onUpdateFolders: (Set<String>) -> Unit,
-    onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit,
+    onRemoveFolder: (String) -> Unit,
+    onThemeModeChanged: (ThemeMode) -> Unit,
     onPremiumChanged: (Boolean) -> Unit,
     onSleepTimerChanged: (Int) -> Unit,
     onRandomPreviewsChanged: (Boolean) -> Unit,
@@ -375,8 +367,6 @@ fun MainScreen(
     onCategorySelected: (VideoCategory?) -> Unit,
     onShowLock: (Boolean) -> Unit,
     onClearLoading: () -> Unit,
-    gridColumnsPortrait: Int,
-    gridColumnsLandscape: Int,
     onGridColumnsPortraitChanged: (Int) -> Unit,
     onGridColumnsLandscapeChanged: (Int) -> Unit,
     onRestorePurchase: () -> Unit,
@@ -386,8 +376,8 @@ fun MainScreen(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val currentGridColumns = if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
-    val currentTheme = if (state.isPremium) state.themeMode else SettingsManager.ThemeMode.COLOR
+    val columns = if (isLandscape) state.gridColumnsLandscape else state.gridColumnsPortrait
+    val currentTheme = if (state.isPremium) state.themeMode else ThemeMode.COLOR
     
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -409,9 +399,7 @@ fun MainScreen(
                         SettingsScreen(
                             onBack = { onShowSettings(false) },
                             folders = state.folders,
-                            onFoldersChanged = {
-                                onUpdateFolders(it)
-                            },
+                            onRemoveFolder = onRemoveFolder,
                             onAddFolderClick = {
                                 if (hasPermission) {
                                     onFolderPickerLaunch()
@@ -419,9 +407,9 @@ fun MainScreen(
                                     onPermissionLaunch()
                                 }
                             },
-                            gridColumnsPortrait = gridColumnsPortrait,
+                            gridColumnsPortrait = state.gridColumnsPortrait,
                             onGridColumnsPortraitChanged = onGridColumnsPortraitChanged,
-                            gridColumnsLandscape = gridColumnsLandscape,
+                            gridColumnsLandscape = state.gridColumnsLandscape,
                             onGridColumnsLandscapeChanged = onGridColumnsLandscapeChanged,
                             themeMode = state.themeMode,
                             onThemeModeChanged = {
@@ -533,9 +521,9 @@ fun MainScreen(
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     LazyVerticalGrid(
                                         state = gridState,
-                                        columns = if (currentGridColumns == 0) GridCells.Adaptive(
+                                        columns = if (columns == 0) GridCells.Adaptive(
                                             minSize = 240.dp
-                                        ) else GridCells.Fixed(currentGridColumns),
+                                        ) else GridCells.Fixed(columns),
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(16.dp),
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -572,6 +560,7 @@ fun MainScreen(
                                             VideoCard(
                                                 video = video,
                                                 getPlaylist = getPlaylist,
+                                                isPremium = state.isPremium,
                                                 modifier = Modifier
                                                     .fillMaxWidth(),
                                                 onFavoriteLimitReached = {
@@ -766,7 +755,7 @@ fun MainActivityPreview() {
         onPermissionLaunch = {},
         onFolderPickerLaunch = {},
         onShowSettings = {},
-        onUpdateFolders = {},
+        onRemoveFolder = {},
         onThemeModeChanged = {},
         onPremiumChanged = {},
         onRestorePurchase = {},
@@ -776,8 +765,6 @@ fun MainActivityPreview() {
         onCategorySelected = {},
         onShowLock = {},
         onClearLoading = {},
-        gridColumnsPortrait = 2,
-        gridColumnsLandscape = 4,
         onGridColumnsPortraitChanged = {},
         onGridColumnsLandscapeChanged = {},
         onSplashFinished = {},

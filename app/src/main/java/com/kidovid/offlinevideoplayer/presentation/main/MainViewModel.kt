@@ -1,5 +1,13 @@
 package com.kidovid.offlinevideoplayer.presentation.main
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.kidovid.offlinevideoplayer.App
+import com.kidovid.offlinevideoplayer.data.local.VideoDao
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -22,7 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class MainUiState(
-    val themeMode: SettingsManager.ThemeMode = SettingsManager.ThemeMode.COLOR,
+    val themeMode: ThemeMode = ThemeMode.COLOR,
     val folders: Set<String> = emptySet(),
     val isLoading: Boolean = true,
     val isInitialLoad: Boolean = true,
@@ -41,21 +49,30 @@ data class MainUiState(
     val hasPermission: Boolean = false,
     val showAnimatedSplash: Boolean = true,
     val cacheSize: Long = 0L,
-    val showPlayerArrows: Boolean = true
+    val showPlayerArrows: Boolean = true,
+    val gridColumnsPortrait: Int = 0,
+    val gridColumnsLandscape: Int = 0
 )
 
-class MainViewModel(application: Application) : AndroidViewModel(application) {
+
+class MainViewModel(
+    application: Application,
+    private val videoDao: VideoDao,
+    private val settingsManager: SettingsManager,
+    private val videoScanner: VideoScanner
+) : AndroidViewModel(application) {
     private val context get() = getApplication<Application>()
-    private val videoDao = VideoDatabase.getDatabase(context).videoDao()
 
     private val _uiState = MutableStateFlow(
         MainUiState(
-            themeMode = SettingsManager.getThemeMode(context),
-            folders = SettingsManager.getRootFolders(context),
-            isPremium = SettingsManager.isPremium(context),
-            randomPreviews = SettingsManager.isRandomPreviewsEnabled(context),
-            sleepTimer = SettingsManager.getSleepTimer(context),
-            showPlayerArrows = SettingsManager.isShowPlayerArrowsEnabled(context)
+            themeMode = settingsManager.getThemeMode(),
+            folders = settingsManager.getRootFolders(),
+            isPremium = settingsManager.isPremium(),
+            randomPreviews = settingsManager.isRandomPreviewsEnabled(),
+            sleepTimer = settingsManager.getSleepTimer(),
+            showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
+            gridColumnsPortrait = settingsManager.getGridColumnsPortrait(),
+            gridColumnsLandscape = settingsManager.getGridColumnsLandscape()
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -85,9 +102,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addFolder(uriString: String) {
-        SettingsManager.addRootFolder(context, uriString)
+        settingsManager.addRootFolder(uriString)
         _uiState.update { it.copy(
-            folders = SettingsManager.getRootFolders(context),
+            folders = settingsManager.getRootFolders(),
+            isLoading = true,
+            scanProcessed = 0,
+            scanTotal = 0,
+            scanStatusText = ""
+        ) }
+        refreshScan(showLoading = true)
+    }
+
+    fun removeFolder(uriString: String) {
+        settingsManager.removeRootFolder(uriString)
+        _uiState.update { it.copy(
+            folders = settingsManager.getRootFolders(),
             isLoading = true,
             scanProcessed = 0,
             scanTotal = 0,
@@ -107,13 +136,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshScan(showLoading = true)
     }
 
-    fun setThemeMode(mode: SettingsManager.ThemeMode) {
-        SettingsManager.setThemeMode(context, mode)
+    fun setThemeMode(mode: ThemeMode) {
+        settingsManager.setThemeMode(mode)
         _uiState.update { it.copy(themeMode = mode) }
     }
 
     fun setPremium(isPremium: Boolean) {
-        SettingsManager.setPremium(context, isPremium)
+        settingsManager.setPremium(isPremium)
         _uiState.update { it.copy(
             isPremium = isPremium,
             isLoading = true,
@@ -126,12 +155,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSleepTimer(timer: Int) {
-        SettingsManager.setSleepTimer(context, timer)
+        settingsManager.setSleepTimer(timer)
         _uiState.update { it.copy(sleepTimer = timer) }
     }
 
     fun setRandomPreviews(random: Boolean) {
-        SettingsManager.setRandomPreviewsEnabled(context, random)
+        settingsManager.setRandomPreviewsEnabled(random)
         _uiState.update { it.copy(
             randomPreviews = random,
             isLoading = true,
@@ -144,8 +173,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setShowPlayerArrows(show: Boolean) {
-        SettingsManager.setShowPlayerArrowsEnabled(context, show)
+        settingsManager.setShowPlayerArrowsEnabled(show)
         _uiState.update { it.copy(showPlayerArrows = show) }
+    }
+
+    fun setGridColumnsPortrait(columns: Int) {
+        settingsManager.setGridColumnsPortrait(columns)
+        _uiState.update { it.copy(gridColumnsPortrait = columns) }
+    }
+
+    fun setGridColumnsLandscape(columns: Int) {
+        settingsManager.setGridColumnsLandscape(columns)
+        _uiState.update { it.copy(gridColumnsLandscape = columns) }
     }
     
     fun clearLoading() {
@@ -154,14 +193,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun cleanupCache() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            VideoScanner.cleanupUnusedThumbnails(context)
+            videoScanner.cleanupUnusedThumbnails(context)
             updateCacheSize()
         }
     }
 
     private fun updateCacheSize() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val size = VideoScanner.getThumbnailCacheSize(context)
+            val size = videoScanner.getThumbnailCacheSize(context)
             _uiState.update { it.copy(cacheSize = size) }
         }
     }
@@ -283,7 +322,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             try {
-                VideoScanner.scanCategories(context, folders, _uiState.value.isPremium)
+                videoScanner.scanCategories(context, folders, _uiState.value.isPremium)
                     .collect { update ->
                         _uiState.update { current ->
                             when (update) {
@@ -309,6 +348,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { it.copy(isLoading = false, isInitialLoad = false) }
                     updateCacheSize()
                 }
+            }
+        }
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as App)
+                val container = application.container
+                MainViewModel(
+                    application = application,
+                    videoDao = container.videoDao,
+                    settingsManager = container.settingsManager,
+                    videoScanner = container.videoScanner
+                )
             }
         }
     }

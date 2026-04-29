@@ -55,21 +55,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.kidovid.offlinevideoplayer.R
-import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import java.io.File
 
 @Composable
     fun SettingsScreen(
         onBack: () -> Unit,
         folders: Set<String>,
-        onFoldersChanged: (Set<String>) -> Unit,
+        onRemoveFolder: (String) -> Unit,
         onAddFolderClick: () -> Unit,
         gridColumnsPortrait: Int,
         onGridColumnsPortraitChanged: (Int) -> Unit,
         gridColumnsLandscape: Int,
         onGridColumnsLandscapeChanged: (Int) -> Unit,
-        themeMode: SettingsManager.ThemeMode,
-        onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit,
+        themeMode: ThemeMode,
+        onThemeModeChanged: (ThemeMode) -> Unit,
         isPremium: Boolean,
         onPremiumChanged: (Boolean) -> Unit,
         onRestorePurchase: () -> Unit,
@@ -226,9 +226,7 @@ import java.io.File
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.height(12.dp))
-                FolderListSimple(folders, context, onAddFolderClick) {
-                    onFoldersChanged(it)
-                }
+                FolderListSimple(folders, context, onAddFolderClick, onRemoveFolder)
 
                 Spacer(Modifier.height(32.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
@@ -488,8 +486,8 @@ import java.io.File
 
     @Composable
     fun ThemeSelectionRow(
-        currentMode: SettingsManager.ThemeMode,
-        onModeChanged: (SettingsManager.ThemeMode) -> Unit,
+        currentMode: ThemeMode,
+        onModeChanged: (ThemeMode) -> Unit,
         isPremium: Boolean,
         onPremiumChanged: (Boolean) -> Unit
     ) {
@@ -505,15 +503,15 @@ import java.io.File
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SettingsManager.ThemeMode.entries.forEach { mode ->
-                    val isLocked = !isPremium && mode != SettingsManager.ThemeMode.COLOR
-                    val isSelected = if (isPremium) currentMode == mode else mode == SettingsManager.ThemeMode.COLOR
+                ThemeMode.entries.forEach { mode ->
+                    val isLocked = !isPremium && mode != ThemeMode.COLOR
+                    val isSelected = if (isPremium) currentMode == mode else mode == ThemeMode.COLOR
                     
                     val themeLabel = when(mode) {
-                        SettingsManager.ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                        SettingsManager.ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                        SettingsManager.ThemeMode.OLED -> stringResource(R.string.theme_oled)
-                        SettingsManager.ThemeMode.COLOR -> stringResource(R.string.theme_color)
+                        ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                        ThemeMode.OLED -> stringResource(R.string.theme_oled)
+                        ThemeMode.COLOR -> stringResource(R.string.theme_color)
                     }
 
                     Surface(
@@ -569,7 +567,7 @@ import java.io.File
         folders: Set<String>,
         context: Context,
         onAddFolderClick: () -> Unit,
-        onUpdate: (Set<String>) -> Unit
+        onRemoveFolder: (String) -> Unit
     ) {
         val unknownFolderLabel = stringResource(R.string.unknown_folder)
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -609,8 +607,7 @@ import java.io.File
                         fontSize = 16.sp
                     )
                     IconButton(onClick = {
-                        SettingsManager.removeRootFolder(context, folderUri)
-                        onUpdate(SettingsManager.getRootFolders(context))
+                        onRemoveFolder(folderUri)
                     }) {
                         Icon(
                             Icons.Default.Delete,

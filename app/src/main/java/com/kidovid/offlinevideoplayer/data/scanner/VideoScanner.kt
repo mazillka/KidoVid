@@ -29,18 +29,19 @@ sealed class ScanUpdate {
     data class CategoryFound(val category: VideoCategory) : ScanUpdate()
 }
 
-object VideoScanner {
-    private const val VIDEO_WITHOUT_PREMIUM = 10
+class VideoScanner(
+    private val videoDao: VideoDao,
+    private val settingsManager: SettingsManager
+) {
+    private val VIDEO_WITHOUT_PREMIUM = 10
 
-    private const val PARALLEL_WORKERS = 4
-    private const val THUMBNAIL_QUALITY = 60
-    private const val DB_CHUNK_SIZE = 500
+    private val PARALLEL_WORKERS = 4
+    private val THUMBNAIL_QUALITY = 60
+    private val DB_CHUNK_SIZE = 500
 
     private val supportedExtensions = setOf("mp4", "mkv", "avi", "mov", "webm", "m4v", "3gp", "ts", "flv", "wmv")
 
     fun scanCategories(context: Context, rootUris: Set<String>, isPremium: Boolean): Flow<ScanUpdate> = flow {
-        val database = VideoDatabase.getDatabase(context)
-        val videoDao = database.videoDao()
         var totalVideosFound = 0
 
         Log.d("VideoScanner", "Starting scan for ${rootUris.size} root folders")
@@ -147,7 +148,7 @@ object VideoScanner {
 
         // Phase 3: Process videos in parallel batches
         val categoriesMap = mutableMapOf<String, MutableList<VideoItem>>()
-        val isRandom = SettingsManager.isRandomPreviewsEnabled(context)
+        val isRandom = settingsManager.isRandomPreviewsEnabled()
 
         val batches = uniqueFilesToProcess.chunked(PARALLEL_WORKERS)
         var processedCount = 0
@@ -506,7 +507,6 @@ object VideoScanner {
      * Deletes thumbnails for videos that are no longer tracked in the database.
      */
     suspend fun cleanupUnusedThumbnails(context: Context) {
-        val videoDao = VideoDatabase.getDatabase(context).videoDao()
         val allVideos = videoDao.getAllVideos()
         val activeThumbnails = allVideos.map { it.thumbnail }.toSet()
 

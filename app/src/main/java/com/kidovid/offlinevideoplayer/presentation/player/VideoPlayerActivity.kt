@@ -1,5 +1,7 @@
 package com.kidovid.offlinevideoplayer.presentation.player
 
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
+
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -170,13 +172,16 @@ class VideoPlayerActivity : ComponentActivity() {
         }
 
         setContent {
-            KidsFriendlyVideoPlayerTheme(themeMode = SettingsManager.ThemeMode.OLED) {
+            KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
                 val context = LocalContext.current
+                val appContainer = (context.applicationContext as com.kidovid.offlinevideoplayer.App).container
+                val settingsManager = appContainer.settingsManager
                 val lifecycleOwner = LocalLifecycleOwner.current
                 val configuration = LocalConfiguration.current
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val isTablet = configuration.smallestScreenWidthDp >= 600
-                val showArrows = remember { SettingsManager.isShowPlayerArrowsEnabled(context) }
+                val showArrows = remember { settingsManager.isShowPlayerArrowsEnabled() }
+                val isPremium = remember { settingsManager.isPremium() }
 
                 var isLocked by rememberSaveable { mutableStateOf(false) }
                 var isPlaying by remember { mutableStateOf(true) }
@@ -442,6 +447,7 @@ class VideoPlayerActivity : ComponentActivity() {
                                 onBack = { finish() },
                                 isLandscape = true,
                                 isTablet = isTablet,
+                                isPremium = isPremium,
                                 playlist = playlist,
                                 landscapeListState = landscapeListState,
                                 onVideoSelected = playVideo,
@@ -513,6 +519,7 @@ class VideoPlayerActivity : ComponentActivity() {
                                     showArrows = showArrows,
                                     onBack = { finish() },
                                     isLandscape = false,
+                                    isPremium = isPremium,
                                     playlist = emptyList(), // No playlist inside the player overlay for portrait
                                     onVideoSelected = {},
                                     isLocked = isLocked,
@@ -561,6 +568,7 @@ class VideoPlayerActivity : ComponentActivity() {
                                         VideoCard(
                                             video = video,
                                             getPlaylist = { playlistState },
+                                            isPremium = isPremium,
                                             modifier = Modifier.fillMaxWidth(),
                                             onClickOverride = { playVideo(video) }
                                         )
@@ -598,7 +606,8 @@ fun AnimatedVisibilityScope.VideoOverlay(
     landscapeListState: LazyListState = rememberLazyListState(),
     onVideoSelected: (VideoItem) -> Unit = {},
     isLocked: Boolean = false,
-    onLockClick: () -> Unit = {}
+    onLockClick: () -> Unit = {},
+    isPremium: Boolean = false
 ) {
     val context = LocalContext.current
     Box(
@@ -872,7 +881,7 @@ fun LandscapePlaylistItem(
 @Preview(showBackground = true, name = "Landscape Video Player Preview", widthDp = 800, heightDp = 400)
 @Composable
 fun VideoPlayerLandscapePreview() {
-    KidsFriendlyVideoPlayerTheme(themeMode = SettingsManager.ThemeMode.OLED) {
+    KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
         AnimatedVisibility(visible = true) {
             VideoOverlay(
                 currentVideo = VideoItem("path", "Sample Video with a very long title that might overflow", thumbnail = "", duration = 120000),
@@ -894,7 +903,8 @@ fun VideoPlayerLandscapePreview() {
                     VideoItem("path2", "Video 2", thumbnail = "", duration = 180000),
                     VideoItem("path3", "Video 3", thumbnail = "", duration = 90000)
                 ),
-                onVideoSelected = {}
+                onVideoSelected = {},
+                isPremium = true
             )
         }
     }
@@ -903,7 +913,7 @@ fun VideoPlayerLandscapePreview() {
 @Preview(showBackground = true, name = "Landscape Video Player Preview - Tablet", widthDp = 1280, heightDp = 800)
 @Composable
 fun VideoPlayerLandscapeTabletPreview() {
-    KidsFriendlyVideoPlayerTheme(themeMode = SettingsManager.ThemeMode.OLED) {
+    KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
         AnimatedVisibility(visible = true) {
             VideoOverlay(
                 currentVideo = VideoItem("path", "Sample Video - Tablet", thumbnail = "", duration = 120000),
@@ -925,7 +935,8 @@ fun VideoPlayerLandscapeTabletPreview() {
                     VideoItem("path2", "Video 2", thumbnail = "", duration = 180000),
                     VideoItem("path3", "Video 3", thumbnail = "", duration = 90000)
                 ),
-                onVideoSelected = {}
+                onVideoSelected = {},
+                isPremium = true
             )
         }
     }
@@ -934,7 +945,7 @@ fun VideoPlayerLandscapeTabletPreview() {
 @Preview(showBackground = true, name = "Portrait Video Player Preview")
 @Composable
 fun VideoPlayerPortraitPreview() {
-    KidsFriendlyVideoPlayerTheme(themeMode = SettingsManager.ThemeMode.OLED) {
+    KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
         AnimatedVisibility(visible = true) {
             VideoOverlay(
                 currentVideo = VideoItem("path", "Sample Video", thumbnail = "", duration = 120000),
@@ -951,7 +962,8 @@ fun VideoPlayerPortraitPreview() {
                 onBack = {},
                 isLandscape = false,
                 playlist = emptyList(),
-                onVideoSelected = {}
+                onVideoSelected = {},
+                isPremium = true
             )
         }
     }

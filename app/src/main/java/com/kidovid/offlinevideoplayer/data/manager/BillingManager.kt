@@ -16,9 +16,12 @@ import com.android.billingclient.api.QueryPurchasesParams
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class BillingManager(private val context: Context) {
+class BillingManager(
+    private val context: Context,
+    private val settingsManager: SettingsManager
+) {
 
-    private val _isPremiumOwned = MutableStateFlow(SettingsManager.isPremium(context))
+    private val _isPremiumOwned = MutableStateFlow(settingsManager.isPremium())
     val isPremiumOwned = _isPremiumOwned.asStateFlow()
 
     private val _productDetails = MutableStateFlow<ProductDetails?>(null)
@@ -111,7 +114,7 @@ class BillingManager(private val context: Context) {
     }
 
     private fun updatePremiumStatus(isPremium: Boolean) {
-        SettingsManager.setPremium(context, isPremium)
+        settingsManager.setPremium(isPremium)
         _isPremiumOwned.value = isPremium
     }
 

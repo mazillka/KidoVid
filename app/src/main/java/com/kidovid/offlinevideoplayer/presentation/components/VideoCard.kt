@@ -67,6 +67,7 @@ fun VideoCard(
     video: VideoItem,
     getPlaylist: () -> List<VideoItem>,
     modifier: Modifier = Modifier,
+    isPremium: Boolean,
     onClickOverride: (() -> Unit)? = null,
     onFavoriteLimitReached: (() -> Unit)? = null,
     onFavoriteChanged: ((Boolean) -> Unit)? = null
@@ -167,10 +168,9 @@ fun VideoCard(
                         .padding(8.dp)
                         .size(36.dp)
                         .clickable {
-                            val isPremium = SettingsManager.isPremium(context)
                             scope.launch {
                                 val currentFavoritesCount = withContext(Dispatchers.IO) {
-                                    VideoDatabase.Companion.getDatabase(context).videoDao().getFavoriteVideos().size
+                                    com.kidovid.offlinevideoplayer.data.local.VideoDatabase.getDatabase(context).videoDao().getFavoriteVideos().size
                                 }
                                 
                                 if (!isFavorite && !isPremium && currentFavoritesCount >= 3) {
