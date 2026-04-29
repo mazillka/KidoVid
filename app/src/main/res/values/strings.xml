@@ -54,6 +54,11 @@
     <string name="content_desc_favorite">Favorite</string>
     <string name="label_more_videos">More videos</string>
     <string name="content_desc_back">Back</string>
+    <string name="label_lock">Lock</string>
+    <string name="label_unlock">Unlock</string>
+    <string name="content_desc_lock">Lock screen</string>
+    <string name="content_desc_unlock">Unlock screen</string>
+    <string name="toast_screen_locked">Screen is locked</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="theme_oled">OLED</string>

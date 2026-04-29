@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -25,6 +27,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +52,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
@@ -66,12 +73,14 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -102,6 +111,7 @@ import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
+import com.kidovid.offlinevideoplayer.presentation.components.ParentalLockDialog
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
@@ -112,15 +122,32 @@ import java.io.File
 class VideoPlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
 
+    private fun hideSystemBars() {
+        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        }
+    }
+
+    private fun showSystemBars() {
+        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
+        windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            @Suppress("DEPRECATION")
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        }
+    }
+
     @OptIn(UnstableApi::class)
     @Suppress("DEPRECATION", "UNCHECKED_CAST")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
-        windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        hideSystemBars()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -147,26 +174,45 @@ class VideoPlayerActivity : ComponentActivity() {
                 val configuration = LocalConfiguration.current
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val isTablet = configuration.smallestScreenWidthDp >= 600
-            
-            var isPlaying by remember { mutableStateOf(true) }
-            var showOverlay by remember { mutableStateOf(false) }
-            var currentVideo by remember { mutableStateOf(initialVideo) }
-            var isFavorite by remember { mutableStateOf(currentVideo.isFavorite) }
-            
-            var currentPosition by remember { mutableLongStateOf(0L) }
-            var totalDuration by remember { mutableLongStateOf(0L) }
 
-            val portraitListState = rememberLazyListState()
-            val landscapeListState = rememberLazyListState()
-            val isInteracting = portraitListState.isScrollInProgress || landscapeListState.isScrollInProgress
+                var isLocked by rememberSaveable { mutableStateOf(false) }
+                var isPlaying by remember { mutableStateOf(true) }
+                var showOverlay by remember { mutableStateOf(false) }
+                var currentVideo by remember { mutableStateOf(initialVideo) }
+                var isFavorite by remember { mutableStateOf(currentVideo.isFavorite) }
+                
+                var currentPosition by remember { mutableLongStateOf(0L) }
+                var totalDuration by remember { mutableLongStateOf(0L) }
+
+                val portraitListState = rememberLazyListState()
+                val landscapeListState = rememberLazyListState()
+                val isInteracting = portraitListState.isScrollInProgress || landscapeListState.isScrollInProgress
+                
+                val playerWeight by animateFloatAsState(
+                    targetValue = if (showOverlay) 0.4f else 0.999f,
+                    animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy),
+                    label = "playerWeight"
+                )
+                
+                val scope = rememberCoroutineScope()
+
+                LaunchedEffect(isLocked, showOverlay) {
+                    if (isLocked) {
+                        hideSystemBars()
+                    } else {
+                        if (showOverlay) {
+                            showSystemBars()
+                        } else {
+                            hideSystemBars()
+                        }
+                    }
+                }
+
+                BackHandler(enabled = isLocked) {
+                    Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
+                }
             
-            val playerWeight by animateFloatAsState(
-                targetValue = if (showOverlay) 0.4f else 0.999f,
-                animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy),
-                label = "playerWeight"
-            )
-            
-            val scope = rememberCoroutineScope()
+
 
             val exoPlayer = remember {
                 val loadControl = DefaultLoadControl.Builder()
@@ -379,7 +425,14 @@ class VideoPlayerActivity : ComponentActivity() {
                                 isTablet = isTablet,
                                 playlist = playlist,
                                 landscapeListState = landscapeListState,
-                                onVideoSelected = playVideo
+                                onVideoSelected = playVideo,
+                                isLocked = isLocked,
+                                onLockClick = { 
+                                    isLocked = !isLocked 
+                                    if (isLocked) {
+                                        Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
+                                    }
+                                }
                             )
                         }
                     }
@@ -439,14 +492,21 @@ class VideoPlayerActivity : ComponentActivity() {
                                     onBack = { finish() },
                                     isLandscape = false,
                                     playlist = emptyList(), // No playlist inside the player overlay for portrait
-                                    onVideoSelected = {}
+                                    onVideoSelected = {},
+                                    isLocked = isLocked,
+                                    onLockClick = { 
+                                    isLocked = !isLocked 
+                                    if (isLocked) {
+                                        Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
+                                    }
+                                }
                                 )
                             }
                         }
 
                         // Portrait List below the player
                         this@Column.AnimatedVisibility(
-                            visible = showOverlay,
+                            visible = showOverlay && !isLocked,
                             enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeIn(),
                             exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut(),
                             modifier = Modifier.weight((1f - playerWeight).coerceAtLeast(0.01f))
@@ -494,6 +554,7 @@ class VideoPlayerActivity : ComponentActivity() {
     }
 }
 
+@OptIn(UnstableApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun AnimatedVisibilityScope.VideoOverlay(
     currentVideo: VideoItem,
@@ -510,7 +571,9 @@ fun AnimatedVisibilityScope.VideoOverlay(
     modifier: Modifier = Modifier,
     playlist: List<VideoItem> = emptyList(),
     landscapeListState: LazyListState = rememberLazyListState(),
-    onVideoSelected: (VideoItem) -> Unit = {}
+    onVideoSelected: (VideoItem) -> Unit = {},
+    isLocked: Boolean = false,
+    onLockClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     Box(
@@ -521,7 +584,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.4f))
+                .background(Color.Black.copy(alpha = if (isLocked) 0.01f else 0.4f))
         )
 
         // Top Bar
@@ -536,24 +599,51 @@ fun AnimatedVisibilityScope.VideoOverlay(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.content_desc_back), tint = Color.White, modifier = Modifier.size(32.dp))
+            if (!isLocked) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.content_desc_back),
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = currentVideo.title,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onFavoriteToggle) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                        contentDescription = stringResource(R.string.content_desc_favorite),
+                        tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
             }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = currentVideo.title,
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(onClick = onFavoriteToggle) {
+
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onLongPress = { onLockClick() }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
-                    imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
-                    contentDescription = stringResource(R.string.content_desc_favorite),
-                    tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
+                    imageVector = if (isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                    contentDescription = if (isLocked) stringResource(R.string.content_desc_unlock) else stringResource(R.string.content_desc_lock),
+                    tint = Color.White.copy(alpha = 0.8f),
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -561,76 +651,81 @@ fun AnimatedVisibilityScope.VideoOverlay(
 
 
         // Bottom Controls
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .animateEnterExit(
-                    enter = slideInVertically { it },
-                    exit = slideOutVertically { it }
-                )
-                .padding(bottom = 16.dp)
-        ) {
-            if (isLandscape && playlist.isNotEmpty()) {
-                val playlistState = remember(playlist) { playlist }
-                LazyRow(
-                    state = landscapeListState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    items(
-                        items = playlistState,
-                        key = { it.filePath },
-                        contentType = { "video" }
-                    ) { video ->
-                        LandscapePlaylistItem(
-                            video = video, 
-                            isSelected = video.filePath == currentVideo.filePath,
-                            isTablet = isTablet,
-                            onClick = { onVideoSelected(video) }
-                        )
+        if (!isLocked) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .animateEnterExit(
+                        enter = slideInVertically { it },
+                        exit = slideOutVertically { it }
+                    )
+                    .padding(bottom = 16.dp)
+            ) {
+                if (isLandscape && playlist.isNotEmpty()) {
+                    val playlistState = remember(playlist) { playlist }
+                    LazyRow(
+                        state = landscapeListState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        items(
+                            items = playlistState,
+                            key = { it.filePath },
+                            contentType = { "video" }
+                        ) { video ->
+                            LandscapePlaylistItem(
+                                video = video,
+                                isSelected = video.filePath == currentVideo.filePath,
+                                isTablet = isTablet,
+                                onClick = { onVideoSelected(video) }
+                            )
+                        }
                     }
                 }
-            }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onPlayPause) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onPlayPause) {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+
+                    Text(formatTime(context, currentPosition), color = Color.White, fontSize = 14.sp)
+
+                    Slider(
+                        value = currentPosition.toFloat(),
+                        onValueChange = { onSeek(it.toLong()) },
+                        valueRange = 0f..maxOf(1f, totalDuration.toFloat()),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp),
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.Red,
+                            activeTrackColor = Color.Red,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+                        )
                     )
+
+                    Text(formatTime(context, totalDuration), color = Color.White, fontSize = 14.sp)
                 }
-
-                Text(formatTime(context, currentPosition), color = Color.White, fontSize = 14.sp)
-                
-                Slider(
-                    value = currentPosition.toFloat(),
-                    onValueChange = { onSeek(it.toLong()) },
-                    valueRange = 0f..maxOf(1f, totalDuration.toFloat()),
-                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.Red,
-                        activeTrackColor = Color.Red,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-                    )
-                )
-                
-                Text(formatTime(context, totalDuration), color = Color.White, fontSize = 14.sp)
             }
         }
     }
 }
+
 
 private fun formatTime(context: Context, millis: Long): String {
     val totalSeconds = millis / 1000
