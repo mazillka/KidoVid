@@ -467,7 +467,8 @@ class VideoPlayerActivity : AppCompatActivity() {
                                     }
                                 },
                                 showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
-                                showCast = remember { settingsManager.isShowCastEnabled() }
+                                showCast = remember { settingsManager.isShowCastEnabled() },
+                                showLock = remember { settingsManager.isShowLockEnabled() }
                             )
                         }
                     }
@@ -540,7 +541,8 @@ class VideoPlayerActivity : AppCompatActivity() {
                                         }
                                     },
                                     showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
-                                    showCast = remember { settingsManager.isShowCastEnabled() }
+                                    showCast = remember { settingsManager.isShowCastEnabled() },
+                                    showLock = remember { settingsManager.isShowLockEnabled() }
                                 )
                             }
                         }
@@ -622,7 +624,8 @@ fun AnimatedVisibilityScope.VideoOverlay(
     onLockClick: () -> Unit = {},
     isPremium: Boolean = false,
     showFavorites: Boolean = true,
-    showCast: Boolean = true
+    showCast: Boolean = true,
+    showLock: Boolean = true
 ) {
     val context = LocalContext.current
     Box(
@@ -691,22 +694,24 @@ fun AnimatedVisibilityScope.VideoOverlay(
                 Spacer(Modifier.weight(1f))
             }
 
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onLongPress = { onLockClick() }
-                        )
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
-                    contentDescription = if (isLocked) stringResource(R.string.content_desc_unlock) else stringResource(R.string.content_desc_lock),
-                    tint = Color.White.copy(alpha = 0.8f),
-                    modifier = Modifier.size(32.dp)
-                )
+            if (showLock) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onLongPress = { onLockClick() }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                        contentDescription = stringResource(R.string.content_desc_lock),
+                        tint = Color.White.copy(alpha = 0.5f),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
         }
 

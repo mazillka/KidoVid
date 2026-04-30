@@ -20,6 +20,7 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_STICKY_TOP_BAR = "sticky_top_bar"
     private val KEY_SHOW_FAVORITES = "show_favorites"
     private val KEY_SHOW_CAST = "show_cast"
+    private val KEY_SHOW_LOCK = "show_lock"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -124,5 +125,13 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
 
     override fun setShowCastEnabled(enabled: Boolean) {
         getPrefs().edit { putBoolean(KEY_SHOW_CAST, enabled) }
+    }
+
+    override fun isShowLockEnabled(): Boolean {
+        return getPrefs().getBoolean(KEY_SHOW_LOCK, true)
+    }
+
+    override fun setShowLockEnabled(enabled: Boolean) {
+        getPrefs().edit { putBoolean(KEY_SHOW_LOCK, enabled) }
     }
 }

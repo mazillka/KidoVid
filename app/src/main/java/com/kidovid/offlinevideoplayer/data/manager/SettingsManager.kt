@@ -26,4 +26,6 @@ interface SettingsManager {
     fun setShowFavoritesEnabled(enabled: Boolean)
     fun isShowCastEnabled(): Boolean
     fun setShowCastEnabled(enabled: Boolean)
+    fun isShowLockEnabled(): Boolean
+    fun setShowLockEnabled(enabled: Boolean)
 }

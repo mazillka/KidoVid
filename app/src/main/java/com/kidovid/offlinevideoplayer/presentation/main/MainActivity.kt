@@ -303,7 +303,8 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(context, R.string.cache_cleared, Toast.LENGTH_SHORT).show()
                 },
                 onShowFavoritesChanged = { viewModel.setShowFavorites(it) },
-                onShowCastChanged = { viewModel.setShowCast(it) }
+                onShowCastChanged = { viewModel.setShowCast(it) },
+                onShowLockSettingChanged = { viewModel.setShowLockSetting(it) }
             )
         }
     }
@@ -377,7 +378,8 @@ fun MainScreen(
     onSplashFinished: () -> Unit,
     onClearCache: () -> Unit,
     onShowFavoritesChanged: (Boolean) -> Unit,
-    onShowCastChanged: (Boolean) -> Unit
+    onShowCastChanged: (Boolean) -> Unit,
+    onShowLockSettingChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -436,6 +438,8 @@ fun MainScreen(
                             onShowFavoritesChanged = onShowFavoritesChanged,
                             showCast = state.showCast,
                             onShowCastChanged = onShowCastChanged,
+                            showLockSetting = state.showLockSetting,
+                            onShowLockSettingChanged = onShowLockSettingChanged,
                             showPlayerArrows = state.showPlayerArrows,
                             onShowPlayerArrowsChanged = onShowPlayerArrowsChanged,
                             stickyTopBar = state.stickyTopBar,
@@ -793,6 +797,7 @@ fun MainActivityPreview() {
         onSplashFinished = {},
         onClearCache = {},
         onShowFavoritesChanged = {},
-        onShowCastChanged = {}
+        onShowCastChanged = {},
+        onShowLockSettingChanged = {}
     )
 }
