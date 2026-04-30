@@ -301,7 +301,8 @@ class MainActivity : ComponentActivity() {
                 onClearCache = {
                     viewModel.cleanupCache()
                     Toast.makeText(context, R.string.cache_cleared, Toast.LENGTH_SHORT).show()
-                }
+                },
+                onShowFavoritesChanged = { viewModel.setShowFavorites(it) }
             )
         }
     }
@@ -373,7 +374,8 @@ fun MainScreen(
     onGridColumnsLandscapeChanged: (Int) -> Unit,
     onRestorePurchase: () -> Unit,
     onSplashFinished: () -> Unit,
-    onClearCache: () -> Unit
+    onClearCache: () -> Unit,
+    onShowFavoritesChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -428,6 +430,8 @@ fun MainScreen(
                             onRandomPreviewsChanged = {
                                 onRandomPreviewsChanged(it)
                             },
+                            showFavorites = state.showFavorites,
+                            onShowFavoritesChanged = onShowFavoritesChanged,
                             showPlayerArrows = state.showPlayerArrows,
                             onShowPlayerArrowsChanged = onShowPlayerArrowsChanged,
                             stickyTopBar = state.stickyTopBar,
@@ -574,6 +578,7 @@ fun MainScreen(
                                                 video = video,
                                                 getPlaylist = getPlaylist,
                                                 isPremium = state.isPremium,
+                                                showFavorites = state.showFavorites,
                                                 modifier = Modifier
                                                     .fillMaxWidth(),
                                                 onFavoriteLimitReached = {
@@ -782,6 +787,7 @@ fun MainActivityPreview() {
         onGridColumnsPortraitChanged = {},
         onGridColumnsLandscapeChanged = {},
         onSplashFinished = {},
-        onClearCache = {}
+        onClearCache = {},
+        onShowFavoritesChanged = {}
     )
 }

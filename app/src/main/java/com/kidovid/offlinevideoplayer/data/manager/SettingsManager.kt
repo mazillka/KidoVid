@@ -22,4 +22,6 @@ interface SettingsManager {
     fun setShowPlayerArrowsEnabled(enabled: Boolean)
     fun isStickyTopBarEnabled(): Boolean
     fun setStickyTopBarEnabled(enabled: Boolean)
+    fun isShowFavoritesEnabled(): Boolean
+    fun setShowFavoritesEnabled(enabled: Boolean)
 }

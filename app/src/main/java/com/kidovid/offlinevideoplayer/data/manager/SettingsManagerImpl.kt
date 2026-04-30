@@ -12,12 +12,13 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_ROOT_FOLDERS = "root_folders"
     private val KEY_GRID_COLUMNS_PORTRAIT = "grid_columns_portrait"
     private val KEY_GRID_COLUMNS_LANDSCAPE = "grid_columns_landscape"
-    private val KEY_THEME_MODE = "theme_mode" // 0: Dark, 1: Light, 2: OLED, 3: Color
+    private val KEY_THEME_MODE = "theme_mode"
     private val KEY_IS_PREMIUM = "is_premium"
     private val KEY_SLEEP_TIMER = "sleep_timer_minutes"
     private val KEY_RANDOM_PREVIEWS = "random_previews"
     private val KEY_SHOW_PLAYER_ARROWS = "show_player_arrows"
     private val KEY_STICKY_TOP_BAR = "sticky_top_bar"
+    private val KEY_SHOW_FAVORITES = "show_favorites"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -65,11 +66,7 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     }
 
     override fun getRootFolders(): Set<String> {
-        val folders = getPrefs().getStringSet(KEY_ROOT_FOLDERS, null)
-        if (folders == null) {
-            return emptySet()
-        }
-        return folders
+        return getPrefs().getStringSet(KEY_ROOT_FOLDERS, null) ?: emptySet()
     }
 
     override fun setGridColumnsPortrait(columns: Int) {
@@ -110,5 +107,13 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
 
     override fun setStickyTopBarEnabled(enabled: Boolean) {
         getPrefs().edit { putBoolean(KEY_STICKY_TOP_BAR, enabled) }
+    }
+
+    override fun isShowFavoritesEnabled(): Boolean {
+        return getPrefs().getBoolean(KEY_SHOW_FAVORITES, true)
+    }
+
+    override fun setShowFavoritesEnabled(enabled: Boolean) {
+        getPrefs().edit { putBoolean(KEY_SHOW_FAVORITES, enabled) }
     }
 }

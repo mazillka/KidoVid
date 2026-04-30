@@ -68,6 +68,7 @@ fun VideoCard(
     getPlaylist: () -> List<VideoItem>,
     modifier: Modifier = Modifier,
     isPremium: Boolean,
+    showFavorites: Boolean = true,
     onClickOverride: (() -> Unit)? = null,
     onFavoriteLimitReached: (() -> Unit)? = null,
     onFavoriteChanged: ((Boolean) -> Unit)? = null
@@ -162,37 +163,39 @@ fun VideoCard(
                 }
 
                 // Favorite Star Button
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .size(36.dp)
-                        .clickable {
-                            scope.launch {
-                                val currentFavoritesCount = withContext(Dispatchers.IO) {
-                                    com.kidovid.offlinevideoplayer.data.local.VideoDatabase.getDatabase(context).videoDao().getFavoriteVideos().size
-                                }
-                                
-                                if (!isFavorite && !isPremium && currentFavoritesCount >= 3) {
-                                    onFavoriteLimitReached?.invoke()
-                                } else {
-                                    isFavorite = !isFavorite
-                                    onFavoriteChanged?.invoke(isFavorite)
-                                    withContext(Dispatchers.IO) {
-                                        VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(video.filePath, isFavorite)
+                if (showFavorites) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .size(36.dp)
+                            .clickable {
+                                scope.launch {
+                                    val currentFavoritesCount = withContext(Dispatchers.IO) {
+                                        com.kidovid.offlinevideoplayer.data.local.VideoDatabase.getDatabase(context).videoDao().getFavoriteVideos().size
+                                    }
+                                    
+                                    if (!isFavorite && !isPremium && currentFavoritesCount >= 3) {
+                                        onFavoriteLimitReached?.invoke()
+                                    } else {
+                                        isFavorite = !isFavorite
+                                        onFavoriteChanged?.invoke(isFavorite)
+                                        withContext(Dispatchers.IO) {
+                                            VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(video.filePath, isFavorite)
+                                        }
                                     }
                                 }
-                            }
-                        },
-                    color = Color.Black.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(18.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
-                        contentDescription = stringResource(R.string.content_desc_favorite),
-                        tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
-                        modifier = Modifier.padding(6.dp)
-                    )
+                            },
+                        color = Color.Black.copy(alpha = 0.5f),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                            contentDescription = stringResource(R.string.content_desc_favorite),
+                            tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
+                            modifier = Modifier.padding(6.dp)
+                        )
+                    }
                 }
 
                 if (video.duration > 0) {

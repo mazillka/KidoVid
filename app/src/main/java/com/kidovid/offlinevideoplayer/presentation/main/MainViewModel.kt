@@ -52,7 +52,8 @@ data class MainUiState(
     val showPlayerArrows: Boolean = true,
     val gridColumnsPortrait: Int = 0,
     val gridColumnsLandscape: Int = 0,
-    val stickyTopBar: Boolean = true
+    val stickyTopBar: Boolean = true,
+    val showFavorites: Boolean = true
 )
 
 
@@ -74,7 +75,8 @@ class MainViewModel(
             showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
             gridColumnsPortrait = settingsManager.getGridColumnsPortrait(),
             gridColumnsLandscape = settingsManager.getGridColumnsLandscape(),
-            stickyTopBar = settingsManager.isStickyTopBarEnabled()
+            stickyTopBar = settingsManager.isStickyTopBarEnabled(),
+            showFavorites = settingsManager.isShowFavoritesEnabled()
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -193,6 +195,11 @@ class MainViewModel(
         settingsManager.setStickyTopBarEnabled(sticky)
         _uiState.update { it.copy(stickyTopBar = sticky) }
     }
+
+    fun setShowFavorites(show: Boolean) {
+        settingsManager.setShowFavoritesEnabled(show)
+        _uiState.update { it.copy(showFavorites = show) }
+    }
     
     fun clearLoading() {
         _uiState.update { it.copy(isLoading = false) }
@@ -238,10 +245,11 @@ class MainViewModel(
                 }
 
                 // Handle favorites
-                val favorites = allItems.filter { it.isFavorite }
+                val showFavorites = _uiState.value.showFavorites
+                val favorites = if (showFavorites) allItems.filter { it.isFavorite } else emptyList()
                 val favoritesToDisplay = if (!isPremium) favorites.take(3) else favorites
                 
-                val favoriteCategory = if (favoritesToDisplay.isNotEmpty()) {
+                val favoriteCategory = if (showFavorites && favoritesToDisplay.isNotEmpty()) {
                     VideoCategory(
                         name = favoriteCategoryName,
                         videos = favoritesToDisplay

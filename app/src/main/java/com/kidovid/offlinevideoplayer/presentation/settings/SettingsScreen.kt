@@ -81,6 +81,8 @@ import java.io.File
         onShowPlayerArrowsChanged: (Boolean) -> Unit,
         stickyTopBar: Boolean,
         onStickyTopBarChanged: (Boolean) -> Unit,
+        showFavorites: Boolean,
+        onShowFavoritesChanged: (Boolean) -> Unit,
         cacheSize: Long,
         onClearCache: () -> Unit
     ) {
@@ -272,6 +274,9 @@ import java.io.File
                 StickyTopBarOption(stickyTopBar, onStickyTopBarChanged)
 
                 Spacer(Modifier.height(24.dp))
+                ShowFavoritesOption(showFavorites, onShowFavoritesChanged)
+
+                Spacer(Modifier.height(24.dp))
                 StorageOptimizationOption(cacheSize, onClearCache)
 
                 Spacer(Modifier.height(32.dp))
@@ -372,6 +377,38 @@ import java.io.File
                 )
                 Text(
                     stringResource(R.string.subtitle_sticky_top_bar),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChanged
+            )
+        }
+    }
+
+    @Composable
+    fun ShowFavoritesOption(
+        enabled: Boolean,
+        onEnabledChanged: (Boolean) -> Unit
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEnabledChanged(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.label_show_favorites),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    stringResource(R.string.subtitle_show_favorites),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     fontSize = 14.sp
                 )

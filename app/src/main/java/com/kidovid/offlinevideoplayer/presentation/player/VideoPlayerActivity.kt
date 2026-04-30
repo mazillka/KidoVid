@@ -456,7 +456,8 @@ class VideoPlayerActivity : ComponentActivity() {
                                     if (isLocked) {
                                         Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
                                     }
-                                }
+                                },
+                                showFavorites = remember { settingsManager.isShowFavoritesEnabled() }
                             )
                         }
                     }
@@ -523,11 +524,12 @@ class VideoPlayerActivity : ComponentActivity() {
                                     onVideoSelected = {},
                                     isLocked = isLocked,
                                     onLockClick = { 
-                                    isLocked = !isLocked 
-                                    if (isLocked) {
-                                        Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
-                                    }
-                                }
+                                        isLocked = !isLocked 
+                                        if (isLocked) {
+                                            Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    showFavorites = remember { settingsManager.isShowFavoritesEnabled() }
                                 )
                             }
                         }
@@ -568,6 +570,7 @@ class VideoPlayerActivity : ComponentActivity() {
                                             video = video,
                                             getPlaylist = { playlistState },
                                             isPremium = isPremium,
+                                            showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
                                             modifier = Modifier.fillMaxWidth(),
                                             onClickOverride = { playVideo(video) }
                                         )
@@ -606,7 +609,8 @@ fun AnimatedVisibilityScope.VideoOverlay(
     onVideoSelected: (VideoItem) -> Unit = {},
     isLocked: Boolean = false,
     onLockClick: () -> Unit = {},
-    isPremium: Boolean = false
+    isPremium: Boolean = false,
+    showFavorites: Boolean = true
 ) {
     val context = LocalContext.current
     Box(
@@ -651,13 +655,15 @@ fun AnimatedVisibilityScope.VideoOverlay(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onFavoriteToggle) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
-                        contentDescription = stringResource(R.string.content_desc_favorite),
-                        tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
+                if (showFavorites) {
+                    IconButton(onClick = onFavoriteToggle) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                            contentDescription = stringResource(R.string.content_desc_favorite),
+                            tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
                 }
             } else {
                 Spacer(Modifier.weight(1f))
