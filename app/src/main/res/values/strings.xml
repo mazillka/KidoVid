@@ -83,4 +83,6 @@
     <string name="subtitle_sticky_top_bar">Keep the categories bar fixed at the top while scrolling</string>
     <string name="label_show_favorites">Show Favorites</string>
     <string name="subtitle_show_favorites">Enable favorite videos and the favorites category</string>
+    <string name="label_show_cast">Chromecast Support</string>
+    <string name="subtitle_show_cast">Show cast button in video player</string>
 </resources>

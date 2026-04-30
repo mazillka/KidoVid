@@ -83,6 +83,8 @@ import java.io.File
         onStickyTopBarChanged: (Boolean) -> Unit,
         showFavorites: Boolean,
         onShowFavoritesChanged: (Boolean) -> Unit,
+        showCast: Boolean,
+        onShowCastChanged: (Boolean) -> Unit,
         cacheSize: Long,
         onClearCache: () -> Unit
     ) {
@@ -277,6 +279,9 @@ import java.io.File
                 ShowFavoritesOption(showFavorites, onShowFavoritesChanged)
 
                 Spacer(Modifier.height(24.dp))
+                ShowCastOption(showCast, onShowCastChanged)
+
+                Spacer(Modifier.height(24.dp))
                 StorageOptimizationOption(cacheSize, onClearCache)
 
                 Spacer(Modifier.height(32.dp))
@@ -409,6 +414,38 @@ import java.io.File
                 )
                 Text(
                     stringResource(R.string.subtitle_show_favorites),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChanged
+            )
+        }
+    }
+
+    @Composable
+    fun ShowCastOption(
+        enabled: Boolean,
+        onEnabledChanged: (Boolean) -> Unit
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEnabledChanged(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.label_show_cast),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    stringResource(R.string.subtitle_show_cast),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     fontSize = 14.sp
                 )

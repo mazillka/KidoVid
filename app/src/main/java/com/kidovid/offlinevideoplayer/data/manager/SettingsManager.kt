@@ -24,4 +24,6 @@ interface SettingsManager {
     fun setStickyTopBarEnabled(enabled: Boolean)
     fun isShowFavoritesEnabled(): Boolean
     fun setShowFavoritesEnabled(enabled: Boolean)
+    fun isShowCastEnabled(): Boolean
+    fun setShowCastEnabled(enabled: Boolean)
 }

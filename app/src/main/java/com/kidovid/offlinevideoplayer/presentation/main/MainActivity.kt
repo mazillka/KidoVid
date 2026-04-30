@@ -12,7 +12,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -126,7 +126,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     private lateinit var billingManager: BillingManager
     private val viewModel: MainViewModel by lazy {
         androidx.lifecycle.ViewModelProvider(this, MainViewModel.Factory)[MainViewModel::class.java]
@@ -187,7 +187,7 @@ class MainActivity : ComponentActivity() {
                 if (sleepTimerEndTime > 0L) {
                     val remaining = sleepTimerEndTime - System.currentTimeMillis()
                     if (remaining <= 0L) {
-                        (context as? ComponentActivity)?.finish()
+                        (context as? AppCompatActivity)?.finish()
                         return@LaunchedEffect
                     }
 
@@ -205,7 +205,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         delay(remaining)
                     }
-                    (context as? ComponentActivity)?.finish()
+                    (context as? AppCompatActivity)?.finish()
                 }
             }
 
@@ -302,7 +302,8 @@ class MainActivity : ComponentActivity() {
                     viewModel.cleanupCache()
                     Toast.makeText(context, R.string.cache_cleared, Toast.LENGTH_SHORT).show()
                 },
-                onShowFavoritesChanged = { viewModel.setShowFavorites(it) }
+                onShowFavoritesChanged = { viewModel.setShowFavorites(it) },
+                onShowCastChanged = { viewModel.setShowCast(it) }
             )
         }
     }
@@ -375,7 +376,8 @@ fun MainScreen(
     onRestorePurchase: () -> Unit,
     onSplashFinished: () -> Unit,
     onClearCache: () -> Unit,
-    onShowFavoritesChanged: (Boolean) -> Unit
+    onShowFavoritesChanged: (Boolean) -> Unit,
+    onShowCastChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -432,6 +434,8 @@ fun MainScreen(
                             },
                             showFavorites = state.showFavorites,
                             onShowFavoritesChanged = onShowFavoritesChanged,
+                            showCast = state.showCast,
+                            onShowCastChanged = onShowCastChanged,
                             showPlayerArrows = state.showPlayerArrows,
                             onShowPlayerArrowsChanged = onShowPlayerArrowsChanged,
                             stickyTopBar = state.stickyTopBar,
@@ -788,6 +792,7 @@ fun MainActivityPreview() {
         onGridColumnsLandscapeChanged = {},
         onSplashFinished = {},
         onClearCache = {},
-        onShowFavoritesChanged = {}
+        onShowFavoritesChanged = {},
+        onShowCastChanged = {}
     )
 }

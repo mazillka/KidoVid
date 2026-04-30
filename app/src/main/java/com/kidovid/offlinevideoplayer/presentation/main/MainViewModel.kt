@@ -53,7 +53,8 @@ data class MainUiState(
     val gridColumnsPortrait: Int = 0,
     val gridColumnsLandscape: Int = 0,
     val stickyTopBar: Boolean = true,
-    val showFavorites: Boolean = true
+    val showFavorites: Boolean = true,
+    val showCast: Boolean = true
 )
 
 
@@ -76,7 +77,8 @@ class MainViewModel(
             gridColumnsPortrait = settingsManager.getGridColumnsPortrait(),
             gridColumnsLandscape = settingsManager.getGridColumnsLandscape(),
             stickyTopBar = settingsManager.isStickyTopBarEnabled(),
-            showFavorites = settingsManager.isShowFavoritesEnabled()
+            showFavorites = settingsManager.isShowFavoritesEnabled(),
+            showCast = settingsManager.isShowCastEnabled()
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -199,6 +201,11 @@ class MainViewModel(
     fun setShowFavorites(show: Boolean) {
         settingsManager.setShowFavoritesEnabled(show)
         _uiState.update { it.copy(showFavorites = show) }
+    }
+
+    fun setShowCast(show: Boolean) {
+        settingsManager.setShowCastEnabled(show)
+        _uiState.update { it.copy(showCast = show) }
     }
     
     fun clearLoading() {

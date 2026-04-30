@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -122,9 +122,11 @@ import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.mediarouter.app.MediaRouteButton
+import com.google.android.gms.cast.framework.CastButtonFactory
 import java.io.File
 
-class VideoPlayerActivity : ComponentActivity() {
+class VideoPlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
 
     private fun hideSystemBars() {
@@ -150,6 +152,13 @@ class VideoPlayerActivity : ComponentActivity() {
     @Suppress("DEPRECATION", "UNCHECKED_CAST")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Initialize CastContext to avoid crash on first use of MediaRouteButton
+        try {
+            com.google.android.gms.cast.framework.CastContext.getSharedInstance(this)
+        } catch (e: Exception) {
+            android.util.Log.e("VideoPlayerActivity", "CastContext initialization failed", e)
+        }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
@@ -457,7 +466,8 @@ class VideoPlayerActivity : ComponentActivity() {
                                         Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
                                     }
                                 },
-                                showFavorites = remember { settingsManager.isShowFavoritesEnabled() }
+                                showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
+                                showCast = remember { settingsManager.isShowCastEnabled() }
                             )
                         }
                     }
@@ -529,7 +539,8 @@ class VideoPlayerActivity : ComponentActivity() {
                                             Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
                                         }
                                     },
-                                    showFavorites = remember { settingsManager.isShowFavoritesEnabled() }
+                                    showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
+                                    showCast = remember { settingsManager.isShowCastEnabled() }
                                 )
                             }
                         }
@@ -610,7 +621,8 @@ fun AnimatedVisibilityScope.VideoOverlay(
     isLocked: Boolean = false,
     onLockClick: () -> Unit = {},
     isPremium: Boolean = false,
-    showFavorites: Boolean = true
+    showFavorites: Boolean = true,
+    showCast: Boolean = true
 ) {
     val context = LocalContext.current
     Box(
@@ -664,6 +676,16 @@ fun AnimatedVisibilityScope.VideoOverlay(
                             modifier = Modifier.size(32.dp)
                         )
                     }
+                }
+                if (showCast) {
+                    AndroidView(
+                        factory = { context ->
+                            MediaRouteButton(context).apply {
+                                CastButtonFactory.setUpMediaRouteButton(context, this)
+                            }
+                        },
+                        modifier = Modifier.size(32.dp)
+                    )
                 }
             } else {
                 Spacer(Modifier.weight(1f))
