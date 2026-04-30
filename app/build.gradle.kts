@@ -7,8 +7,8 @@ plugins {
 
 val appName = "KidoVid"
 val packageName = "com.kidovid.offlinevideoplayer"
-val appVersionCode = 7
-val appVersionName = "2026.4.28-($appVersionCode)"
+val appVersionCode = 8
+val appVersionName = "2026.4.29-($appVersionCode)"
 
 // Set base name for all outputs (including AAB)
 base {
