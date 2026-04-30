@@ -11,5 +11,6 @@ data class VideoItem(
     val lastPosition: Long = 0,
     val duration: Long = 0,
     val previewTimestamp: Long = -1L,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val fileSize: Long = 0L
 ) : Serializable

@@ -59,13 +59,13 @@ private val ColorfulColorScheme = lightColorScheme(
 
 @Composable
 fun KidsFriendlyVideoPlayerTheme(
-    themeMode: SettingsManager.ThemeMode = SettingsManager.ThemeMode.DARK,
+    themeMode: ThemeMode = ThemeMode.DARK,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when (themeMode) {
-        SettingsManager.ThemeMode.LIGHT -> LightColorScheme
-        SettingsManager.ThemeMode.OLED -> OledColorScheme
-        SettingsManager.ThemeMode.COLOR -> ColorfulColorScheme
+        ThemeMode.LIGHT -> LightColorScheme
+        ThemeMode.OLED -> OledColorScheme
+        ThemeMode.COLOR -> ColorfulColorScheme
         else -> DarkColorScheme
     }
     
@@ -78,7 +78,7 @@ fun KidsFriendlyVideoPlayerTheme(
             @Suppress("DEPRECATION")
             window.statusBarColor = colorScheme.background.toArgb()
             insetsController.isAppearanceLightStatusBars =
-                themeMode == SettingsManager.ThemeMode.LIGHT || themeMode == SettingsManager.ThemeMode.COLOR
+                themeMode == ThemeMode.LIGHT || themeMode == ThemeMode.COLOR
         }
     }
 

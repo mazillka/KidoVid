@@ -7,8 +7,8 @@ plugins {
 
 val appName = "KidoVid"
 val packageName = "com.kidovid.offlinevideoplayer"
-val appVersionCode = 7
-val appVersionName = "2026.4.28-($appVersionCode)"
+val appVersionCode = 8
+val appVersionName = "2026.4.29-($appVersionCode)"
 
 // Set base name for all outputs (including AAB)
 base {
@@ -89,6 +89,7 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
@@ -108,6 +109,9 @@ dependencies {
     // Migration to Media3
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.androidx.media3.cast)
+    implementation(libs.play.services.cast.framework)
+    implementation(libs.androidx.mediarouter)
 
     implementation(libs.coil.compose)
     implementation(libs.coil.video)

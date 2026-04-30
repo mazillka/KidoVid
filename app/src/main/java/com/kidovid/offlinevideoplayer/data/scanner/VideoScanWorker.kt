@@ -13,12 +13,17 @@ class VideoScanWorker(
     workerParams: WorkerParameters
 ) : CoroutineWorker(context, workerParams) {
 
-    override suspend fun doWork(): ListenableWorker.Result {
-        val folders = SettingsManager.getRootFolders(applicationContext)
-        val isPremium = SettingsManager.isPremium(applicationContext)
+    override suspend fun doWork(): Result {
+        val app = applicationContext as com.kidovid.offlinevideoplayer.App
+        val container = app.container
+        val settingsManager = container.settingsManager
+        val videoScanner = container.videoScanner
+
+        val folders = settingsManager.getRootFolders()
+        val isPremium = settingsManager.isPremium()
 
         if (folders.isEmpty()) {
-            return ListenableWorker.Result.success()
+            return Result.success()
         }
 
         return try {
@@ -26,10 +31,10 @@ class VideoScanWorker(
             
             // We don't really need to collect and update UI from here,
             // but running the scan will update the database via VideoScanner's internal logic.
-            VideoScanner.scanCategories(applicationContext, folders, isPremium).collect()
+            videoScanner.scanCategories(applicationContext, folders, isPremium).collect { }
             
             Log.d("VideoScanWorker", "Background scan completed successfully")
-            ListenableWorker.Result.success()
+            Result.success()
         } catch (e: Exception) {
             Log.e("VideoScanWorker", "Background scan failed", e)
             ListenableWorker.Result.retry()

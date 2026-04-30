@@ -1,5 +1,7 @@
 package com.kidovid.offlinevideoplayer.presentation.main
 
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,7 +12,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -76,6 +78,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,17 +126,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     private lateinit var billingManager: BillingManager
     private val viewModel: MainViewModel by lazy {
-        androidx.lifecycle.ViewModelProvider(this)[MainViewModel::class.java]
+        androidx.lifecycle.ViewModelProvider(this, MainViewModel.Factory)[MainViewModel::class.java]
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        billingManager = BillingManager(this)
+        val settingsManager = (application as com.kidovid.offlinevideoplayer.App).container.settingsManager
+        billingManager = BillingManager(this, settingsManager)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -171,13 +175,25 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            LaunchedEffect(state.sleepTimer) {
-                if (state.sleepTimer > 0) {
-                    val totalMillis = state.sleepTimer * 60 * 1000L
-                    val warningThreshold = 60 * 1000L // 1 minute warning
+            // Sleep timer end-time is stored via rememberSaveable so it
+            // survives orientation/configuration changes without resetting.
+            val sleepTimerEndTime = rememberSaveable(state.sleepTimer) {
+                if (state.sleepTimer > 0)
+                    System.currentTimeMillis() + state.sleepTimer * 60 * 1000L
+                else 0L
+            }
 
-                    if (totalMillis > warningThreshold) {
-                        delay(totalMillis - warningThreshold)
+            LaunchedEffect(sleepTimerEndTime) {
+                if (sleepTimerEndTime > 0L) {
+                    val remaining = sleepTimerEndTime - System.currentTimeMillis()
+                    if (remaining <= 0L) {
+                        (context as? AppCompatActivity)?.finish()
+                        return@LaunchedEffect
+                    }
+
+                    val warningThreshold = 60_000L // 1 minute warning
+                    if (remaining > warningThreshold) {
+                        delay(remaining - warningThreshold)
                         withContext(Dispatchers.Main) {
                             Toast.makeText(
                                 context,
@@ -187,9 +203,9 @@ class MainActivity : ComponentActivity() {
                         }
                         delay(warningThreshold)
                     } else {
-                        delay(totalMillis)
+                        delay(remaining)
                     }
-                    (context as? ComponentActivity)?.finish()
+                    (context as? AppCompatActivity)?.finish()
                 }
             }
 
@@ -235,13 +251,6 @@ class MainActivity : ComponentActivity() {
 
             splashScreen.setKeepOnScreenCondition { false }
 
-            var gridColumnsPortrait by remember {
-                mutableIntStateOf(SettingsManager.getGridColumnsPortrait(context))
-            }
-            var gridColumnsLandscape by remember {
-                mutableIntStateOf(SettingsManager.getGridColumnsLandscape(context))
-            }
-
             MainScreen(
                 state = state,
                 hasPermission = hasPermission,
@@ -262,7 +271,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onShowSettings = { viewModel.setShowSettings(it) },
-                onUpdateFolders = { viewModel.updateFolders(it) },
+                onRemoveFolder = { viewModel.removeFolder(it) },
                 onThemeModeChanged = { viewModel.setThemeMode(it) },
                 onPremiumChanged = {
                     if (BuildConfig.IS_TEST_MODE) {
@@ -273,18 +282,16 @@ class MainActivity : ComponentActivity() {
                 },
                 onSleepTimerChanged = { viewModel.setSleepTimer(it) },
                 onRandomPreviewsChanged = { viewModel.setRandomPreviews(it) },
+                onShowPlayerArrowsChanged = { viewModel.setShowPlayerArrows(it) },
+                onStickyTopBarChanged = { viewModel.setStickyTopBar(it) },
                 onCategorySelected = { viewModel.selectCategory(it) },
                 onShowLock = { viewModel.setShowLock(it) },
                 onClearLoading = { viewModel.clearLoading() },
-                gridColumnsPortrait = gridColumnsPortrait,
-                gridColumnsLandscape = gridColumnsLandscape,
                 onGridColumnsPortraitChanged = {
-                    gridColumnsPortrait = it
-                    SettingsManager.setGridColumnsPortrait(context, it)
+                    viewModel.setGridColumnsPortrait(it)
                 },
                 onGridColumnsLandscapeChanged = {
-                    gridColumnsLandscape = it
-                    SettingsManager.setGridColumnsLandscape(context, it)
+                    viewModel.setGridColumnsLandscape(it)
                 },
                 onRestorePurchase = {
                     billingManager.restorePurchases()
@@ -294,8 +301,18 @@ class MainActivity : ComponentActivity() {
                 onClearCache = {
                     viewModel.cleanupCache()
                     Toast.makeText(context, R.string.cache_cleared, Toast.LENGTH_SHORT).show()
-                }
+                },
+                onShowFavoritesChanged = { viewModel.setShowFavorites(it) },
+                onShowCastChanged = { viewModel.setShowCast(it) },
+                onShowLockSettingChanged = { viewModel.setShowLockSetting(it) }
             )
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (::billingManager.isInitialized) {
+            billingManager.destroy()
         }
     }
 }
@@ -345,27 +362,30 @@ fun MainScreen(
     onPermissionLaunch: () -> Unit,
     onFolderPickerLaunch: () -> Unit,
     onShowSettings: (Boolean) -> Unit,
-    onUpdateFolders: (Set<String>) -> Unit,
-    onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit,
+    onRemoveFolder: (String) -> Unit,
+    onThemeModeChanged: (ThemeMode) -> Unit,
     onPremiumChanged: (Boolean) -> Unit,
     onSleepTimerChanged: (Int) -> Unit,
     onRandomPreviewsChanged: (Boolean) -> Unit,
+    onShowPlayerArrowsChanged: (Boolean) -> Unit,
+    onStickyTopBarChanged: (Boolean) -> Unit,
     onCategorySelected: (VideoCategory?) -> Unit,
     onShowLock: (Boolean) -> Unit,
     onClearLoading: () -> Unit,
-    gridColumnsPortrait: Int,
-    gridColumnsLandscape: Int,
     onGridColumnsPortraitChanged: (Int) -> Unit,
     onGridColumnsLandscapeChanged: (Int) -> Unit,
     onRestorePurchase: () -> Unit,
     onSplashFinished: () -> Unit,
-    onClearCache: () -> Unit
+    onClearCache: () -> Unit,
+    onShowFavoritesChanged: (Boolean) -> Unit,
+    onShowCastChanged: (Boolean) -> Unit,
+    onShowLockSettingChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val currentGridColumns = if (isLandscape) gridColumnsLandscape else gridColumnsPortrait
-    val currentTheme = if (state.isPremium) state.themeMode else SettingsManager.ThemeMode.COLOR
+    val columns = if (isLandscape) state.gridColumnsLandscape else state.gridColumnsPortrait
+    val currentTheme = if (state.isPremium) state.themeMode else ThemeMode.COLOR
     
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -387,9 +407,7 @@ fun MainScreen(
                         SettingsScreen(
                             onBack = { onShowSettings(false) },
                             folders = state.folders,
-                            onFoldersChanged = {
-                                onUpdateFolders(it)
-                            },
+                            onRemoveFolder = onRemoveFolder,
                             onAddFolderClick = {
                                 if (hasPermission) {
                                     onFolderPickerLaunch()
@@ -397,9 +415,9 @@ fun MainScreen(
                                     onPermissionLaunch()
                                 }
                             },
-                            gridColumnsPortrait = gridColumnsPortrait,
+                            gridColumnsPortrait = state.gridColumnsPortrait,
                             onGridColumnsPortraitChanged = onGridColumnsPortraitChanged,
-                            gridColumnsLandscape = gridColumnsLandscape,
+                            gridColumnsLandscape = state.gridColumnsLandscape,
                             onGridColumnsLandscapeChanged = onGridColumnsLandscapeChanged,
                             themeMode = state.themeMode,
                             onThemeModeChanged = {
@@ -416,6 +434,16 @@ fun MainScreen(
                             onRandomPreviewsChanged = {
                                 onRandomPreviewsChanged(it)
                             },
+                            showFavorites = state.showFavorites,
+                            onShowFavoritesChanged = onShowFavoritesChanged,
+                            showCast = state.showCast,
+                            onShowCastChanged = onShowCastChanged,
+                            showLockSetting = state.showLockSetting,
+                            onShowLockSettingChanged = onShowLockSettingChanged,
+                            showPlayerArrows = state.showPlayerArrows,
+                            onShowPlayerArrowsChanged = onShowPlayerArrowsChanged,
+                            stickyTopBar = state.stickyTopBar,
+                            onStickyTopBarChanged = onStickyTopBarChanged,
                             cacheSize = state.cacheSize,
                             onClearCache = onClearCache
                         )
@@ -449,14 +477,14 @@ fun MainScreen(
                                 .fillMaxSize()
                                 .padding(paddingValues)
                         ) {
-                            KidsTopBar(
-                                categories = state.categories,
-                                selectedCategory = state.selectedCategory,
-                                onCategorySelected = {
-                                    onCategorySelected(it)
-                                },
-                                onSettingsClicked = { onShowLock(true) }
-                            )
+                            if (state.stickyTopBar) {
+                                KidsTopBar(
+                                    categories = state.categories,
+                                    selectedCategory = state.selectedCategory,
+                                    onCategorySelected = onCategorySelected,
+                                    onSettingsClicked = { onShowLock(true) }
+                                )
+                            }
 
                             if (state.folders.isEmpty() && !state.isLoading) {
                                 Column(
@@ -507,14 +535,25 @@ fun MainScreen(
                                 Box(modifier = Modifier.fillMaxSize()) {
                                     LazyVerticalGrid(
                                         state = gridState,
-                                        columns = if (currentGridColumns == 0) GridCells.Adaptive(
+                                        columns = if (columns == 0) GridCells.Adaptive(
                                             minSize = 240.dp
-                                        ) else GridCells.Fixed(currentGridColumns),
+                                        ) else GridCells.Fixed(columns),
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(16.dp),
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(24.dp)
                                     ) {
+                                        if (!state.stickyTopBar) {
+                                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                                KidsTopBar(
+                                                    categories = state.categories,
+                                                    selectedCategory = state.selectedCategory,
+                                                    onCategorySelected = onCategorySelected,
+                                                    onSettingsClicked = { onShowLock(true) }
+                                                )
+                                            }
+                                        }
+                                        
                                         if (state.categories.isEmpty() && !state.isLoading) {
                                             item(
                                                 span = { GridItemSpan(maxLineSpan) },
@@ -546,6 +585,8 @@ fun MainScreen(
                                             VideoCard(
                                                 video = video,
                                                 getPlaylist = getPlaylist,
+                                                isPremium = state.isPremium,
+                                                showFavorites = state.showFavorites,
                                                 modifier = Modifier
                                                     .fillMaxWidth(),
                                                 onFavoriteLimitReached = {
@@ -596,8 +637,7 @@ fun MainScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
-                                .clickable(enabled = true, onClick = onRestorePurchase),
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -741,20 +781,23 @@ fun MainActivityPreview() {
         onPermissionLaunch = {},
         onFolderPickerLaunch = {},
         onShowSettings = {},
-        onUpdateFolders = {},
+        onRemoveFolder = {},
         onThemeModeChanged = {},
         onPremiumChanged = {},
         onRestorePurchase = {},
         onSleepTimerChanged = {},
         onRandomPreviewsChanged = {},
+        onShowPlayerArrowsChanged = {},
+        onStickyTopBarChanged = {},
         onCategorySelected = {},
         onShowLock = {},
         onClearLoading = {},
-        gridColumnsPortrait = 2,
-        gridColumnsLandscape = 4,
         onGridColumnsPortraitChanged = {},
         onGridColumnsLandscapeChanged = {},
         onSplashFinished = {},
-        onClearCache = {}
+        onClearCache = {},
+        onShowFavoritesChanged = {},
+        onShowCastChanged = {},
+        onShowLockSettingChanged = {}
     )
 }

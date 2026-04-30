@@ -54,14 +54,21 @@
     <string name="content_desc_favorite">Favorite</string>
     <string name="label_more_videos">More videos</string>
     <string name="content_desc_back">Back</string>
+    <string name="label_lock">Lock</string>
+    <string name="label_unlock">Unlock</string>
+    <string name="content_desc_lock">Lock screen</string>
+    <string name="content_desc_unlock">Unlock screen</string>
+    <string name="toast_screen_locked">Screen is locked</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="theme_oled">OLED</string>
     <string name="theme_color">Color</string>
     <string name="label_random_previews">Random Previews</string>
     <string name="subtitle_random_previews">Show random frames as thumbnails</string>
+    <string name="label_player_arrows">Player Arrows</string>
+    <string name="subtitle_player_arrows">Show previous/next video buttons</string>
     <string name="scanning_folder">Scanning: %1$s</string>
-    <string name="scanning_searching">Searching for videos...</string>
+    <string name="scanning_searching">Searching for videos&#8230;</string>
     <string name="welcome_title">Welcome to KidoVid \n Offline Video Player \n for Kids</string>
     <string name="welcome_desc">Please select a folder containing your kid\'s favorite videos to get started.</string>
     <string name="btn_select_folder">Select Video Folder</string>
@@ -72,4 +79,12 @@
     <string name="subtitle_clear_cache">Delete thumbnails for missing videos</string>
     <string name="label_cache_usage">Memory usage: %1$s</string>
     <string name="cache_cleared">Thumbnail cache cleared</string>
+    <string name="label_sticky_top_bar">Sticky Top Bar</string>
+    <string name="subtitle_sticky_top_bar">Keep the categories bar fixed at the top while scrolling</string>
+    <string name="label_show_favorites">Show Favorites</string>
+    <string name="subtitle_show_favorites">Enable favorite videos and the favorites category</string>
+    <string name="label_show_cast">Chromecast Support</string>
+    <string name="subtitle_show_cast">Show cast button in video player</string>
+    <string name="label_show_lock">Parental Lock Button</string>
+    <string name="subtitle_show_lock">Show the lock button in the video player</string>
 </resources>

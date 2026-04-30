@@ -13,6 +13,9 @@
         </intent>
     </queries>
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <application
         android:name="com.kidovid.offlinevideoplayer.App"
         android:allowBackup="true"
@@ -23,6 +26,10 @@
         android:largeHeap="true"
         android:resizeableActivity="false"
         android:theme="@style/Theme.KidoVidOfflineVideoPlayer">
+
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.kidovid.offlinevideoplayer.data.cast.CastOptionsProvider" />
 
         <activity
             android:name="com.kidovid.offlinevideoplayer.presentation.main.MainActivity"

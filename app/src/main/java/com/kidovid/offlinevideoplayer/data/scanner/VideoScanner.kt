@@ -29,17 +29,19 @@ sealed class ScanUpdate {
     data class CategoryFound(val category: VideoCategory) : ScanUpdate()
 }
 
-object VideoScanner {
+class VideoScanner(
+    private val videoDao: VideoDao,
+    private val settingsManager: SettingsManager
+) {
+    private val VIDEO_WITHOUT_PREMIUM = 10
 
-    private const val PARALLEL_WORKERS = 4
-    private const val THUMBNAIL_QUALITY = 60
-    private const val DB_CHUNK_SIZE = 500
+    private val PARALLEL_WORKERS = 4
+    private val THUMBNAIL_QUALITY = 60
+    private val DB_CHUNK_SIZE = 500
 
     private val supportedExtensions = setOf("mp4", "mkv", "avi", "mov", "webm", "m4v", "3gp", "ts", "flv", "wmv")
 
     fun scanCategories(context: Context, rootUris: Set<String>, isPremium: Boolean): Flow<ScanUpdate> = flow {
-        val database = VideoDatabase.getDatabase(context)
-        val videoDao = database.videoDao()
         var totalVideosFound = 0
 
         Log.d("VideoScanner", "Starting scan for ${rootUris.size} root folders")
@@ -83,25 +85,79 @@ object VideoScanner {
         val totalToProcess = allFilesToProcess.size
         Log.d("VideoScanner", "Found $totalToProcess videos to process")
 
+        // Fetch all existing videos to preserve metadata and cleanup
+        val allExistingVideos = videoDao.getAllVideos()
+        val existingPaths = allExistingVideos.map { it.filePath }.toSet()
+
+        // --- Deduplication Phase ---
+        val uniqueFilesToProcess = mutableListOf<Pair<Any, String>>()
+        val seenSignatures = mutableSetOf<String>()
+
+        // 1. Prioritize files that are already in the database
+        val remainingFiles = mutableListOf<Pair<Any, String>>()
+        for (item in allFilesToProcess) {
+            val fileObj = item.first
+            val path = if (fileObj is DocumentFile) fileObj.uri.toString() else (fileObj as File).absolutePath
+            
+            if (path in existingPaths) {
+                val name = if (fileObj is DocumentFile) fileObj.name ?: "" else (fileObj as File).name
+                val size = if (fileObj is DocumentFile) fileObj.length() else (fileObj as File).length()
+                val signature = "${name}_${size}"
+                
+                if (seenSignatures.add(signature)) {
+                    uniqueFilesToProcess.add(item)
+                }
+            } else {
+                remainingFiles.add(item)
+            }
+        }
+
+        // 2. Process remaining (new) files
+        for (item in remainingFiles) {
+            val fileObj = item.first
+            val name = if (fileObj is DocumentFile) fileObj.name ?: "" else (fileObj as File).name
+            val size = if (fileObj is DocumentFile) fileObj.length() else (fileObj as File).length()
+            val signature = "${name}_${size}"
+            
+            if (seenSignatures.add(signature)) {
+                uniqueFilesToProcess.add(item)
+            } else {
+                Log.d("VideoScanner", "Skipped duplicate file: $name ($size bytes)")
+            }
+        }
+
+        val uniqueTotal = uniqueFilesToProcess.size
+        Log.d("VideoScanner", "Found $uniqueTotal unique videos to process after deduplication")
+
         // Phase 2: Bulk-load DB cache to avoid N individual SELECT queries
-        val allPaths = allFilesToProcess.map { (fileObj, _) ->
+        val allPaths = uniqueFilesToProcess.map { (fileObj, _) ->
             if (fileObj is DocumentFile) fileObj.uri.toString() else (fileObj as File).absolutePath
         }
+        val uniquePathsSet = allPaths.toSet()
         val dbCache = buildDbCache(videoDao, allPaths)
         Log.d("VideoScanner", "DB cache loaded: ${dbCache.size} existing entries")
 
+        // --- Cleanup Phase: Delete removed/duplicated files from DB ---
+        val pathsToDelete = allExistingVideos.filter { it.filePath !in uniquePathsSet }.map { it.filePath }
+        if (pathsToDelete.isNotEmpty()) {
+            Log.d("VideoScanner", "Cleaning up ${pathsToDelete.size} stale/duplicate entries from DB")
+            for (chunk in pathsToDelete.chunked(DB_CHUNK_SIZE)) {
+                videoDao.deleteVideosByPaths(chunk)
+            }
+        }
+
         // Phase 3: Process videos in parallel batches
         val categoriesMap = mutableMapOf<String, MutableList<VideoItem>>()
-        val isRandom = SettingsManager.isRandomPreviewsEnabled(context)
+        val isRandom = settingsManager.isRandomPreviewsEnabled()
 
-        val batches = allFilesToProcess.chunked(PARALLEL_WORKERS)
+        val batches = uniqueFilesToProcess.chunked(PARALLEL_WORKERS)
         var processedCount = 0
 
         for (batch in batches) {
             yield()
 
             // Check non-premium limit
-            if (!isPremium && totalVideosFound >= 10) break
+            if (!isPremium && totalVideosFound >= VIDEO_WITHOUT_PREMIUM) break
 
             val results = coroutineScope {
                 batch.map { (fileObj, categoryName) ->
@@ -129,7 +185,7 @@ object VideoScanner {
 
             for (result in results) {
                 if (result == null) continue
-                if (!isPremium && totalVideosFound >= 7) break
+                if (!isPremium && totalVideosFound >= VIDEO_WITHOUT_PREMIUM) break
 
                 val (videoItem, categoryName, newEntity) = result
                 currentFolderName = categoryName
@@ -190,7 +246,8 @@ object VideoScanner {
                     lastPosition = entity.lastPosition,
                     duration = entity.duration,
                     previewTimestamp = entity.previewTimestamp,
-                    isFavorite = entity.isFavorite
+                    isFavorite = entity.isFavorite,
+                    fileSize = entity.fileSize
                 )
             }
         }
@@ -212,7 +269,8 @@ object VideoScanner {
                 lastPosition = 0L,
                 duration = duration,
                 previewTimestamp = 0L,
-                isFavorite = false
+                isFavorite = false,
+                fileSize = fileObj.length()
             )
             val entity = VideoEntity(
                 filePath = path,
@@ -224,7 +282,8 @@ object VideoScanner {
                 folderPath = fileObj.parentFile?.uri?.toString() ?: "",
                 lastModified = fileObj.lastModified(),
                 categoryName = categoryName,
-                isFavorite = false
+                isFavorite = false,
+                fileSize = fileObj.length()
             )
             item to entity
         } else {
@@ -237,7 +296,8 @@ object VideoScanner {
                 lastPosition = 0L,
                 duration = duration,
                 previewTimestamp = 0L,
-                isFavorite = false
+                isFavorite = false,
+                fileSize = file.length()
             )
             val entity = VideoEntity(
                 filePath = file.absolutePath,
@@ -249,7 +309,8 @@ object VideoScanner {
                 folderPath = file.parent ?: "",
                 lastModified = file.lastModified(),
                 categoryName = categoryName,
-                isFavorite = false
+                isFavorite = false,
+                fileSize = file.length()
             )
             item to entity
         }
@@ -446,7 +507,6 @@ object VideoScanner {
      * Deletes thumbnails for videos that are no longer tracked in the database.
      */
     suspend fun cleanupUnusedThumbnails(context: Context) {
-        val videoDao = VideoDatabase.getDatabase(context).videoDao()
         val allVideos = videoDao.getAllVideos()
         val activeThumbnails = allVideos.map { it.thumbnail }.toSet()
 

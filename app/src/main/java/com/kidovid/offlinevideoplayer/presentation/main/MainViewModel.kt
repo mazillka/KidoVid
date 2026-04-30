@@ -1,5 +1,13 @@
 package com.kidovid.offlinevideoplayer.presentation.main
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.kidovid.offlinevideoplayer.App
+import com.kidovid.offlinevideoplayer.data.local.VideoDao
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -22,7 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class MainUiState(
-    val themeMode: SettingsManager.ThemeMode = SettingsManager.ThemeMode.COLOR,
+    val themeMode: ThemeMode = ThemeMode.COLOR,
     val folders: Set<String> = emptySet(),
     val isLoading: Boolean = true,
     val isInitialLoad: Boolean = true,
@@ -40,27 +48,45 @@ data class MainUiState(
     val shuffleTrigger: Int = 0,
     val hasPermission: Boolean = false,
     val showAnimatedSplash: Boolean = true,
-    val cacheSize: Long = 0L
+    val cacheSize: Long = 0L,
+    val showPlayerArrows: Boolean = true,
+    val gridColumnsPortrait: Int = 0,
+    val gridColumnsLandscape: Int = 0,
+    val stickyTopBar: Boolean = true,
+    val showFavorites: Boolean = true,
+    val showCast: Boolean = true,
+    val showLockSetting: Boolean = true
 )
 
-class MainViewModel(application: Application) : AndroidViewModel(application) {
+
+class MainViewModel(
+    application: Application,
+    private val videoDao: VideoDao,
+    private val settingsManager: SettingsManager,
+    private val videoScanner: VideoScanner
+) : AndroidViewModel(application) {
     private val context get() = getApplication<Application>()
-    private val videoDao = VideoDatabase.getDatabase(context).videoDao()
 
     private val _uiState = MutableStateFlow(
         MainUiState(
-            themeMode = SettingsManager.getThemeMode(context),
-            folders = SettingsManager.getRootFolders(context),
-            isPremium = SettingsManager.isPremium(context),
-            randomPreviews = SettingsManager.isRandomPreviewsEnabled(context),
-            sleepTimer = SettingsManager.getSleepTimer(context)
+            themeMode = settingsManager.getThemeMode(),
+            folders = settingsManager.getRootFolders(),
+            isPremium = settingsManager.isPremium(),
+            randomPreviews = settingsManager.isRandomPreviewsEnabled(),
+            sleepTimer = settingsManager.getSleepTimer(),
+            showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
+            gridColumnsPortrait = settingsManager.getGridColumnsPortrait(),
+            gridColumnsLandscape = settingsManager.getGridColumnsLandscape(),
+            stickyTopBar = settingsManager.isStickyTopBarEnabled(),
+            showFavorites = settingsManager.isShowFavoritesEnabled(),
+            showCast = settingsManager.isShowCastEnabled(),
+            showLockSetting = settingsManager.isShowLockEnabled()
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     init {
-        observeFavorites()
-        loadFromDatabaseAndScan()
+        observeDatabaseAndScan()
         updateCacheSize()
     }
 
@@ -84,9 +110,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addFolder(uriString: String) {
-        SettingsManager.addRootFolder(context, uriString)
+        settingsManager.addRootFolder(uriString)
         _uiState.update { it.copy(
-            folders = SettingsManager.getRootFolders(context),
+            folders = settingsManager.getRootFolders(),
+            isLoading = true,
+            scanProcessed = 0,
+            scanTotal = 0,
+            scanStatusText = ""
+        ) }
+        refreshScan(showLoading = true)
+    }
+
+    fun removeFolder(uriString: String) {
+        settingsManager.removeRootFolder(uriString)
+        _uiState.update { it.copy(
+            folders = settingsManager.getRootFolders(),
             isLoading = true,
             scanProcessed = 0,
             scanTotal = 0,
@@ -106,13 +144,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshScan(showLoading = true)
     }
 
-    fun setThemeMode(mode: SettingsManager.ThemeMode) {
-        SettingsManager.setThemeMode(context, mode)
+    fun setThemeMode(mode: ThemeMode) {
+        settingsManager.setThemeMode(mode)
         _uiState.update { it.copy(themeMode = mode) }
     }
 
     fun setPremium(isPremium: Boolean) {
-        SettingsManager.setPremium(context, isPremium)
+        settingsManager.setPremium(isPremium)
         _uiState.update { it.copy(
             isPremium = isPremium,
             isLoading = true,
@@ -120,18 +158,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             scanTotal = 0,
             scanStatusText = ""
         ) }
-        // Restart favorites/scan based on new premium status
-        observeFavorites()
+        // Restart scan based on new premium status
         refreshScan(showLoading = true)
     }
 
     fun setSleepTimer(timer: Int) {
-        SettingsManager.setSleepTimer(context, timer)
+        settingsManager.setSleepTimer(timer)
         _uiState.update { it.copy(sleepTimer = timer) }
     }
 
     fun setRandomPreviews(random: Boolean) {
-        SettingsManager.setRandomPreviewsEnabled(context, random)
+        settingsManager.setRandomPreviewsEnabled(random)
         _uiState.update { it.copy(
             randomPreviews = random,
             isLoading = true,
@@ -142,6 +179,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // Trigger a rescan if needed, or just let next launch handle it
         refreshScan(showLoading = true)
     }
+
+    fun setShowPlayerArrows(show: Boolean) {
+        settingsManager.setShowPlayerArrowsEnabled(show)
+        _uiState.update { it.copy(showPlayerArrows = show) }
+    }
+
+    fun setGridColumnsPortrait(columns: Int) {
+        settingsManager.setGridColumnsPortrait(columns)
+        _uiState.update { it.copy(gridColumnsPortrait = columns) }
+    }
+
+    fun setGridColumnsLandscape(columns: Int) {
+        settingsManager.setGridColumnsLandscape(columns)
+        _uiState.update { it.copy(gridColumnsLandscape = columns) }
+    }
+
+    fun setStickyTopBar(sticky: Boolean) {
+        settingsManager.setStickyTopBarEnabled(sticky)
+        _uiState.update { it.copy(stickyTopBar = sticky) }
+    }
+
+    fun setShowFavorites(show: Boolean) {
+        settingsManager.setShowFavoritesEnabled(show)
+        _uiState.update { it.copy(showFavorites = show) }
+    }
+
+    fun setShowCast(show: Boolean) {
+        settingsManager.setShowCastEnabled(show)
+        _uiState.update { it.copy(showCast = show) }
+    }
+
+    fun setShowLockSetting(show: Boolean) {
+        settingsManager.setShowLockEnabled(show)
+        _uiState.update { it.copy(showLockSetting = show) }
+    }
     
     fun clearLoading() {
         _uiState.update { it.copy(isLoading = false) }
@@ -149,14 +221,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun cleanupCache() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            VideoScanner.cleanupUnusedThumbnails(context)
+            videoScanner.cleanupUnusedThumbnails(context)
             updateCacheSize()
         }
     }
 
     private fun updateCacheSize() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val size = VideoScanner.getThumbnailCacheSize(context)
+            val size = videoScanner.getThumbnailCacheSize(context)
             _uiState.update { it.copy(cacheSize = size) }
         }
     }
@@ -165,94 +237,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(showAnimatedSplash = false) }
     }
 
-    private fun observeFavorites() {
-        viewModelScope.launch {
-            videoDao.observeFavoriteVideos().collect { favorites ->
-                _uiState.update { current ->
-                    val favoritesToDisplay = if (!current.isPremium) favorites.take(3) else favorites
-                    val favoriteFilePaths = favoritesToDisplay.map { it.filePath }.toSet()
-                    val favoriteCategoryName = context.getString(R.string.category_favorite)
+    private var initialLoadDone = false
 
-                    val favoriteCategory = if (favoritesToDisplay.isNotEmpty()) {
-                        VideoCategory(
-                            name = favoriteCategoryName,
-                            videos = favoritesToDisplay.map { entity ->
-                                VideoItem(
-                                    filePath = entity.filePath,
-                                    title = entity.title,
-                                    thumbnail = entity.thumbnail,
-                                    lastPosition = entity.lastPosition,
-                                    duration = entity.duration,
-                                    previewTimestamp = entity.previewTimestamp,
-                                    isFavorite = entity.isFavorite
-                                )
-                            }
-                        )
-                    } else null
-
-                    val mutableCategories = current.categories.toMutableList()
-                    val mutableAllVideos = current.allVideos.toMutableList()
-                    
-                    // Update star state for all categories
-                    for (i in mutableCategories.indices) {
-                        val cat = mutableCategories[i]
-                        if (cat.name == favoriteCategoryName) continue
-
-                        val updatedVideos = cat.videos.map { video ->
-                            val shouldBeFavorite = favoriteFilePaths.contains(video.filePath)
-                            if (video.isFavorite != shouldBeFavorite) {
-                                video.copy(isFavorite = shouldBeFavorite)
-                            } else video
-                        }
-                        if (updatedVideos != cat.videos) {
-                            mutableCategories[i] = cat.copy(videos = updatedVideos)
-                        }
-                    }
-
-                    // Update star state for allVideos
-                    for (i in mutableAllVideos.indices) {
-                        val video = mutableAllVideos[i]
-                        val shouldBeFavorite = favoriteFilePaths.contains(video.filePath)
-                        if (video.isFavorite != shouldBeFavorite) {
-                            mutableAllVideos[i] = video.copy(isFavorite = shouldBeFavorite)
-                        }
-                    }
-
-                    // Handle Favorites category position
-                    val index = mutableCategories.indexOfFirst { it.name == favoriteCategoryName }
-                    var newSelected = current.selectedCategory
-                    if (favoriteCategory == null) {
-                        if (index != -1) {
-                            mutableCategories.removeAt(index)
-                            if (current.selectedCategory?.name == favoriteCategoryName) {
-                                newSelected = null
-                            }
-                        }
-                    } else {
-                        if (index != -1) {
-                            mutableCategories[index] = favoriteCategory
-                            if (current.selectedCategory?.name == favoriteCategoryName) {
-                                newSelected = favoriteCategory
-                            }
-                        } else {
-                            mutableCategories.add(0, favoriteCategory)
-                        }
-                    }
-
-                    current.copy(
-                        categories = mutableCategories,
-                        allVideos = mutableAllVideos,
-                        selectedCategory = newSelected
-                    )
-                }
-            }
-        }
-    }
-
-    private fun loadFromDatabaseAndScan() {
+    private fun observeDatabaseAndScan() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val allVideosEntities = videoDao.getAllVideos()
-            if (allVideosEntities.isNotEmpty()) {
+            videoDao.observeAllVideos().collect { allVideosEntities ->
+                val isPremium = _uiState.value.isPremium
+                val favoriteCategoryName = context.getString(R.string.category_favorite)
+
                 val allItems = allVideosEntities.map { entity ->
                     VideoItem(
                         filePath = entity.filePath,
@@ -261,43 +253,60 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         lastPosition = entity.lastPosition,
                         duration = entity.duration,
                         previewTimestamp = entity.previewTimestamp,
-                        isFavorite = entity.isFavorite
+                        isFavorite = entity.isFavorite,
+                        fileSize = entity.fileSize
                     )
                 }
 
-                val categories = allVideosEntities.groupBy { it.categoryName }
+                // Handle favorites
+                val showFavorites = _uiState.value.showFavorites
+                val favorites = if (showFavorites) allItems.filter { it.isFavorite } else emptyList()
+                val favoritesToDisplay = if (!isPremium) favorites.take(3) else favorites
+                
+                val favoriteCategory = if (showFavorites && favoritesToDisplay.isNotEmpty()) {
+                    VideoCategory(
+                        name = favoriteCategoryName,
+                        videos = favoritesToDisplay
+                    )
+                } else null
+
+                // Create a fast lookup for category name
+                val categoryMap = allVideosEntities.associate { it.filePath to it.categoryName }
+                
+                // Handle standard categories
+                val categories = allItems.groupBy { categoryMap[it.filePath] ?: "" }
                     .filterKeys { 
                         it.isNotEmpty() && !it.equals(context.getString(R.string.category_all), ignoreCase = true)
-                    } // Hide unknown/empty or "All" categories
-                    .map { (name, entities) ->
-                        VideoCategory(
-                            name = name,
-                            videos = entities.map { entity ->
-                                VideoItem(
-                                    filePath = entity.filePath,
-                                    title = entity.title,
-                                    thumbnail = entity.thumbnail,
-                                    lastPosition = entity.lastPosition,
-                                    duration = entity.duration,
-                                    previewTimestamp = entity.previewTimestamp,
-                                    isFavorite = entity.isFavorite
-                                )
-                            }
-                        )
+                    }
+                    .map { (name, videos) ->
+                        VideoCategory(name = name, videos = videos)
                     }
                     .sortedBy { it.name }
-                
-                _uiState.update { it.copy(
-                    categories = categories,
-                    allVideos = allItems,
-                    isLoading = false,
-                    isInitialLoad = false
-                ) }
-                // Background scan without blocking UI
-                refreshScan(showLoading = false)
-            } else {
-                // First launch or no videos, show loading
-                refreshScan(showLoading = true)
+                    .toMutableList()
+
+                // Prepend favorites category if it exists
+                favoriteCategory?.let { categories.add(0, it) }
+
+                _uiState.update { current ->
+                    // Make sure we keep the selected category reference intact if it still exists
+                    var newSelected = current.selectedCategory
+                    if (newSelected != null) {
+                        newSelected = categories.find { it.name == newSelected?.name }
+                    }
+
+                    current.copy(
+                        categories = categories,
+                        allVideos = allItems,
+                        selectedCategory = newSelected,
+                        isLoading = if (!initialLoadDone && allVideosEntities.isNotEmpty()) false else current.isLoading,
+                        isInitialLoad = false
+                    )
+                }
+
+                if (!initialLoadDone) {
+                    initialLoadDone = true
+                    refreshScan(showLoading = allVideosEntities.isEmpty())
+                }
             }
         }
     }
@@ -342,64 +351,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             try {
-                VideoScanner.scanCategories(context, folders, _uiState.value.isPremium)
+                var lastProgressUpdateMillis = 0L
+                val progressThrottleInterval = 200L // Emit progress at most every 200ms
+
+                videoScanner.scanCategories(context, folders, _uiState.value.isPremium)
                     .collect { update ->
-                        _uiState.update { current ->
-                            when (update) {
-                                is ScanUpdate.Progress -> {
-                                    current.copy(
-                                        scanProcessed = update.processed,
-                                        scanTotal = update.total,
-                                        scanStatusText = if (update.currentFolderName.isNotEmpty()) {
-                                            context.getString(R.string.scanning_folder, update.currentFolderName)
-                                        } else ""
-                                    )
+                        when (update) {
+                            is ScanUpdate.Progress -> {
+                                val currentTime = System.currentTimeMillis()
+                                val isFinished = update.processed >= update.total && update.total > 0
+                                
+                                if (isFinished || currentTime - lastProgressUpdateMillis >= progressThrottleInterval) {
+                                    lastProgressUpdateMillis = currentTime
+                                    _uiState.update { current ->
+                                        current.copy(
+                                            scanProcessed = update.processed,
+                                            scanTotal = update.total,
+                                            scanStatusText = if (update.currentFolderName.isNotEmpty()) {
+                                                context.getString(R.string.scanning_folder, update.currentFolderName)
+                                            } else ""
+                                        )
+                                    }
                                 }
-                                is ScanUpdate.CategoryFound -> {
-                                    if (update.category.name.equals(context.getString(R.string.category_all), ignoreCase = true)) {
-                                        return@update current
-                                    }
-
-                                    val mutableCategories = current.categories.toMutableList()
-                                    val mutableAllVideos = current.allVideos.toMutableList()
-
-                                    // Update categories
-                                    if (update.category.name.isNotEmpty()) {
-                                        val index = mutableCategories.indexOfFirst { it.name == update.category.name }
-                                        if (index != -1) {
-                                            mutableCategories[index] = update.category
-                                        } else {
-                                            mutableCategories.add(update.category)
-                                        }
-
-                                        // Re-sort categories (keep Favorite at 0 if it exists)
-                                        val favoriteCategoryName = context.getString(R.string.category_favorite)
-                                        val favoriteCat = mutableCategories.find { it.name == favoriteCategoryName }
-                                        
-                                        val othersSorted = mutableCategories
-                                            .filter { it.name != favoriteCategoryName }
-                                            .sortedBy { it.name }
-                                        
-                                        mutableCategories.clear()
-                                        favoriteCat?.let { mutableCategories.add(it) }
-                                        mutableCategories.addAll(othersSorted)
-                                    }
-
-                                    // Update allVideos
-                                    update.category.videos.forEach { newVideo ->
-                                        val index = mutableAllVideos.indexOfFirst { it.filePath == newVideo.filePath }
-                                        if (index != -1) {
-                                            mutableAllVideos[index] = newVideo
-                                        } else {
-                                            mutableAllVideos.add(newVideo)
-                                        }
-                                    }
-
-                                    current.copy(
-                                        categories = mutableCategories,
-                                        allVideos = mutableAllVideos
-                                    )
-                                }
+                            }
+                            is ScanUpdate.CategoryFound -> {
+                                // With observeAllVideos, reactive UI updates come directly from Room.
+                                // Room observation in observeDatabaseAndScan() handles the UI refresh.
                             }
                         }
                     }
@@ -408,6 +385,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { it.copy(isLoading = false, isInitialLoad = false) }
                     updateCacheSize()
                 }
+            }
+        }
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as App)
+                val container = application.container
+                MainViewModel(
+                    application = application,
+                    videoDao = container.videoDao,
+                    settingsManager = container.settingsManager,
+                    videoScanner = container.videoScanner
+                )
             }
         }
     }

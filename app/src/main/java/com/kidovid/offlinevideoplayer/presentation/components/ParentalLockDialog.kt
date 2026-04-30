@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,9 +50,9 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val isTablet = configuration.smallestScreenWidthDp >= 600
 
-    var num1 by remember { mutableStateOf((3..8).random()) }
-    var num2 by remember { mutableStateOf((4..9).random()) }
-    var result by remember { mutableStateOf(num1 + num2) }
+    var num1 by remember { mutableIntStateOf((3..8).random()) }
+    var num2 by remember { mutableIntStateOf((4..9).random()) }
+    var result by remember { mutableIntStateOf(num1 + num2) }
     var input by remember { mutableStateOf("") }
 
     fun refreshProblem() {

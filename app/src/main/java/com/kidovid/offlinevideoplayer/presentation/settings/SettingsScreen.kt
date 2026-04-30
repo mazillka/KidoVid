@@ -55,21 +55,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.kidovid.offlinevideoplayer.R
-import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import java.io.File
 
 @Composable
     fun SettingsScreen(
         onBack: () -> Unit,
         folders: Set<String>,
-        onFoldersChanged: (Set<String>) -> Unit,
+        onRemoveFolder: (String) -> Unit,
         onAddFolderClick: () -> Unit,
         gridColumnsPortrait: Int,
         onGridColumnsPortraitChanged: (Int) -> Unit,
         gridColumnsLandscape: Int,
         onGridColumnsLandscapeChanged: (Int) -> Unit,
-        themeMode: SettingsManager.ThemeMode,
-        onThemeModeChanged: (SettingsManager.ThemeMode) -> Unit,
+        themeMode: ThemeMode,
+        onThemeModeChanged: (ThemeMode) -> Unit,
         isPremium: Boolean,
         onPremiumChanged: (Boolean) -> Unit,
         onRestorePurchase: () -> Unit,
@@ -77,6 +77,16 @@ import java.io.File
         onSleepTimerChanged: (Int) -> Unit,
         randomPreviews: Boolean,
         onRandomPreviewsChanged: (Boolean) -> Unit,
+        showPlayerArrows: Boolean,
+        onShowPlayerArrowsChanged: (Boolean) -> Unit,
+        stickyTopBar: Boolean,
+        onStickyTopBarChanged: (Boolean) -> Unit,
+        showFavorites: Boolean,
+        onShowFavoritesChanged: (Boolean) -> Unit,
+        showCast: Boolean,
+        onShowCastChanged: (Boolean) -> Unit,
+        showLockSetting: Boolean,
+        onShowLockSettingChanged: (Boolean) -> Unit,
         cacheSize: Long,
         onClearCache: () -> Unit
     ) {
@@ -224,9 +234,7 @@ import java.io.File
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.height(12.dp))
-                FolderListSimple(folders, context, onAddFolderClick) {
-                    onFoldersChanged(it)
-                }
+                FolderListSimple(folders, context, onAddFolderClick, onRemoveFolder)
 
                 Spacer(Modifier.height(32.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
@@ -262,6 +270,21 @@ import java.io.File
 
                 Spacer(Modifier.height(24.dp))
                 RandomPreviewsOption(randomPreviews, onRandomPreviewsChanged)
+
+                Spacer(Modifier.height(24.dp))
+                ShowPlayerArrowsOption(showPlayerArrows, onShowPlayerArrowsChanged)
+
+                Spacer(Modifier.height(24.dp))
+                StickyTopBarOption(stickyTopBar, onStickyTopBarChanged)
+
+                Spacer(Modifier.height(24.dp))
+                ShowFavoritesOption(showFavorites, onShowFavoritesChanged)
+
+                Spacer(Modifier.height(24.dp))
+                ShowCastOption(showCast, onShowCastChanged)
+
+                Spacer(Modifier.height(24.dp))
+                ShowLockOption(showLockSetting, onShowLockSettingChanged)
 
                 Spacer(Modifier.height(24.dp))
                 StorageOptimizationOption(cacheSize, onClearCache)
@@ -300,6 +323,166 @@ import java.io.File
                 )
                 Text(
                     stringResource(R.string.subtitle_random_previews),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChanged
+            )
+        }
+    }
+
+    @Composable
+    fun ShowPlayerArrowsOption(
+        enabled: Boolean,
+        onEnabledChanged: (Boolean) -> Unit
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEnabledChanged(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.label_player_arrows),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    stringResource(R.string.subtitle_player_arrows),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChanged
+            )
+        }
+    }
+
+    @Composable
+    fun StickyTopBarOption(
+        enabled: Boolean,
+        onEnabledChanged: (Boolean) -> Unit
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEnabledChanged(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.label_sticky_top_bar),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    stringResource(R.string.subtitle_sticky_top_bar),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChanged
+            )
+        }
+    }
+
+    @Composable
+    fun ShowFavoritesOption(
+        enabled: Boolean,
+        onEnabledChanged: (Boolean) -> Unit
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEnabledChanged(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.label_show_favorites),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    stringResource(R.string.subtitle_show_favorites),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChanged
+            )
+        }
+    }
+
+    @Composable
+    fun ShowCastOption(
+        enabled: Boolean,
+        onEnabledChanged: (Boolean) -> Unit
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEnabledChanged(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.label_show_cast),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    stringResource(R.string.subtitle_show_cast),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    fontSize = 14.sp
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onEnabledChanged
+            )
+        }
+    }
+
+    @Composable
+    fun ShowLockOption(
+        enabled: Boolean,
+        onEnabledChanged: (Boolean) -> Unit
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onEnabledChanged(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.label_show_lock),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    stringResource(R.string.subtitle_show_lock),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     fontSize = 14.sp
                 )
@@ -451,8 +634,8 @@ import java.io.File
 
     @Composable
     fun ThemeSelectionRow(
-        currentMode: SettingsManager.ThemeMode,
-        onModeChanged: (SettingsManager.ThemeMode) -> Unit,
+        currentMode: ThemeMode,
+        onModeChanged: (ThemeMode) -> Unit,
         isPremium: Boolean,
         onPremiumChanged: (Boolean) -> Unit
     ) {
@@ -468,15 +651,15 @@ import java.io.File
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SettingsManager.ThemeMode.entries.forEach { mode ->
-                    val isLocked = !isPremium && mode != SettingsManager.ThemeMode.COLOR
-                    val isSelected = if (isPremium) currentMode == mode else mode == SettingsManager.ThemeMode.COLOR
+                ThemeMode.entries.forEach { mode ->
+                    val isLocked = !isPremium && mode != ThemeMode.COLOR
+                    val isSelected = if (isPremium) currentMode == mode else mode == ThemeMode.COLOR
                     
                     val themeLabel = when(mode) {
-                        SettingsManager.ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                        SettingsManager.ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                        SettingsManager.ThemeMode.OLED -> stringResource(R.string.theme_oled)
-                        SettingsManager.ThemeMode.COLOR -> stringResource(R.string.theme_color)
+                        ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                        ThemeMode.OLED -> stringResource(R.string.theme_oled)
+                        ThemeMode.COLOR -> stringResource(R.string.theme_color)
                     }
 
                     Surface(
@@ -532,7 +715,7 @@ import java.io.File
         folders: Set<String>,
         context: Context,
         onAddFolderClick: () -> Unit,
-        onUpdate: (Set<String>) -> Unit
+        onRemoveFolder: (String) -> Unit
     ) {
         val unknownFolderLabel = stringResource(R.string.unknown_folder)
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -572,8 +755,7 @@ import java.io.File
                         fontSize = 16.sp
                     )
                     IconButton(onClick = {
-                        SettingsManager.removeRootFolder(context, folderUri)
-                        onUpdate(SettingsManager.getRootFolders(context))
+                        onRemoveFolder(folderUri)
                     }) {
                         Icon(
                             Icons.Default.Delete,
