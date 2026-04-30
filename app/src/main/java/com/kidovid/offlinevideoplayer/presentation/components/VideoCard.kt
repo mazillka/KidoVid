@@ -80,8 +80,20 @@ fun VideoCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessLow
+        ),
         label = "videoCardScale"
+    )
+    val rotation by animateFloatAsState(
+        targetValue = if (isPressed) -2f else 0f,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioHighBouncy,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+        ),
+        label = "videoCardRotation"
     )
 
     val progress = remember(video.lastPosition, video.duration) {
@@ -90,7 +102,11 @@ fun VideoCard(
 
     Column(
         modifier = modifier
-            .graphicsLayer(scaleX = scale, scaleY = scale)
+            .graphicsLayer(
+                scaleX = scale, 
+                scaleY = scale,
+                rotationZ = rotation
+            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null

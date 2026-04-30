@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import com.kidovid.offlinevideoplayer.R
@@ -406,13 +407,20 @@ class VideoScanner(
                     val timeUs = if (isRandom) {
                         (0..duration).random() * 1000
                     } else {
-                        // For non-random, try 10%, 25%, 50%
                         val factors = listOf(0.1, 0.25, 0.5)
                         (duration * factors[i.coerceAtMost(factors.size - 1)] * 1000).toLong()
                     }
                     
-                    val tempBitmap = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                        ?: retriever.frameAtTime
+                    val tempBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                        // API 27+: Extract scaled frame directly for better performance
+                        try {
+                            retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 480, 270)
+                        } catch (e: Exception) {
+                            retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        }
+                    } else {
+                        retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } ?: retriever.frameAtTime
                     
                     if (tempBitmap != null) {
                         if (isBitmapMeaningful(tempBitmap)) {
@@ -420,7 +428,6 @@ class VideoScanner(
                             finalTimeUs = timeUs
                             break
                         } else {
-                            // If it's the last attempt, take what we have even if dark
                             if (i == attempts - 1) {
                                 bitmap = tempBitmap
                                 finalTimeUs = timeUs
@@ -437,7 +444,7 @@ class VideoScanner(
 
             var thumbPath: String? = null
             bitmap?.let {
-                // Scale down the bitmap to reduce I/O and storage
+                // Scale down if not already scaled by getScaledFrameAtTime
                 val scaled = if (it.width > 480 || it.height > 270) {
                     val aspectRatio = it.width.toFloat() / it.height
                     val (w, h) = if (aspectRatio > 1) {
@@ -445,15 +452,20 @@ class VideoScanner(
                     } else {
                         (270 * aspectRatio).toInt() to 270
                     }
-                    Bitmap.createScaledBitmap(it, w, h, true).also { scaled ->
-                        if (scaled !== it) it.recycle()
+                    Bitmap.createScaledBitmap(it, w, h, true).also { s ->
+                        if (s !== it) it.recycle()
                     }
                 } else it
 
                 val suffix = if (isRandom) "_${System.currentTimeMillis()}" else ""
-                val thumbFile = File(context.cacheDir, "thumb_${path.hashCode()}$suffix.jpg")
+                val thumbFile = File(context.cacheDir, "thumb_${path.hashCode()}$suffix.webp")
                 thumbFile.outputStream().use { out ->
-                    scaled.compress(Bitmap.CompressFormat.JPEG, THUMBNAIL_QUALITY, out)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        scaled.compress(Bitmap.CompressFormat.WEBP_LOSSY, THUMBNAIL_QUALITY, out)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        scaled.compress(Bitmap.CompressFormat.WEBP, THUMBNAIL_QUALITY, out)
+                    }
                 }
                 if (scaled !== bitmap && !scaled.isRecycled) scaled.recycle()
                 thumbPath = thumbFile.absolutePath
@@ -512,7 +524,7 @@ class VideoScanner(
 
         val cacheDir = context.cacheDir
         val thumbFiles = cacheDir.listFiles { file -> 
-            file.name.startsWith("thumb_") && file.name.endsWith(".jpg") 
+            file.name.startsWith("thumb_") && (file.name.endsWith(".jpg") || file.name.endsWith(".webp"))
         }
 
         thumbFiles?.forEach { file ->
@@ -529,7 +541,7 @@ class VideoScanner(
     fun getThumbnailCacheSize(context: Context): Long {
         val cacheDir = context.cacheDir
         val thumbFiles = cacheDir.listFiles { file ->
-            file.name.startsWith("thumb_") && file.name.endsWith(".jpg")
+            file.name.startsWith("thumb_") && (file.name.endsWith(".jpg") || file.name.endsWith(".webp"))
         }
         return thumbFiles?.sumOf { it.length() } ?: 0L
     }
