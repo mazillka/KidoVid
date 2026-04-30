@@ -329,24 +329,32 @@ class MainViewModel(
             }
 
             try {
+                var lastProgressUpdateMillis = 0L
+                val progressThrottleInterval = 200L // Emit progress at most every 200ms
+
                 videoScanner.scanCategories(context, folders, _uiState.value.isPremium)
                     .collect { update ->
-                        _uiState.update { current ->
-                            when (update) {
-                                is ScanUpdate.Progress -> {
-                                    current.copy(
-                                        scanProcessed = update.processed,
-                                        scanTotal = update.total,
-                                        scanStatusText = if (update.currentFolderName.isNotEmpty()) {
-                                            context.getString(R.string.scanning_folder, update.currentFolderName)
-                                        } else ""
-                                    )
+                        when (update) {
+                            is ScanUpdate.Progress -> {
+                                val currentTime = System.currentTimeMillis()
+                                val isFinished = update.processed >= update.total && update.total > 0
+                                
+                                if (isFinished || currentTime - lastProgressUpdateMillis >= progressThrottleInterval) {
+                                    lastProgressUpdateMillis = currentTime
+                                    _uiState.update { current ->
+                                        current.copy(
+                                            scanProcessed = update.processed,
+                                            scanTotal = update.total,
+                                            scanStatusText = if (update.currentFolderName.isNotEmpty()) {
+                                                context.getString(R.string.scanning_folder, update.currentFolderName)
+                                            } else ""
+                                        )
+                                    }
                                 }
-                                is ScanUpdate.CategoryFound -> {
-                                    // With observeAllVideos, reactive UI updates come directly from Room.
-                                    // We only need to return current state here to avoid duplication.
-                                    current
-                                }
+                            }
+                            is ScanUpdate.CategoryFound -> {
+                                // With observeAllVideos, reactive UI updates come directly from Room.
+                                // Room observation in observeDatabaseAndScan() handles the UI refresh.
                             }
                         }
                     }
