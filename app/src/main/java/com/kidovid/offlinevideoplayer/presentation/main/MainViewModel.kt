@@ -1,13 +1,5 @@
 package com.kidovid.offlinevideoplayer.presentation.main
 
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.CreationExtras
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.kidovid.offlinevideoplayer.App
-import com.kidovid.offlinevideoplayer.data.local.VideoDao
-import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
-
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,19 +7,22 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.kidovid.offlinevideoplayer.R
-import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
+import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanWorker
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class MainUiState(
     val themeMode: ThemeMode = ThemeMode.COLOR,
@@ -59,7 +54,8 @@ data class MainUiState(
 )
 
 
-class MainViewModel(
+@HiltViewModel
+class MainViewModel @Inject constructor(
     application: Application,
     private val videoDao: VideoDao,
     private val settingsManager: SettingsManager,
@@ -389,18 +385,4 @@ class MainViewModel(
         }
     }
 
-    companion object {
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val application = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as App)
-                val container = application.container
-                MainViewModel(
-                    application = application,
-                    videoDao = container.videoDao,
-                    settingsManager = container.settingsManager,
-                    videoScanner = container.videoScanner
-                )
-            }
-        }
-    }
 }

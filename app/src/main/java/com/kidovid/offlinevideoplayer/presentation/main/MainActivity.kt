@@ -1,7 +1,5 @@
 package com.kidovid.offlinevideoplayer.presentation.main
 
-import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
-
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,11 +10,12 @@ import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -45,24 +43,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -74,7 +64,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -105,7 +94,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.manager.BillingManager
@@ -115,29 +103,31 @@ import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.presentation.components.KidsTopBar
 import com.kidovid.offlinevideoplayer.presentation.components.ParentalLockDialog
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
-import com.kidovid.offlinevideoplayer.presentation.components.getCategoryIcon
 import com.kidovid.offlinevideoplayer.presentation.settings.SettingsScreen
 import com.kidovid.offlinevideoplayer.ui.theme.DarkBackground
-import com.kidovid.offlinevideoplayer.ui.theme.KidsBlue
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import com.kidovid.offlinevideoplayer.ui.theme.KidsPurple
-import com.kidovid.offlinevideoplayer.ui.theme.KidsYellow
+import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     private lateinit var billingManager: BillingManager
-    private val viewModel: MainViewModel by lazy {
-        androidx.lifecycle.ViewModelProvider(this, MainViewModel.Factory)[MainViewModel::class.java]
-    }
+
+    @Inject
+    lateinit var settingsManager: SettingsManager
+
+    private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        val settingsManager = (application as com.kidovid.offlinevideoplayer.App).container.settingsManager
         billingManager = BillingManager(this, settingsManager)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -403,8 +393,8 @@ fun MainScreen(
                 Scaffold(
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     containerColor = MaterialTheme.colorScheme.background,
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0)
-                ) { paddingValues ->
+                    contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+                ) { paddingValues: PaddingValues ->
                     if (state.showSettings) {
                         BackHandler {
                             onShowSettings(false)

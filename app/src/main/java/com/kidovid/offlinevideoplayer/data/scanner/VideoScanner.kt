@@ -9,7 +9,6 @@ import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
-import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
 import com.kidovid.offlinevideoplayer.data.local.VideoEntity
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory

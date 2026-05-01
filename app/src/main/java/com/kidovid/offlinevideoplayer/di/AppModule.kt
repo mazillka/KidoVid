@@ -1,0 +1,41 @@
+package com.kidovid.offlinevideoplayer.di
+
+import android.content.Context
+import com.kidovid.offlinevideoplayer.data.local.VideoDao
+import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
+import com.kidovid.offlinevideoplayer.data.manager.ProgressManagerImpl
+import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
+import com.kidovid.offlinevideoplayer.data.manager.SettingsManagerImpl
+import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+
+    @Provides
+    @Singleton
+    fun provideSettingsManager(@ApplicationContext context: Context): SettingsManager {
+        return SettingsManagerImpl(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideVideoScanner(
+        videoDao: VideoDao,
+        settingsManager: SettingsManager
+    ): VideoScanner {
+        return VideoScanner(videoDao, settingsManager)
+    }
+
+    @Provides
+    @Singleton
+    fun provideProgressManager(videoDao: VideoDao): ProgressManager {
+        return ProgressManagerImpl(videoDao)
+    }
+}

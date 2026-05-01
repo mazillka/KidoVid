@@ -2,22 +2,23 @@ package com.kidovid.offlinevideoplayer.data.scanner
 
 import android.content.Context
 import android.util.Log
+import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
-import kotlinx.coroutines.flow.collect
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 
-class VideoScanWorker(
-    context: Context,
-    workerParams: WorkerParameters
+@HiltWorker
+class VideoScanWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted workerParams: WorkerParameters,
+    private val settingsManager: SettingsManager,
+    private val videoScanner: VideoScanner
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
-        val app = applicationContext as com.kidovid.offlinevideoplayer.App
-        val container = app.container
-        val settingsManager = container.settingsManager
-        val videoScanner = container.videoScanner
 
         val folders = settingsManager.getRootFolders()
         val isPremium = settingsManager.isPremium()
