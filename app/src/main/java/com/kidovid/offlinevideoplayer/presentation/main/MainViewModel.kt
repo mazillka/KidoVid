@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
+import com.kidovid.offlinevideoplayer.data.local.VideoEntity
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
@@ -17,10 +18,12 @@ import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -52,7 +55,8 @@ data class MainUiState(
     val showFavorites: Boolean = true,
     val showCast: Boolean = true,
     val showLockSetting: Boolean = true,
-    val dailyTimeLimit: Int = 0
+    val dailyTimeLimit: Int = 0,
+    val hiddenFolders: Set<String> = emptySet()
 )
 
 
@@ -80,10 +84,13 @@ class MainViewModel @Inject constructor(
             showFavorites = settingsManager.isShowFavoritesEnabled(),
             showCast = settingsManager.isShowCastEnabled(),
             showLockSetting = settingsManager.isShowLockEnabled(),
-            dailyTimeLimit = settingsManager.getDailyTimeLimit()
+            dailyTimeLimit = settingsManager.getDailyTimeLimit(),
+            hiddenFolders = settingsManager.getHiddenFolders()
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    private val _hiddenFolders = MutableStateFlow(settingsManager.getHiddenFolders())
 
     init {
         observeDatabaseAndScan()
@@ -220,6 +227,27 @@ class MainViewModel @Inject constructor(
         _uiState.update { it.copy(dailyTimeLimit = minutes) }
         timeLimitManager.checkLimit()
     }
+
+    fun toggleVideoHidden(video: VideoItem) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val newState = !video.isHidden
+            videoDao.updateHidden(video.filePath, newState)
+            // Re-update UI manually if needed, or rely on Room observation.
+            // Since we observe observeAllVideos, Room will emit new data automatically.
+        }
+    }
+
+    fun toggleFolderHidden(folderUri: String) {
+        val currentHidden = settingsManager.getHiddenFolders()
+        if (currentHidden.contains(folderUri)) {
+            settingsManager.removeHiddenFolder(folderUri)
+        } else {
+            settingsManager.addHiddenFolder(folderUri)
+        }
+        val newHidden = settingsManager.getHiddenFolders()
+        _hiddenFolders.value = newHidden
+        _uiState.update { it.copy(hiddenFolders = newHidden) }
+    }
     
     fun clearLoading() {
         _uiState.update { it.copy(isLoading = false) }
@@ -246,74 +274,90 @@ class MainViewModel @Inject constructor(
     private var initialLoadDone = false
 
     private fun observeDatabaseAndScan() {
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            videoDao.observeAllVideos().collect { allVideosEntities ->
-                val isPremium = _uiState.value.isPremium
-                val favoriteCategoryName = context.getString(R.string.category_favorite)
-
-                val allItems = allVideosEntities.map { entity ->
-                    VideoItem(
-                        filePath = entity.filePath,
-                        title = entity.title,
-                        thumbnail = entity.thumbnail,
-                        lastPosition = entity.lastPosition,
-                        duration = entity.duration,
-                        previewTimestamp = entity.previewTimestamp,
-                        isFavorite = entity.isFavorite,
-                        fileSize = entity.fileSize
-                    )
-                }
-
-                // Handle favorites
-                val showFavorites = _uiState.value.showFavorites
-                val favorites = if (showFavorites) allItems.filter { it.isFavorite } else emptyList()
-                val favoritesToDisplay = if (!isPremium) favorites.take(3) else favorites
-                
-                val favoriteCategory = if (showFavorites && favoritesToDisplay.isNotEmpty()) {
-                    VideoCategory(
-                        name = favoriteCategoryName,
-                        videos = favoritesToDisplay
-                    )
-                } else null
-
-                // Create a fast lookup for category name
-                val categoryMap = allVideosEntities.associate { it.filePath to it.categoryName }
-                
-                // Handle standard categories
-                val categories = allItems.groupBy { categoryMap[it.filePath] ?: "" }
-                    .filterKeys { 
-                        it.isNotEmpty() && !it.equals(context.getString(R.string.category_all), ignoreCase = true)
-                    }
-                    .map { (name, videos) ->
-                        VideoCategory(name = name, videos = videos)
-                    }
-                    .sortedBy { it.name }
-                    .toMutableList()
-
-                // Prepend favorites category if it exists
-                favoriteCategory?.let { categories.add(0, it) }
-
-                _uiState.update { current ->
-                    // Make sure we keep the selected category reference intact if it still exists
-                    var newSelected = current.selectedCategory
-                    if (newSelected != null) {
-                        newSelected = categories.find { it.name == newSelected?.name }
-                    }
-
-                    current.copy(
-                        categories = categories,
-                        allVideos = allItems,
-                        selectedCategory = newSelected,
-                        isLoading = if (!initialLoadDone && allVideosEntities.isNotEmpty()) false else current.isLoading,
-                        isInitialLoad = false
-                    )
-                }
+        viewModelScope.launch(Dispatchers.IO) {
+            combine(
+                videoDao.observeAllVideos(),
+                _hiddenFolders
+            ) { allVideosEntities, _ ->
+                allVideosEntities
+            }.collect { allVideosEntities ->
+                updateUiWithVideos(allVideosEntities)
 
                 if (!initialLoadDone) {
                     initialLoadDone = true
                     refreshScan(showLoading = allVideosEntities.isEmpty())
                 }
             }
+        }
+    }
+
+    private fun updateUiWithVideos(allVideosEntities: List<VideoEntity>) {
+        val isPremium = _uiState.value.isPremium
+        val favoriteCategoryName = context.getString(R.string.category_favorite)
+        val hiddenFolders = settingsManager.getHiddenFolders()
+
+        val allItems = allVideosEntities.map { entity ->
+            VideoItem(
+                filePath = entity.filePath,
+                title = entity.title,
+                thumbnail = entity.thumbnail,
+                lastPosition = entity.lastPosition,
+                duration = entity.duration,
+                previewTimestamp = entity.previewTimestamp,
+                isFavorite = entity.isFavorite,
+                fileSize = entity.fileSize,
+                isHidden = entity.isHidden,
+                folderPath = entity.folderPath
+            )
+        }
+
+        // Filter items for main UI
+        val visibleItems = allItems.filter { !it.isHidden && !hiddenFolders.contains(it.folderPath) }
+
+        // Handle favorites
+        val showFavorites = _uiState.value.showFavorites
+        val favorites = if (showFavorites) visibleItems.filter { it.isFavorite } else emptyList()
+        val favoritesToDisplay = if (!isPremium) favorites.take(3) else favorites
+        
+        val favoriteCategory = if (showFavorites && favoritesToDisplay.isNotEmpty()) {
+            VideoCategory(
+                name = favoriteCategoryName,
+                videos = favoritesToDisplay
+            )
+        } else null
+
+        // Create a fast lookup for category name
+        val categoryMap = allVideosEntities.associate { it.filePath to it.categoryName }
+        
+        // Handle standard categories
+        val categories = visibleItems.groupBy { categoryMap[it.filePath] ?: "" }
+            .filterKeys { 
+                it.isNotEmpty() && !it.equals(context.getString(R.string.category_all), ignoreCase = true)
+            }
+            .map { (name, videos) ->
+                VideoCategory(name = name, videos = videos)
+            }
+            .sortedBy { it.name }
+            .toMutableList()
+
+        // Prepend favorites category if it exists
+        favoriteCategory?.let { categories.add(0, it) }
+
+        _uiState.update { current ->
+            // Make sure we keep the selected category reference intact if it still exists
+            var newSelected = current.selectedCategory
+            if (newSelected != null) {
+                newSelected = categories.find { it.name == newSelected?.name }
+            }
+
+            current.copy(
+                categories = categories,
+                allVideos = allItems, // Settings screen needs ALL items to manage hidden ones
+                selectedCategory = newSelected,
+                isLoading = if (!initialLoadDone && allVideosEntities.isNotEmpty()) false else current.isLoading,
+                isInitialLoad = false,
+                hiddenFolders = hiddenFolders
+            )
         }
     }
 

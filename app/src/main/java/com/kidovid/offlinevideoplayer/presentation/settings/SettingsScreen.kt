@@ -41,9 +41,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -55,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.kidovid.offlinevideoplayer.R
+import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import java.io.File
 
@@ -89,6 +94,10 @@ import java.io.File
         onShowLockSettingChanged: (Boolean) -> Unit,
         dailyTimeLimit: Int,
         onDailyTimeLimitChanged: (Int) -> Unit,
+        hiddenFolders: Set<String>,
+        onToggleFolderHidden: (String) -> Unit,
+        allVideos: List<VideoItem>,
+        onToggleVideoHidden: (VideoItem) -> Unit,
         cacheSize: Long,
         onClearCache: () -> Unit
     ) {
@@ -288,7 +297,26 @@ import java.io.File
                 Spacer(Modifier.height(24.dp))
                 ShowLockOption(showLockSetting, onShowLockSettingChanged)
 
+                Spacer(Modifier.height(32.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                 Spacer(Modifier.height(24.dp))
+
+                Text(
+                    stringResource(R.string.section_visibility),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(16.dp))
+                
+                VisibilityManagementSection(
+                    allVideos = allVideos,
+                    hiddenFolders = hiddenFolders,
+                    onToggleFolderHidden = onToggleFolderHidden,
+                    onToggleVideoHidden = onToggleVideoHidden
+                )
+
+                Spacer(Modifier.height(32.dp))
                 StorageOptimizationOption(cacheSize, onClearCache)
 
                 Spacer(Modifier.height(32.dp))
@@ -302,6 +330,158 @@ import java.io.File
                 )
 
                 Spacer(Modifier.height(32.dp))
+            }
+        }
+    }
+
+    @Composable
+    fun VisibilityManagementSection(
+        allVideos: List<VideoItem>,
+        hiddenFolders: Set<String>,
+        onToggleFolderHidden: (String) -> Unit,
+        onToggleVideoHidden: (VideoItem) -> Unit
+    ) {
+        val context = LocalContext.current
+        val categories = remember(allVideos) {
+            allVideos.groupBy { it.folderPath }
+        }
+
+        var showAllVideos by remember { mutableStateOf(false) }
+
+        Column {
+            Text(
+                stringResource(R.string.label_folder_visibility),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(8.dp))
+            
+            if (categories.isEmpty()) {
+                Text(
+                    stringResource(R.string.no_folders_added),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            } else {
+                categories.keys.forEach { folderUri ->
+                    val folderName = remember(folderUri) {
+                        if (folderUri.startsWith("content://")) {
+                            DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: folderUri
+                        } else {
+                            File(folderUri).name
+                        }
+                    }
+                    val isHidden = hiddenFolders.contains(folderUri)
+                    
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggleFolderHidden(folderUri) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                if (isHidden) Icons.Default.Lock else Icons.Default.Folder,
+                                contentDescription = null,
+                                tint = if (isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                folderName,
+                                fontSize = 14.sp,
+                                color = if (isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Switch(
+                            checked = !isHidden,
+                            onCheckedChange = { onToggleFolderHidden(folderUri) },
+                            modifier = Modifier.scale(0.8f)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showAllVideos = !showAllVideos },
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        stringResource(R.string.label_manage_videos),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Icon(
+                        if (showAllVideos) Icons.Default.Remove else Icons.Default.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+
+            if (showAllVideos) {
+                Spacer(Modifier.height(16.dp))
+                val groupedVideos = allVideos.groupBy { it.folderPath }
+                
+                groupedVideos.forEach { (folderUri, videos) ->
+                    val folderName = remember(folderUri) {
+                        if (folderUri.startsWith("content://")) {
+                            DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: folderUri
+                        } else {
+                            File(folderUri).name
+                        }
+                    }
+                    
+                    Text(
+                        folderName,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                    
+                    videos.forEach { video ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onToggleVideoHidden(video) }
+                                .padding(vertical = 4.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                video.title,
+                                fontSize = 13.sp,
+                                color = if (video.isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Switch(
+                                checked = !video.isHidden,
+                                onCheckedChange = { onToggleVideoHidden(video) },
+                                modifier = Modifier.scale(0.7f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
             }
         }
     }

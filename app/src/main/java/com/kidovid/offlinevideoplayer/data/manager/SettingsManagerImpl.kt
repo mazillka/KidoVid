@@ -24,6 +24,7 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_DAILY_TIME_LIMIT = "daily_time_limit"
     private val KEY_TODAY_TIME_USED = "today_time_used"
     private val KEY_LAST_USAGE_DATE = "last_usage_date"
+    private val KEY_HIDDEN_FOLDERS = "hidden_folders"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -160,5 +161,21 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
 
     override fun setLastUsageDate(date: String) {
         getPrefs().edit { putString(KEY_LAST_USAGE_DATE, date) }
+    }
+
+    override fun getHiddenFolders(): Set<String> {
+        return getPrefs().getStringSet(KEY_HIDDEN_FOLDERS, null) ?: emptySet()
+    }
+
+    override fun addHiddenFolder(uri: String) {
+        val folders = getHiddenFolders().toMutableSet()
+        folders.add(uri)
+        getPrefs().edit { putStringSet(KEY_HIDDEN_FOLDERS, folders) }
+    }
+
+    override fun removeHiddenFolder(uri: String) {
+        val folders = getHiddenFolders().toMutableSet()
+        folders.remove(uri)
+        getPrefs().edit { putStringSet(KEY_HIDDEN_FOLDERS, folders) }
     }
 }

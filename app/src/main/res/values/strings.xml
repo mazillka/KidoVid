@@ -91,4 +91,12 @@
     <string name="subtitle_daily_limit">Limit total screen time per day</string>
     <string name="time_to_rest">Time to Rest!</string>
     <string name="time_limit_reached_desc">You\'ve reached your screen time limit for today. Let\'s do something else!</string>
+    <string name="section_visibility">Visibility Control</string>
+    <string name="label_folder_visibility">Categories Visibility</string>
+    <string name="label_hidden_folders">Hidden Categories</string>
+    <string name="label_hidden_videos">Hidden Individual Videos</string>
+    <string name="no_hidden_videos">No hidden videos</string>
+    <string name="label_unhide">Unhide</string>
+    <string name="tip_hide_videos">You can hide individual videos below</string>
+    <string name="label_manage_videos">Manage Individual Videos</string>
 </resources>

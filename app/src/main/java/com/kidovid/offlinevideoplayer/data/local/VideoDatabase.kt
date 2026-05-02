@@ -30,7 +30,8 @@ data class VideoEntity(
     val lastModified: Long,
     val categoryName: String = "",
     val isFavorite: Boolean = false,
-    val fileSize: Long = 0L
+    val fileSize: Long = 0L,
+    val isHidden: Boolean = false
 )
 
 @Dao
@@ -52,6 +53,9 @@ interface VideoDao {
 
     @Query("UPDATE videos SET previewTimestamp = :timestamp WHERE filePath = :filePath")
     suspend fun updatePreviewTimestamp(filePath: String, timestamp: Long)
+
+    @Query("UPDATE videos SET isHidden = :isHidden WHERE filePath = :filePath")
+    suspend fun updateHidden(filePath: String, isHidden: Boolean)
 
     @Query("SELECT * FROM videos")
     suspend fun getAllVideos(): List<VideoEntity>
@@ -78,7 +82,7 @@ interface VideoDao {
     suspend fun getVideosByPaths(paths: List<String>): List<VideoEntity>
 }
 
-@Database(entities = [VideoEntity::class], version = 6, exportSchema = false)
+@Database(entities = [VideoEntity::class], version = 7, exportSchema = false)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
 
@@ -100,12 +104,18 @@ abstract class VideoDatabase : RoomDatabase() {
                     }
                 }
 
+                val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        database.execSQL("ALTER TABLE videos ADD COLUMN isHidden INTEGER NOT NULL DEFAULT 0")
+                    }
+                }
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
                 )
-                .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 INSTANCE = instance

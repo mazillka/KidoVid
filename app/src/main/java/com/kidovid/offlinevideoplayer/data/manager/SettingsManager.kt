@@ -35,4 +35,8 @@ interface SettingsManager {
     fun setTodayTimeUsed(millis: Long)
     fun getLastUsageDate(): String
     fun setLastUsageDate(date: String)
+
+    fun getHiddenFolders(): Set<String>
+    fun addHiddenFolder(uri: String)
+    fun removeHiddenFolder(uri: String)
 }

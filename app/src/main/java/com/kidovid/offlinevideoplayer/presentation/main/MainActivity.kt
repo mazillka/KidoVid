@@ -299,7 +299,10 @@ class MainActivity : AppCompatActivity() {
                     onShowFavoritesChanged = { viewModel.setShowFavorites(it) },
                     onShowCastChanged = { viewModel.setShowCast(it) },
                     onShowLockSettingChanged = { viewModel.setShowLockSetting(it) },
-                    onDailyTimeLimitChanged = { viewModel.setDailyTimeLimit(it) }
+                    onDailyTimeLimitChanged = { viewModel.setDailyTimeLimit(it) },
+                    hiddenFolders = state.hiddenFolders,
+                    onToggleFolderHidden = { viewModel.toggleFolderHidden(it) },
+                    onToggleVideoHidden = { viewModel.toggleVideoHidden(it) }
                 )
             }
         }
@@ -444,7 +447,10 @@ class MainActivity : AppCompatActivity() {
         onShowFavoritesChanged: (Boolean) -> Unit,
         onShowCastChanged: (Boolean) -> Unit,
         onShowLockSettingChanged: (Boolean) -> Unit,
-        onDailyTimeLimitChanged: (Int) -> Unit
+        onDailyTimeLimitChanged: (Int) -> Unit,
+        hiddenFolders: Set<String>,
+        onToggleFolderHidden: (String) -> Unit,
+        onToggleVideoHidden: (VideoItem) -> Unit
     ) {
         val context = LocalContext.current
         val configuration = LocalConfiguration.current
@@ -508,6 +514,10 @@ class MainActivity : AppCompatActivity() {
                                 onShowLockSettingChanged = onShowLockSettingChanged,
                                 dailyTimeLimit = state.dailyTimeLimit,
                                 onDailyTimeLimitChanged = onDailyTimeLimitChanged,
+                                hiddenFolders = hiddenFolders,
+                                onToggleFolderHidden = onToggleFolderHidden,
+                                allVideos = state.allVideos,
+                                onToggleVideoHidden = onToggleVideoHidden,
                                 showPlayerArrows = state.showPlayerArrows,
                                 onShowPlayerArrowsChanged = onShowPlayerArrowsChanged,
                                 stickyTopBar = state.stickyTopBar,
@@ -891,6 +901,9 @@ class MainActivity : AppCompatActivity() {
             onShowFavoritesChanged = {},
             onShowCastChanged = {},
             onShowLockSettingChanged = {},
-            onDailyTimeLimitChanged = {}
+            onDailyTimeLimitChanged = {},
+            hiddenFolders = emptySet(),
+            onToggleFolderHidden = {},
+            onToggleVideoHidden = {}
         )
     }

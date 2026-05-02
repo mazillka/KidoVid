@@ -247,7 +247,9 @@ class VideoScanner(
                     duration = entity.duration,
                     previewTimestamp = entity.previewTimestamp,
                     isFavorite = entity.isFavorite,
-                    fileSize = entity.fileSize
+                    fileSize = entity.fileSize,
+                    isHidden = entity.isHidden,
+                    folderPath = entity.folderPath
                 )
             }
         }
@@ -270,7 +272,9 @@ class VideoScanner(
                 duration = duration,
                 previewTimestamp = 0L,
                 isFavorite = false,
-                fileSize = fileObj.length()
+                fileSize = fileObj.length(),
+                isHidden = false,
+                folderPath = fileObj.parentFile?.uri?.toString() ?: ""
             )
             val entity = VideoEntity(
                 filePath = path,
@@ -283,7 +287,8 @@ class VideoScanner(
                 lastModified = fileObj.lastModified(),
                 categoryName = categoryName,
                 isFavorite = false,
-                fileSize = fileObj.length()
+                fileSize = fileObj.length(),
+                isHidden = false
             )
             item to entity
         } else {
@@ -297,7 +302,9 @@ class VideoScanner(
                 duration = duration,
                 previewTimestamp = 0L,
                 isFavorite = false,
-                fileSize = file.length()
+                fileSize = file.length(),
+                isHidden = false,
+                folderPath = file.parent ?: ""
             )
             val entity = VideoEntity(
                 filePath = file.absolutePath,
@@ -310,7 +317,8 @@ class VideoScanner(
                 lastModified = file.lastModified(),
                 categoryName = categoryName,
                 isFavorite = false,
-                fileSize = file.length()
+                fileSize = file.length(),
+                isHidden = false
             )
             item to entity
         }
