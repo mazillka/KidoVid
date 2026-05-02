@@ -87,6 +87,8 @@ import java.io.File
         onShowCastChanged: (Boolean) -> Unit,
         showLockSetting: Boolean,
         onShowLockSettingChanged: (Boolean) -> Unit,
+        dailyTimeLimit: Int,
+        onDailyTimeLimitChanged: (Int) -> Unit,
         cacheSize: Long,
         onClearCache: () -> Unit
     ) {
@@ -294,7 +296,9 @@ import java.io.File
                     isPremium,
                     onPremiumChanged,
                     sleepTimer,
-                    onSleepTimerChanged
+                    onSleepTimerChanged,
+                    dailyTimeLimit,
+                    onDailyTimeLimitChanged
                 )
 
                 Spacer(Modifier.height(32.dp))
@@ -552,7 +556,9 @@ import java.io.File
         isPremium: Boolean,
         onPremiumChanged: (Boolean) -> Unit,
         sleepTimer: Int,
-        onSleepTimerChanged: (Int) -> Unit
+        onSleepTimerChanged: (Int) -> Unit,
+        dailyTimeLimit: Int,
+        onDailyTimeLimitChanged: (Int) -> Unit
     ) {
         val context = LocalContext.current
         Column {
@@ -564,6 +570,73 @@ import java.io.File
             )
 
             Spacer(Modifier.height(16.dp))
+
+            // Daily Time Limit
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(!isPremium) {
+                        Toast.makeText(context, R.string.premium_feature_toast, Toast.LENGTH_SHORT).show()
+                        onPremiumChanged(true)
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.label_daily_limit),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        stringResource(R.string.subtitle_daily_limit),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        fontSize = 14.sp
+                    )
+                }
+
+                if (isPremium) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { if (dailyTimeLimit > 0) onDailyTimeLimitChanged(dailyTimeLimit - 15) },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Remove,
+                                contentDescription = stringResource(R.string.content_desc_decrease),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = if (dailyTimeLimit == 0) stringResource(R.string.sleep_timer_off) else stringResource(R.string.sleep_timer_minutes, dailyTimeLimit),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            modifier = Modifier.width(50.dp),
+                            textAlign = TextAlign.Center
+                        )
+                        IconButton(
+                            onClick = { if (dailyTimeLimit < 480) onDailyTimeLimitChanged(dailyTimeLimit + 15) },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = stringResource(R.string.content_desc_increase),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                } else {
+                    Icon(
+                        Icons.Default.Lock,
+                        contentDescription = stringResource(R.string.content_desc_locked),
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
 
             // Sleep Timer
             Row(

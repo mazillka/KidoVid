@@ -87,4 +87,8 @@
     <string name="subtitle_show_cast">Show cast button in video player</string>
     <string name="label_show_lock">Parental Lock Button</string>
     <string name="subtitle_show_lock">Show the lock button in the video player</string>
+    <string name="label_daily_limit">Daily Time Limit</string>
+    <string name="subtitle_daily_limit">Limit total screen time per day</string>
+    <string name="time_to_rest">Time to Rest!</string>
+    <string name="time_limit_reached_desc">You\'ve reached your screen time limit for today. Let\'s do something else!</string>
 </resources>

@@ -69,6 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +114,7 @@ import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
+import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
@@ -133,6 +135,9 @@ class VideoPlayerActivity : AppCompatActivity() {
 
     @Inject
     lateinit var progressManager: ProgressManager
+
+    @Inject
+    lateinit var timeLimitManager: TimeLimitManager
 
     private fun hideSystemBars() {
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -184,6 +189,13 @@ class VideoPlayerActivity : AppCompatActivity() {
         }
 
         setContent {
+            val isTimeLimitReached by timeLimitManager.isTimeLimitReached.collectAsState()
+            if (isTimeLimitReached) {
+                LaunchedEffect(Unit) {
+                    finish()
+                }
+            }
+
             KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
                 val context = LocalContext.current
                 val lifecycleOwner = LocalLifecycleOwner.current
@@ -221,279 +233,194 @@ class VideoPlayerActivity : AppCompatActivity() {
                 BackHandler(enabled = isLocked) {
                     Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
                 }
-            
 
-
-            val exoPlayer = remember {
-                val loadControl = DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(
-                        /* minBufferMs          */ 5_000,
-                        /* maxBufferMs          */ 8_000, // Reduced from 12k for low-RAM devices
-                        /* bufferForPlaybackMs  */ 500,
-                        /* bufferForPlaybackAfterRebufferMs */ 1_000
-                    )
-                    .setPrioritizeTimeOverSizeThresholds(true)
-                    .build()
-
-                ExoPlayer.Builder(context)
-                    .setLoadControl(loadControl)
-                    .build()
-            }.also { player = it }
-
-            // Initialize player on first launch
-            LaunchedEffect(initialVideo) {
-                try {
-                    val progress = progressManager.getProgress(initialVideo.filePath)
-                    val uri = if (initialVideo.filePath.startsWith("content://")) {
-                        Uri.parse(initialVideo.filePath)
-                    } else {
-                        Uri.fromFile(File(initialVideo.filePath))
-                    }
-                    exoPlayer.setMediaItem(MediaItem.fromUri(uri))
-                    exoPlayer.seekTo(progress.first)
-                    exoPlayer.prepare()
-                    exoPlayer.playWhenReady = true
-                } catch (e: Exception) {
-                    Log.e("PlayerActivity", "Error initializing player", e)
-                }
-            }
-
-            // Common logic for selecting a video
-            val playVideo: (VideoItem) -> Unit = { video ->
-                scope.launch {
-                    try {
-                        val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
-                        progressManager.saveProgress(
-                            currentVideo.filePath, 
-                            posToSave, 
-                            exoPlayer.duration
+                val exoPlayer = remember {
+                    val loadControl = DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(
+                            /* minBufferMs          */ 5_000,
+                            /* maxBufferMs          */ 8_000,
+                            /* bufferForPlaybackMs  */ 500,
+                            /* bufferForPlaybackAfterRebufferMs */ 1_000
                         )
-                        val progress = progressManager.getProgress(video.filePath)
-                        val uri = if (video.filePath.startsWith("content://")) {
-                            Uri.parse(video.filePath)
+                        .setPrioritizeTimeOverSizeThresholds(true)
+                        .build()
+
+                    ExoPlayer.Builder(context)
+                        .setLoadControl(loadControl)
+                        .build()
+                }.also { player = it }
+
+                LaunchedEffect(initialVideo) {
+                    try {
+                        val progress = progressManager.getProgress(initialVideo.filePath)
+                        val uri = if (initialVideo.filePath.startsWith("content://")) {
+                            Uri.parse(initialVideo.filePath)
                         } else {
-                            Uri.fromFile(File(video.filePath))
+                            Uri.fromFile(File(initialVideo.filePath))
                         }
                         exoPlayer.setMediaItem(MediaItem.fromUri(uri))
                         exoPlayer.seekTo(progress.first)
                         exoPlayer.prepare()
-                        exoPlayer.play()
-                        currentVideo = video
-                        isFavorite = video.isFavorite
-                        showOverlay = false
+                        exoPlayer.playWhenReady = true
                     } catch (e: Exception) {
-                        Log.e("PlayerActivity", "Error playing video", e)
+                        Log.e("PlayerActivity", "Error initializing player", e)
                     }
                 }
-            }
 
-            val playNext = {
-                val currentIndex = playlist.indexOfFirst { it.filePath == currentVideo.filePath }
-                if (currentIndex != -1 && currentIndex < playlist.size - 1) {
-                    playVideo(playlist[currentIndex + 1])
-                }
-            }
-
-            val playPrev = {
-                val currentIndex = playlist.indexOfFirst { it.filePath == currentVideo.filePath }
-                if (currentIndex != -1 && currentIndex > 0) {
-                    playVideo(playlist[currentIndex - 1])
-                }
-            }
-
-            // ExoPlayer Listener for auto-next
-            DisposableEffect(exoPlayer, playlist) {
-                val listener = object : Player.Listener {
-                    override fun onIsPlayingChanged(playing: Boolean) {
-                        isPlaying = playing
-                        if (!playing && exoPlayer.playbackState != Player.STATE_ENDED) {
-                            showOverlay = true
-                        }
-                    }
-
-                    override fun onPlaybackStateChanged(state: Int) {
-                        if (state == Player.STATE_READY) {
-                            totalDuration = exoPlayer.duration
-                        } else if (state == Player.STATE_ENDED) {
-                            playNext()
-                            scope.launch {
-                                progressManager.saveProgress(currentVideo.filePath, 0L, exoPlayer.duration)
-                            }
-                            showOverlay = true
-                        }
-                    }
-                }
-                exoPlayer.addListener(listener)
-                onDispose {
-                    exoPlayer.removeListener(listener)
-                }
-            }
-
-            // Sync progress — runs on main, saves on IO via ProgressManager
-            LaunchedEffect(exoPlayer, currentVideo) {
-                while (true) {
-                    delay(3000)
-                    if (exoPlayer.duration > 0) {
-                        currentPosition = exoPlayer.currentPosition
-                        totalDuration = exoPlayer.duration
-                        
-                        if (isPlaying) {
-                            progressManager.saveProgress(
-                                currentVideo.filePath,
-                                currentPosition,
-                                totalDuration
-                            )
-                        }
-                    }
-                }
-            }
-
-            LaunchedEffect(showOverlay, isPlaying, isInteracting) {
-                if (showOverlay && isPlaying && !isInteracting) {
-                    delay(5000)
-                    showOverlay = false
-                }
-            }
-
-            LaunchedEffect(isPlaying) {
-                if (isPlaying) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
-            }
-
-            DisposableEffect(lifecycleOwner) {
-                val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_PAUSE) {
-                        scope.launch {
+                val playVideo: (VideoItem) -> Unit = { video ->
+                    scope.launch {
+                        try {
                             val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
                             progressManager.saveProgress(
                                 currentVideo.filePath, 
-                                posToSave,
+                                posToSave, 
                                 exoPlayer.duration
                             )
+                            val progress = progressManager.getProgress(video.filePath)
+                            val uri = if (video.filePath.startsWith("content://")) {
+                                Uri.parse(video.filePath)
+                            } else {
+                                Uri.fromFile(File(video.filePath))
+                            }
+                            exoPlayer.setMediaItem(MediaItem.fromUri(uri))
+                            exoPlayer.seekTo(progress.first)
+                            exoPlayer.prepare()
+                            exoPlayer.play()
+                            currentVideo = video
+                            isFavorite = video.isFavorite
+                            showOverlay = false
+                        } catch (e: Exception) {
+                            Log.e("PlayerActivity", "Error playing video", e)
                         }
-                        exoPlayer.pause()
                     }
                 }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                onDispose {
-                    lifecycleOwner.lifecycle.removeObserver(observer)
-                    exoPlayer.release()
-                    PlaylistHolder.playlist = emptyList()
-                }
-            }
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                if (isLandscape) {
-                    // Landscape: Fullscreen player with overlay (Z-order)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black)
-                    ) {
-                        // Player Section - Fullscreen
+                val playNext = {
+                    val currentIndex = playlist.indexOfFirst { it.filePath == currentVideo.filePath }
+                    if (currentIndex != -1 && currentIndex < playlist.size - 1) {
+                        playVideo(playlist[currentIndex + 1])
+                    }
+                }
+
+                val playPrev = {
+                    val currentIndex = playlist.indexOfFirst { it.filePath == currentVideo.filePath }
+                    if (currentIndex != -1 && currentIndex > 0) {
+                        playVideo(playlist[currentIndex - 1])
+                    }
+                }
+
+                DisposableEffect(exoPlayer, playlist) {
+                    val listener = object : Player.Listener {
+                        override fun onIsPlayingChanged(playing: Boolean) {
+                            isPlaying = playing
+                            if (!playing && exoPlayer.playbackState != Player.STATE_ENDED) {
+                                showOverlay = true
+                            }
+                        }
+
+                        override fun onPlaybackStateChanged(state: Int) {
+                            if (state == Player.STATE_READY) {
+                                totalDuration = exoPlayer.duration
+                            } else if (state == Player.STATE_ENDED) {
+                                playNext()
+                                scope.launch {
+                                    progressManager.saveProgress(currentVideo.filePath, 0L, exoPlayer.duration)
+                                }
+                                showOverlay = true
+                            }
+                        }
+                    }
+                    exoPlayer.addListener(listener)
+                    onDispose {
+                        exoPlayer.removeListener(listener)
+                    }
+                }
+
+                LaunchedEffect(exoPlayer, currentVideo) {
+                    while (true) {
+                        delay(3000)
+                        if (exoPlayer.duration > 0) {
+                            currentPosition = exoPlayer.currentPosition
+                            totalDuration = exoPlayer.duration
+                            
+                            if (isPlaying) {
+                                progressManager.saveProgress(
+                                    currentVideo.filePath,
+                                    currentPosition,
+                                    totalDuration
+                                )
+                            }
+                        }
+                    }
+                }
+
+                LaunchedEffect(showOverlay, isPlaying, isInteracting) {
+                    if (showOverlay && isPlaying && !isInteracting) {
+                        delay(5000)
+                        showOverlay = false
+                    }
+                }
+
+                LaunchedEffect(isPlaying) {
+                    if (isPlaying) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
+
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_PAUSE) {
+                            scope.launch {
+                                val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
+                                progressManager.saveProgress(
+                                    currentVideo.filePath, 
+                                    posToSave,
+                                    exoPlayer.duration
+                                )
+                            }
+                            exoPlayer.pause()
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
+                        exoPlayer.release()
+                        PlaylistHolder.playlist = emptyList()
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (isLandscape) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(Color.Black)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    showOverlay = !showOverlay
-                                }
                         ) {
-                            AndroidView(
-                                factory = {
-                                    PlayerView(it).apply {
-                                        this.player = exoPlayer
-                                        useController = false
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) {
+                                        showOverlay = !showOverlay
                                     }
-                                },
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                            ) {
+                                AndroidView(
+                                    factory = {
+                                        PlayerView(it).apply {
+                                            this.player = exoPlayer
+                                            useController = false
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
 
-                        // UI Overlay (Controls and Horizontal List)
-                        AnimatedVisibility(
-                            visible = showOverlay,
-                            enter = fadeIn(),
-                            exit = fadeOut(),
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            VideoOverlay(
-                                currentVideo = currentVideo,
-                                isPlaying = isPlaying,
-                                isFavorite = isFavorite,
-                                onFavoriteToggle = {
-                                    isFavorite = !isFavorite
-                                    scope.launch(Dispatchers.IO) {
-                                        VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
-                                    }
-                                },
-                                currentPosition = currentPosition,
-                                totalDuration = totalDuration,
-                                onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
-                                onSeek = { 
-                                    currentPosition = it
-                                    exoPlayer.seekTo(it) 
-                                },
-                                onPrev = playPrev,
-                                onNext = playNext,
-                                showArrows = showArrows,
-                                onBack = { finish() },
-                                isLandscape = true,
-                                isTablet = isTablet,
-                                isPremium = isPremium,
-                                playlist = playlist,
-                                landscapeListState = landscapeListState,
-                                onVideoSelected = playVideo,
-                                isLocked = isLocked,
-                                onLockClick = { 
-                                    isLocked = !isLocked 
-                                    if (isLocked) {
-                                        Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                                showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
-                                showCast = remember { settingsManager.isShowCastEnabled() },
-                                showLock = remember { settingsManager.isShowLockEnabled() }
-                            )
-                        }
-                    }
-                } else {
-                    // Portrait Layout: Video at top, List at bottom (not overlapping)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black)
-                    ) {
-                        // Player Section
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(playerWeight.coerceAtLeast(0.01f))
-                                .background(Color.Black)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    showOverlay = !showOverlay
-                                }
-                        ) {
-                            AndroidView(
-                                factory = {
-                                    PlayerView(it).apply {
-                                        this.player = exoPlayer
-                                        useController = false
-                                    }
-                                },
-                                modifier = Modifier.fillMaxSize()
-                            )
-
-                            this@Column.AnimatedVisibility(
+                            AnimatedVisibility(
                                 visible = showOverlay,
                                 enter = fadeIn(),
                                 exit = fadeOut(),
@@ -506,24 +433,26 @@ class VideoPlayerActivity : AppCompatActivity() {
                                     onFavoriteToggle = {
                                         isFavorite = !isFavorite
                                         scope.launch(Dispatchers.IO) {
-                                            VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
+                                            VideoDatabase.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
                                         }
                                     },
                                     currentPosition = currentPosition,
                                     totalDuration = totalDuration,
                                     onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
-                                    onSeek = { 
-                                        currentPosition = it
-                                        exoPlayer.seekTo(it) 
+                                    onSeek = { pos -> 
+                                        currentPosition = pos
+                                        exoPlayer.seekTo(pos) 
                                     },
                                     onPrev = playPrev,
                                     onNext = playNext,
                                     showArrows = showArrows,
                                     onBack = { finish() },
-                                    isLandscape = false,
+                                    isLandscape = true,
+                                    isTablet = isTablet,
                                     isPremium = isPremium,
-                                    playlist = emptyList(), // No playlist inside the player overlay for portrait
-                                    onVideoSelected = {},
+                                    playlist = playlist,
+                                    landscapeListState = landscapeListState,
+                                    onVideoSelected = playVideo,
                                     isLocked = isLocked,
                                     onLockClick = { 
                                         isLocked = !isLocked 
@@ -537,47 +466,119 @@ class VideoPlayerActivity : AppCompatActivity() {
                                 )
                             }
                         }
-
-                        // Portrait List below the player
-                        this@Column.AnimatedVisibility(
-                            visible = showOverlay && !isLocked,
-                            enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeIn(),
-                            exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut(),
-                            modifier = Modifier.weight((1f - playerWeight).coerceAtLeast(0.01f))
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black)
                         ) {
-                            Column(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .weight(playerWeight.coerceAtLeast(0.01f))
                                     .background(Color.Black)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) {
+                                        showOverlay = !showOverlay
+                                    }
                             ) {
-                                Text(
-                                    stringResource(R.string.label_more_videos),
-                                    color = Color.White,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(16.dp)
+                                AndroidView(
+                                    factory = {
+                                        PlayerView(it).apply {
+                                            this.player = exoPlayer
+                                            useController = false
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize()
                                 )
-                                
-                                val playlistState = remember(playlist) { playlist }
-                                LazyColumn(
-                                    state = portraitListState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+
+                                this@Column.AnimatedVisibility(
+                                    visible = showOverlay,
+                                    enter = fadeIn(),
+                                    exit = fadeOut(),
+                                    modifier = Modifier.fillMaxSize()
                                 ) {
-                                    items(
-                                        items = playlistState,
-                                        key = { it.filePath },
-                                        contentType = { "video" }
-                                    ) { video ->
-                                        VideoCard(
-                                            video = video,
-                                            getPlaylist = { playlistState },
-                                            isPremium = isPremium,
-                                            showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            onClickOverride = { playVideo(video) }
-                                        )
+                                    VideoOverlay(
+                                        currentVideo = currentVideo,
+                                        isPlaying = isPlaying,
+                                        isFavorite = isFavorite,
+                                        onFavoriteToggle = {
+                                            isFavorite = !isFavorite
+                                            scope.launch(Dispatchers.IO) {
+                                                VideoDatabase.getDatabase(context).videoDao().updateFavorite(currentVideo.filePath, isFavorite)
+                                            }
+                                        },
+                                        currentPosition = currentPosition,
+                                        totalDuration = totalDuration,
+                                        onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
+                                        onSeek = { pos -> 
+                                            currentPosition = pos
+                                            exoPlayer.seekTo(pos) 
+                                        },
+                                        onPrev = playPrev,
+                                        onNext = playNext,
+                                        showArrows = showArrows,
+                                        onBack = { finish() },
+                                        isLandscape = false,
+                                        isPremium = isPremium,
+                                        playlist = emptyList(),
+                                        onVideoSelected = {},
+                                        isLocked = isLocked,
+                                        onLockClick = { 
+                                            isLocked = !isLocked 
+                                            if (isLocked) {
+                                                Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
+                                        showCast = remember { settingsManager.isShowCastEnabled() },
+                                        showLock = remember { settingsManager.isShowLockEnabled() }
+                                    )
+                                }
+                            }
+
+                            this@Column.AnimatedVisibility(
+                                visible = showOverlay && !isLocked,
+                                enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeIn(),
+                                exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut(),
+                                modifier = Modifier.weight((1f - playerWeight).coerceAtLeast(0.01f))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(Color.Black)
+                                ) {
+                                    Text(
+                                        stringResource(R.string.label_more_videos),
+                                        color = Color.White,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                    
+                                    val playlistState = remember(playlist) { playlist }
+                                    LazyColumn(
+                                        state = portraitListState,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        items(
+                                            items = playlistState,
+                                            key = { it.filePath },
+                                            contentType = { "video" }
+                                        ) { video ->
+                                            VideoCard(
+                                                video = video,
+                                                getPlaylist = { playlistState },
+                                                isPremium = isPremium,
+                                                showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                onClickOverride = { playVideo(video) }
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -587,6 +588,15 @@ class VideoPlayerActivity : AppCompatActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        timeLimitManager.startTracking()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        timeLimitManager.stopTracking()
     }
 }
 
@@ -623,14 +633,12 @@ fun AnimatedVisibilityScope.VideoOverlay(
         modifier = modifier
             .fillMaxSize()
     ) {
-        // Semi-transparent background that also fades
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = if (isLocked) 0.01f else 0.4f))
         )
 
-        // Top Bar
         Row(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -706,8 +714,6 @@ fun AnimatedVisibilityScope.VideoOverlay(
             }
         }
 
-
-        // Bottom Controls
         if (!isLocked) {
             Column(
                 modifier = Modifier
@@ -784,7 +790,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
 
                     Text(formatTime(context, currentPosition), color = Color.White, fontSize = 14.sp)
 
-                    Slider(
+                    androidx.compose.material3.Slider(
                         value = currentPosition.toFloat(),
                         onValueChange = { onSeek(it.toLong()) },
                         valueRange = 0f..maxOf(1f, totalDuration.toFloat()),
@@ -804,7 +810,6 @@ fun AnimatedVisibilityScope.VideoOverlay(
         }
     }
 }
-
 
 private fun formatTime(context: Context, millis: Long): String {
     val totalSeconds = millis / 1000
@@ -900,14 +905,13 @@ fun LandscapePlaylistItem(
     }
 }
 
-
 @Preview(showBackground = true, name = "Landscape Video Player Preview", widthDp = 800, heightDp = 400)
 @Composable
 fun VideoPlayerLandscapePreview() {
     KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
         AnimatedVisibility(visible = true) {
             VideoOverlay(
-                currentVideo = VideoItem("path", "Sample Video with a very long title that might overflow", thumbnail = "", duration = 120000),
+                currentVideo = VideoItem("path", "Sample Video", thumbnail = "", duration = 120000),
                 isPlaying = true,
                 isFavorite = true,
                 onFavoriteToggle = {},
@@ -923,68 +927,8 @@ fun VideoPlayerLandscapePreview() {
                 isTablet = false,
                 playlist = listOf(
                     VideoItem("path1", "Video 1", thumbnail = "", duration = 60000),
-                    VideoItem("path2", "Video 2", thumbnail = "", duration = 180000),
-                    VideoItem("path3", "Video 3", thumbnail = "", duration = 90000)
+                    VideoItem("path2", "Video 2", thumbnail = "", duration = 180000)
                 ),
-                onVideoSelected = {},
-                isPremium = true
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Landscape Video Player Preview - Tablet", widthDp = 1280, heightDp = 800)
-@Composable
-fun VideoPlayerLandscapeTabletPreview() {
-    KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
-        AnimatedVisibility(visible = true) {
-            VideoOverlay(
-                currentVideo = VideoItem("path", "Sample Video - Tablet", thumbnail = "", duration = 120000),
-                isPlaying = true,
-                isFavorite = true,
-                onFavoriteToggle = {},
-                currentPosition = 30000,
-                totalDuration = 120000,
-                onPlayPause = {},
-                onSeek = {},
-                onPrev = {},
-                onNext = {},
-                showArrows = true,
-                onBack = {},
-                isLandscape = true,
-                isTablet = true,
-                playlist = listOf(
-                    VideoItem("path1", "Video 1", thumbnail = "", duration = 60000),
-                    VideoItem("path2", "Video 2", thumbnail = "", duration = 180000),
-                    VideoItem("path3", "Video 3", thumbnail = "", duration = 90000)
-                ),
-                onVideoSelected = {},
-                isPremium = true
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Portrait Video Player Preview")
-@Composable
-fun VideoPlayerPortraitPreview() {
-    KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
-        AnimatedVisibility(visible = true) {
-            VideoOverlay(
-                currentVideo = VideoItem("path", "Sample Video", thumbnail = "", duration = 120000),
-                isPlaying = false,
-                isFavorite = false,
-                onFavoriteToggle = {},
-                currentPosition = 30000,
-                totalDuration = 120000,
-                onPlayPause = {},
-                onSeek = {},
-                onPrev = {},
-                onNext = {},
-                showArrows = true,
-                onBack = {},
-                isLandscape = false,
-                playlist = emptyList(),
                 onVideoSelected = {},
                 isPremium = true
             )

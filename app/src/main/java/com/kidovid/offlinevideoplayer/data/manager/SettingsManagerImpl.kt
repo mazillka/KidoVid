@@ -21,6 +21,9 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_SHOW_FAVORITES = "show_favorites"
     private val KEY_SHOW_CAST = "show_cast"
     private val KEY_SHOW_LOCK = "show_lock"
+    private val KEY_DAILY_TIME_LIMIT = "daily_time_limit"
+    private val KEY_TODAY_TIME_USED = "today_time_used"
+    private val KEY_LAST_USAGE_DATE = "last_usage_date"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -133,5 +136,29 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
 
     override fun setShowLockEnabled(enabled: Boolean) {
         getPrefs().edit { putBoolean(KEY_SHOW_LOCK, enabled) }
+    }
+
+    override fun getDailyTimeLimit(): Int {
+        return getPrefs().getInt(KEY_DAILY_TIME_LIMIT, 0)
+    }
+
+    override fun setDailyTimeLimit(minutes: Int) {
+        getPrefs().edit { putInt(KEY_DAILY_TIME_LIMIT, minutes) }
+    }
+
+    override fun getTodayTimeUsed(): Long {
+        return getPrefs().getLong(KEY_TODAY_TIME_USED, 0L)
+    }
+
+    override fun setTodayTimeUsed(millis: Long) {
+        getPrefs().edit { putLong(KEY_TODAY_TIME_USED, millis) }
+    }
+
+    override fun getLastUsageDate(): String {
+        return getPrefs().getString(KEY_LAST_USAGE_DATE, "") ?: ""
+    }
+
+    override fun setLastUsageDate(date: String) {
+        getPrefs().edit { putString(KEY_LAST_USAGE_DATE, date) }
     }
 }

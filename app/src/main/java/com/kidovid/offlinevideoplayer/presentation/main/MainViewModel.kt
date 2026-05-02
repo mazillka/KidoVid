@@ -9,6 +9,7 @@ import androidx.work.WorkManager
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
+import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanWorker
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
@@ -50,7 +51,8 @@ data class MainUiState(
     val stickyTopBar: Boolean = true,
     val showFavorites: Boolean = true,
     val showCast: Boolean = true,
-    val showLockSetting: Boolean = true
+    val showLockSetting: Boolean = true,
+    val dailyTimeLimit: Int = 0
 )
 
 
@@ -59,7 +61,8 @@ class MainViewModel @Inject constructor(
     application: Application,
     private val videoDao: VideoDao,
     private val settingsManager: SettingsManager,
-    private val videoScanner: VideoScanner
+    private val videoScanner: VideoScanner,
+    private val timeLimitManager: TimeLimitManager
 ) : AndroidViewModel(application) {
     private val context get() = getApplication<Application>()
 
@@ -76,7 +79,8 @@ class MainViewModel @Inject constructor(
             stickyTopBar = settingsManager.isStickyTopBarEnabled(),
             showFavorites = settingsManager.isShowFavoritesEnabled(),
             showCast = settingsManager.isShowCastEnabled(),
-            showLockSetting = settingsManager.isShowLockEnabled()
+            showLockSetting = settingsManager.isShowLockEnabled(),
+            dailyTimeLimit = settingsManager.getDailyTimeLimit()
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -209,6 +213,12 @@ class MainViewModel @Inject constructor(
     fun setShowLockSetting(show: Boolean) {
         settingsManager.setShowLockEnabled(show)
         _uiState.update { it.copy(showLockSetting = show) }
+    }
+
+    fun setDailyTimeLimit(minutes: Int) {
+        settingsManager.setDailyTimeLimit(minutes)
+        _uiState.update { it.copy(dailyTimeLimit = minutes) }
+        timeLimitManager.checkLimit()
     }
     
     fun clearLoading() {
