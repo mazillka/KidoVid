@@ -302,7 +302,10 @@ class MainActivity : AppCompatActivity() {
                     onDailyTimeLimitChanged = { viewModel.setDailyTimeLimit(it) },
                     hiddenFolders = state.hiddenFolders,
                     onToggleFolderHidden = { viewModel.toggleFolderHidden(it) },
-                    onToggleVideoHidden = { viewModel.toggleVideoHidden(it) }
+                    onToggleVideoHidden = { viewModel.toggleVideoHidden(it) },
+                    topVideos = state.topVideos,
+                    categoryStats = state.categoryStats,
+                    onClearUsageStats = { viewModel.clearUsageStats() }
                 )
             }
         }
@@ -450,7 +453,10 @@ class MainActivity : AppCompatActivity() {
         onDailyTimeLimitChanged: (Int) -> Unit,
         hiddenFolders: Set<String>,
         onToggleFolderHidden: (String) -> Unit,
-        onToggleVideoHidden: (VideoItem) -> Unit
+        onToggleVideoHidden: (VideoItem) -> Unit,
+        topVideos: List<com.kidovid.offlinevideoplayer.data.local.VideoUsageStats>,
+        categoryStats: List<com.kidovid.offlinevideoplayer.data.local.CategoryUsageStats>,
+        onClearUsageStats: () -> Unit
     ) {
         val context = LocalContext.current
         val configuration = LocalConfiguration.current
@@ -518,6 +524,9 @@ class MainActivity : AppCompatActivity() {
                                 onToggleFolderHidden = onToggleFolderHidden,
                                 allVideos = state.allVideos,
                                 onToggleVideoHidden = onToggleVideoHidden,
+                                topVideos = topVideos,
+                                categoryStats = categoryStats,
+                                onClearUsageStats = onClearUsageStats,
                                 showPlayerArrows = state.showPlayerArrows,
                                 onShowPlayerArrowsChanged = onShowPlayerArrowsChanged,
                                 stickyTopBar = state.stickyTopBar,
@@ -904,6 +913,9 @@ class MainActivity : AppCompatActivity() {
             onDailyTimeLimitChanged = {},
             hiddenFolders = emptySet(),
             onToggleFolderHidden = {},
-            onToggleVideoHidden = {}
+            onToggleVideoHidden = {},
+            topVideos = emptyList<com.kidovid.offlinevideoplayer.data.local.VideoUsageStats>(),
+            categoryStats = emptyList<com.kidovid.offlinevideoplayer.data.local.CategoryUsageStats>(),
+            onClearUsageStats = {}
         )
     }

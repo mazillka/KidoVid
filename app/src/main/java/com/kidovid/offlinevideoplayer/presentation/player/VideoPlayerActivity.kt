@@ -115,6 +115,7 @@ import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
+import com.kidovid.offlinevideoplayer.data.manager.UsageManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
@@ -138,6 +139,9 @@ class VideoPlayerActivity : AppCompatActivity() {
 
     @Inject
     lateinit var timeLimitManager: TimeLimitManager
+
+    @Inject
+    lateinit var usageManager: UsageManager
 
     private fun hideSystemBars() {
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -213,6 +217,8 @@ class VideoPlayerActivity : AppCompatActivity() {
                 
                 var currentPosition by remember { mutableLongStateOf(0L) }
                 var totalDuration by remember { mutableLongStateOf(0L) }
+                
+                var sessionStartTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
                 val portraitListState = rememberLazyListState()
                 val landscapeListState = rememberLazyListState()
@@ -270,6 +276,12 @@ class VideoPlayerActivity : AppCompatActivity() {
                 val playVideo: (VideoItem) -> Unit = { video ->
                     scope.launch {
                         try {
+                            val now = System.currentTimeMillis()
+                            val watchDuration = now - sessionStartTime
+                            // Record usage for the video that just finished
+                            usageManager.recordUsage(currentVideo, currentVideo.categoryName, watchDuration)
+                            sessionStartTime = now
+
                             val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
                             progressManager.saveProgress(
                                 currentVideo.filePath, 
@@ -371,16 +383,27 @@ class VideoPlayerActivity : AppCompatActivity() {
 
                 DisposableEffect(lifecycleOwner) {
                     val observer = LifecycleEventObserver { _, event ->
-                        if (event == Lifecycle.Event.ON_PAUSE) {
-                            scope.launch {
-                                val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
-                                progressManager.saveProgress(
-                                    currentVideo.filePath, 
-                                    posToSave,
-                                    exoPlayer.duration
-                                )
+                        when (event) {
+                            Lifecycle.Event.ON_PAUSE -> {
+                                scope.launch {
+                                    val now = System.currentTimeMillis()
+                                    val watchDuration = now - sessionStartTime
+                                    usageManager.recordUsage(currentVideo, currentVideo.categoryName, watchDuration)
+                                    sessionStartTime = now
+
+                                    val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
+                                    progressManager.saveProgress(
+                                        currentVideo.filePath, 
+                                        posToSave,
+                                        exoPlayer.duration
+                                    )
+                                }
+                                exoPlayer.pause()
                             }
-                            exoPlayer.pause()
+                            Lifecycle.Event.ON_RESUME -> {
+                                sessionStartTime = System.currentTimeMillis()
+                            }
+                            else -> {}
                         }
                     }
                     lifecycleOwner.lifecycle.addObserver(observer)

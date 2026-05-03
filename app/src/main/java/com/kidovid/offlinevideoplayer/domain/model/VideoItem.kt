@@ -14,5 +14,6 @@ data class VideoItem(
     val isFavorite: Boolean = false,
     val fileSize: Long = 0L,
     val isHidden: Boolean = false,
-    val folderPath: String = ""
+    val folderPath: String = "",
+    val categoryName: String = ""
 ) : Serializable

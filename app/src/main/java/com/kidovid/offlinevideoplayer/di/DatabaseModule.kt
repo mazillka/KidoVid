@@ -2,6 +2,7 @@ package com.kidovid.offlinevideoplayer.di
 
 import android.content.Context
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
+import com.kidovid.offlinevideoplayer.data.local.UsageDao
 import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
 import dagger.Module
 import dagger.Provides
@@ -22,5 +23,10 @@ object DatabaseModule {
     @Provides
     fun provideVideoDao(database: VideoDatabase): VideoDao {
         return database.videoDao()
+    }
+
+    @Provides
+    fun provideUsageDao(database: VideoDatabase): UsageDao {
+        return database.usageDao()
     }
 }

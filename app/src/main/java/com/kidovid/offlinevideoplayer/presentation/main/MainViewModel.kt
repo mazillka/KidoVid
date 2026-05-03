@@ -7,10 +7,13 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.kidovid.offlinevideoplayer.R
+import com.kidovid.offlinevideoplayer.data.local.CategoryUsageStats
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.local.VideoEntity
+import com.kidovid.offlinevideoplayer.data.local.VideoUsageStats
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
+import com.kidovid.offlinevideoplayer.data.manager.UsageManager
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanWorker
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
@@ -56,7 +59,9 @@ data class MainUiState(
     val showCast: Boolean = true,
     val showLockSetting: Boolean = true,
     val dailyTimeLimit: Int = 0,
-    val hiddenFolders: Set<String> = emptySet()
+    val hiddenFolders: Set<String> = emptySet(),
+    val topVideos: List<VideoUsageStats> = emptyList(),
+    val categoryStats: List<CategoryUsageStats> = emptyList()
 )
 
 
@@ -66,7 +71,8 @@ class MainViewModel @Inject constructor(
     private val videoDao: VideoDao,
     private val settingsManager: SettingsManager,
     private val videoScanner: VideoScanner,
-    private val timeLimitManager: TimeLimitManager
+    private val timeLimitManager: TimeLimitManager,
+    private val usageManager: UsageManager
 ) : AndroidViewModel(application) {
     private val context get() = getApplication<Application>()
 
@@ -102,6 +108,7 @@ class MainViewModel @Inject constructor(
     }
 
     fun setShowSettings(show: Boolean) {
+        if (show) refreshUsageStats()
         _uiState.update { it.copy(showSettings = show) }
     }
 
@@ -228,6 +235,21 @@ class MainViewModel @Inject constructor(
         timeLimitManager.checkLimit()
     }
 
+    fun refreshUsageStats() {
+        viewModelScope.launch {
+            val topVideos = usageManager.getTopVideos()
+            val categoryStats = usageManager.getCategoryStats()
+            _uiState.update { it.copy(topVideos = topVideos, categoryStats = categoryStats) }
+        }
+    }
+
+    fun clearUsageStats() {
+        viewModelScope.launch {
+            usageManager.clearUsage()
+            refreshUsageStats()
+        }
+    }
+
     fun toggleVideoHidden(video: VideoItem) {
         viewModelScope.launch(Dispatchers.IO) {
             val newState = !video.isHidden
@@ -307,7 +329,8 @@ class MainViewModel @Inject constructor(
                 isFavorite = entity.isFavorite,
                 fileSize = entity.fileSize,
                 isHidden = entity.isHidden,
-                folderPath = entity.folderPath
+                folderPath = entity.folderPath,
+                categoryName = entity.categoryName
             )
         }
 

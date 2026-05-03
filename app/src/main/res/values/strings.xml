@@ -99,4 +99,11 @@
     <string name="label_unhide">Unhide</string>
     <string name="tip_hide_videos">You can hide individual videos below</string>
     <string name="label_manage_videos">Manage Individual Videos</string>
+    <string name="section_statistics">Usage Statistics</string>
+    <string name="label_top_videos">Most Watched Videos</string>
+    <string name="label_category_stats">Watch Time by Category</string>
+    <string name="label_no_stats">No usage data yet. Watch some videos!</string>
+    <string name="label_clear_stats">Clear Statistics</string>
+    <string name="label_total_watch_time">Total: %1$s</string>
+    <string name="label_play_count">%1$d plays</string>
 </resources>

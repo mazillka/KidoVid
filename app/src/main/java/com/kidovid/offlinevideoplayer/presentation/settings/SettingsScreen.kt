@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.kidovid.offlinevideoplayer.R
+import com.kidovid.offlinevideoplayer.data.local.CategoryUsageStats
+import com.kidovid.offlinevideoplayer.data.local.VideoUsageStats
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import java.io.File
@@ -98,6 +100,9 @@ import java.io.File
         onToggleFolderHidden: (String) -> Unit,
         allVideos: List<VideoItem>,
         onToggleVideoHidden: (VideoItem) -> Unit,
+        topVideos: List<VideoUsageStats>,
+        categoryStats: List<CategoryUsageStats>,
+        onClearUsageStats: () -> Unit,
         cacheSize: Long,
         onClearCache: () -> Unit
     ) {
@@ -317,6 +322,24 @@ import java.io.File
                 )
 
                 Spacer(Modifier.height(32.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    stringResource(R.string.section_statistics),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(16.dp))
+
+                UsageStatisticsSection(
+                    topVideos = topVideos,
+                    categoryStats = categoryStats,
+                    onClearUsageStats = onClearUsageStats
+                )
+
+                Spacer(Modifier.height(32.dp))
                 StorageOptimizationOption(cacheSize, onClearCache)
 
                 Spacer(Modifier.height(32.dp))
@@ -483,6 +506,119 @@ import java.io.File
                     Spacer(Modifier.height(8.dp))
                 }
             }
+        }
+    }
+
+    @Composable
+    fun UsageStatisticsSection(
+        topVideos: List<VideoUsageStats>,
+        categoryStats: List<CategoryUsageStats>,
+        onClearUsageStats: () -> Unit
+    ) {
+        val context = LocalContext.current
+        
+        if (topVideos.isEmpty() && categoryStats.isEmpty()) {
+            Text(
+                stringResource(R.string.label_no_stats),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        } else {
+            Column {
+                if (categoryStats.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.label_category_stats),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    categoryStats.forEach { stat ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(stat.categoryName, fontSize = 14.sp)
+                            Text(
+                                stringResource(R.string.label_total_watch_time, formatDuration(stat.totalDuration)),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
+
+                if (topVideos.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.label_top_videos),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    topVideos.forEach { stat ->
+                        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                            Text(
+                                stat.videoTitle,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    stat.categoryName,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                )
+                                Row {
+                                    Text(
+                                        stringResource(R.string.label_play_count, stat.playCount),
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        formatDuration(stat.totalDuration),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    stringResource(R.string.label_clear_stats),
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clickable { onClearUsageStats() }
+                        .padding(vertical = 8.dp)
+                )
+            }
+        }
+    }
+
+    private fun formatDuration(millis: Long): String {
+        val totalSeconds = millis / 1000
+        val hours = totalSeconds / 3600
+        val minutes = (totalSeconds % 3600) / 60
+        return if (hours > 0) {
+            "${hours}h ${minutes}m"
+        } else {
+            "${minutes}m"
         }
     }
 

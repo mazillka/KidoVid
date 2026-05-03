@@ -34,6 +34,29 @@ data class VideoEntity(
     val isHidden: Boolean = false
 )
 
+@Entity(tableName = "usage_stats")
+data class UsageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val filePath: String,
+    val videoTitle: String,
+    val categoryName: String,
+    val timestamp: Long,
+    val durationWatched: Long
+)
+
+data class VideoUsageStats(
+    val filePath: String,
+    val videoTitle: String,
+    val categoryName: String,
+    val totalDuration: Long,
+    val playCount: Int
+)
+
+data class CategoryUsageStats(
+    val categoryName: String,
+    val totalDuration: Long
+)
+
 @Dao
 interface VideoDao {
     @Query("SELECT * FROM videos WHERE folderPath = :folderPath")
@@ -82,9 +105,25 @@ interface VideoDao {
     suspend fun getVideosByPaths(paths: List<String>): List<VideoEntity>
 }
 
-@Database(entities = [VideoEntity::class], version = 7, exportSchema = false)
+@Dao
+interface UsageDao {
+    @Insert
+    suspend fun insertUsage(usage: UsageEntity)
+
+    @Query("SELECT filePath, videoTitle, categoryName, SUM(durationWatched) as totalDuration, COUNT(*) as playCount FROM usage_stats GROUP BY filePath ORDER BY totalDuration DESC LIMIT :limit")
+    suspend fun getTopVideos(limit: Int): List<VideoUsageStats>
+
+    @Query("SELECT categoryName, SUM(durationWatched) as totalDuration FROM usage_stats GROUP BY categoryName ORDER BY totalDuration DESC")
+    suspend fun getCategoryStats(): List<CategoryUsageStats>
+    
+    @Query("DELETE FROM usage_stats")
+    suspend fun clearAllUsage()
+}
+
+@Database(entities = [VideoEntity::class, UsageEntity::class], version = 8, exportSchema = false)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
+    abstract fun usageDao(): UsageDao
 
     companion object {
         @Volatile
@@ -110,12 +149,27 @@ abstract class VideoDatabase : RoomDatabase() {
                     }
                 }
 
+                val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        database.execSQL("""
+                            CREATE TABLE IF NOT EXISTS usage_stats (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
+                                filePath TEXT NOT NULL, 
+                                videoTitle TEXT NOT NULL, 
+                                categoryName TEXT NOT NULL, 
+                                timestamp INTEGER NOT NULL, 
+                                durationWatched INTEGER NOT NULL
+                            )
+                        """.trimIndent())
+                    }
+                }
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
                 )
-                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 INSTANCE = instance
