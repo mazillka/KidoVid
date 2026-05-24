@@ -302,6 +302,7 @@ import java.io.File
                 Spacer(Modifier.height(24.dp))
                 ShowLockOption(showLockSetting, onShowLockSettingChanged)
 
+
                 Spacer(Modifier.height(32.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                 Spacer(Modifier.height(24.dp))

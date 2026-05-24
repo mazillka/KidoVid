@@ -461,6 +461,7 @@ class MainActivity : AppCompatActivity() {
         val context = LocalContext.current
         val configuration = LocalConfiguration.current
         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val isTablet = configuration.smallestScreenWidthDp >= 600
         val columns = if (isLandscape) state.gridColumnsLandscape else state.gridColumnsPortrait
         val currentTheme = if (state.isPremium) state.themeMode else ThemeMode.COLOR
 
@@ -568,7 +569,8 @@ class MainActivity : AppCompatActivity() {
                                         categories = state.categories,
                                         selectedCategory = state.selectedCategory,
                                         onCategorySelected = onCategorySelected,
-                                        onSettingsClicked = { onShowLock(true) }
+                                        onSettingsClicked = { onShowLock(true) },
+                                        isTablet = isTablet
                                     )
                                 }
 
@@ -637,7 +639,8 @@ class MainActivity : AppCompatActivity() {
                                                         categories = state.categories,
                                                         selectedCategory = state.selectedCategory,
                                                         onCategorySelected = onCategorySelected,
-                                                        onSettingsClicked = { onShowLock(true) }
+                                                        onSettingsClicked = { onShowLock(true) },
+                                                        isTablet = isTablet
                                                     )
                                                 }
                                             }

@@ -39,4 +39,5 @@ interface SettingsManager {
     fun getHiddenFolders(): Set<String>
     fun addHiddenFolder(uri: String)
     fun removeHiddenFolder(uri: String)
+
 }

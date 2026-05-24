@@ -49,7 +49,8 @@ fun KidsTopBar(
     categories: List<VideoCategory>,
     selectedCategory: VideoCategory?,
     onCategorySelected: (VideoCategory?) -> Unit,
-    onSettingsClicked: () -> Unit
+    onSettingsClicked: () -> Unit,
+    isTablet: Boolean = false
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -75,7 +76,8 @@ fun KidsTopBar(
                     text = stringResource(R.string.category_all),
                     icon = Icons.Rounded.WbSunny,
                     isSelected = selectedCategory == null,
-                    onClick = { onCategorySelected(null) }
+                    onClick = { onCategorySelected(null) },
+                    isTablet = isTablet
                 )
             }
 
@@ -85,7 +87,8 @@ fun KidsTopBar(
                     text = category.name,
                     icon = getCategoryIcon(category.name, context),
                     isSelected = selectedCategory == category,
-                    onClick = { onCategorySelected(category) }
+                    onClick = { onCategorySelected(category) },
+                    isTablet = isTablet
                 )
             }
             
@@ -94,14 +97,14 @@ fun KidsTopBar(
                 IconButton(
                     onClick = onSettingsClicked,
                     modifier = Modifier
-                        .size(if (isLandscape) 40.dp else 48.dp)
+                        .size(if (isTablet) (if (isLandscape) 64.dp else 72.dp) else (if (isLandscape) 56.dp else 64.dp))
                         .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f), CircleShape)
                 ) {
                     Icon(
                         Icons.Rounded.Settings,
                         contentDescription = stringResource(R.string.content_desc_settings),
                         tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(if (isLandscape) 20.dp else 24.dp)
+                        modifier = Modifier.size(if (isTablet) (if (isLandscape) 40.dp else 48.dp) else (if (isLandscape) 32.dp else 40.dp))
                     )
                 }
             }
@@ -114,7 +117,8 @@ fun CategoryChip(
     text: String,
     icon: ImageVector,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    isTablet: Boolean = false
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -126,15 +130,15 @@ fun CategoryChip(
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = if (isLandscape) 16.dp else 20.dp, 
-                vertical = if (isLandscape) 8.dp else 10.dp
+                horizontal = if (isTablet) 20.dp else 16.dp, 
+                vertical = if (isTablet) 18.dp else 16.dp
             ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(if (isLandscape) 22.dp else 26.dp),
+                modifier = Modifier.size(if (isTablet) (if (isLandscape) 42.dp else 48.dp) else (if (isLandscape) 36.dp else 42.dp)),
                 tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.width(if (isLandscape) 8.dp else 10.dp))

@@ -679,7 +679,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.content_desc_back),
                         tint = Color.White,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     )
                 }
                 Spacer(Modifier.width(8.dp))
@@ -698,7 +698,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
                             imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
                             contentDescription = stringResource(R.string.content_desc_favorite),
                             tint = if (isFavorite) Color(0xFFFFD700) else Color.White,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(48.dp)
                         )
                     }
                 }
@@ -709,7 +709,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
                                 CastButtonFactory.setUpMediaRouteButton(context, this)
                             }
                         },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     )
                 }
             } else {
@@ -719,7 +719,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
             if (showLock) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(64.dp)
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onLongPress = { onLockClick() }
@@ -731,7 +731,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
                         imageVector = if (isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
                         contentDescription = stringResource(R.string.content_desc_lock),
                         tint = Color.White.copy(alpha = 0.5f),
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(32.dp)
                     )
                 }
             }
@@ -781,32 +781,41 @@ fun AnimatedVisibilityScope.VideoOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (showArrows) {
-                        IconButton(onClick = onPrev) {
+                        IconButton(
+                            onClick = onPrev,
+                            modifier = Modifier.size(64.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.SkipPrevious,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(48.dp)
                             )
                         }
                     }
 
-                    IconButton(onClick = onPlayPause) {
+                    IconButton(
+                        onClick = onPlayPause,
+                        modifier = Modifier.size(64.dp)
+                    ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(48.dp)
                         )
                     }
 
                     if (showArrows) {
-                        IconButton(onClick = onNext) {
+                        IconButton(
+                            onClick = onNext,
+                            modifier = Modifier.size(64.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.SkipNext,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(48.dp)
                             )
                         }
                     }
