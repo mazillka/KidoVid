@@ -62,6 +62,7 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -830,8 +831,8 @@ fun AnimatedVisibilityScope.VideoOverlay(
                             .weight(1f)
                             .padding(horizontal = 12.dp),
                         colors = SliderDefaults.colors(
-                            thumbColor = Color.Red,
-                            activeTrackColor = Color.Red,
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
                             inactiveTrackColor = Color.White.copy(alpha = 0.3f)
                         )
                     )
@@ -897,7 +898,7 @@ fun LandscapePlaylistItem(
                     indication = null
                 ) { onClick() },
             shape = RoundedCornerShape(12.dp),
-            border = if (isSelected) BorderStroke(2.dp, Color.Red) else null
+            border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(

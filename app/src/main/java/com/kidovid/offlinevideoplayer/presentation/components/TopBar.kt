@@ -2,7 +2,6 @@ package com.kidovid.offlinevideoplayer.presentation.components
 
 import android.content.Context
 import android.content.res.Configuration
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,15 +59,15 @@ fun KidsTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                top = if (isLandscape) 8.dp else 16.dp, 
-                bottom = if (isLandscape) 12.dp else 24.dp
+                top = if (isLandscape) 6.dp else 16.dp, 
+                bottom = if (isLandscape) 10.dp else 20.dp
             ),
         contentAlignment = Alignment.Center
     ) {
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 10.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            contentPadding = PaddingValues(horizontal = 16.dp)
+            contentPadding = PaddingValues(horizontal = 20.dp)
         ) {
             // 1. All
             item {
@@ -81,7 +80,7 @@ fun KidsTopBar(
                 )
             }
 
-            // 2. Folder-based categories (including subfolders)
+            // 2. Folder-based categories
             items(categories) { category ->
                 CategoryChip(
                     text = category.name,
@@ -92,20 +91,25 @@ fun KidsTopBar(
                 )
             }
             
-            // 3. Settings (last)
+            // 3. Settings
             item {
-                IconButton(
+                val settingsSize = if (isTablet) 56.dp else 64.dp
+                val iconSize = if (isTablet) 28.dp else 32.dp
+                
+                Surface(
                     onClick = onSettingsClicked,
-                    modifier = Modifier
-                        .size(if (isTablet) (if (isLandscape) 64.dp else 72.dp) else (if (isLandscape) 56.dp else 64.dp))
-                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f), CircleShape)
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f),
+                    modifier = Modifier.size(settingsSize)
                 ) {
-                    Icon(
-                        Icons.Rounded.Settings,
-                        contentDescription = stringResource(R.string.content_desc_settings),
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(if (isTablet) (if (isLandscape) 40.dp else 48.dp) else (if (isLandscape) 32.dp else 40.dp))
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.content_desc_settings),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(iconSize)
+                        )
+                    }
                 }
             }
         }
@@ -123,30 +127,34 @@ fun CategoryChip(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     
+    val cornerRadius = if (isTablet) 12.dp else 16.dp
+    
     Surface(
-        modifier = Modifier.clickable { onClick() },
-        shape = RoundedCornerShape(if (isLandscape) 12.dp else 14.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+        onClick = onClick,
+        shape = RoundedCornerShape(if (isLandscape) 12.dp else cornerRadius),
+        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        tonalElevation = if (isSelected) 8.dp else 2.dp,
+        shadowElevation = if (isSelected) 4.dp else 1.dp
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = if (isTablet) 20.dp else 16.dp, 
-                vertical = if (isTablet) 18.dp else 16.dp
+                horizontal = if (isTablet) 14.dp else 16.dp, 
+                vertical = if (isTablet) 12.dp else 14.dp
             ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(if (isTablet) (if (isLandscape) 42.dp else 48.dp) else (if (isLandscape) 36.dp else 42.dp)),
+                modifier = Modifier.size(if (isTablet) 24.dp else 32.dp),
                 tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
             )
-            Spacer(Modifier.width(if (isLandscape) 8.dp else 10.dp))
+            Spacer(Modifier.width(if (isLandscape) 10.dp else 12.dp))
             Text(
                 text = text,
                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-                fontSize = if (isLandscape) 15.sp else 17.sp
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = if (isTablet) 14.sp else (if (isLandscape) 14.sp else 16.sp)
             )
         }
     }
@@ -155,7 +163,6 @@ fun CategoryChip(
 fun getCategoryIcon(name: String, context: Context): ImageVector {
     val lowerName = name.lowercase()
     
-    // Check for specific kid-friendly keywords in folder names
     return when {
         lowerName.contains("kids") || lowerName.contains("children") -> Icons.Rounded.Star
         lowerName.contains("cartoon") || lowerName.contains("show") || lowerName.contains("movie") -> Icons.Rounded.Movie
@@ -164,7 +171,6 @@ fun getCategoryIcon(name: String, context: Context): ImageVector {
         lowerName.contains("explore") || lowerName.contains("world") || lowerName.contains("nature") -> Icons.Rounded.Explore
         lowerName.contains("favorite") -> Icons.Rounded.Star
         else -> {
-            // Fallback to localized string matches
             val shows = context.getString(R.string.category_shows).lowercase()
             val music = context.getString(R.string.category_music).lowercase()
             val learning = context.getString(R.string.category_learning).lowercase()

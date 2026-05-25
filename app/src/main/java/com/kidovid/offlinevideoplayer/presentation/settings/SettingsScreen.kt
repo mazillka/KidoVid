@@ -1,7 +1,6 @@
 package com.kidovid.offlinevideoplayer.presentation.settings
 
 import android.content.Context
-import android.content.res.Configuration
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -10,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,7 +34,8 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -62,1182 +63,818 @@ import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.CategoryUsageStats
 import com.kidovid.offlinevideoplayer.data.local.VideoUsageStats
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
+import com.kidovid.offlinevideoplayer.ui.theme.PremiumGold
+import com.kidovid.offlinevideoplayer.ui.theme.PremiumGoldDark
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import java.io.File
 
 @Composable
-    fun SettingsScreen(
-        onBack: () -> Unit,
-        folders: Set<String>,
-        onRemoveFolder: (String) -> Unit,
-        onAddFolderClick: () -> Unit,
-        gridColumnsPortrait: Int,
-        onGridColumnsPortraitChanged: (Int) -> Unit,
-        gridColumnsLandscape: Int,
-        onGridColumnsLandscapeChanged: (Int) -> Unit,
-        themeMode: ThemeMode,
-        onThemeModeChanged: (ThemeMode) -> Unit,
-        isPremium: Boolean,
-        onPremiumChanged: (Boolean) -> Unit,
-        onRestorePurchase: () -> Unit,
-        sleepTimer: Int,
-        onSleepTimerChanged: (Int) -> Unit,
-        randomPreviews: Boolean,
-        onRandomPreviewsChanged: (Boolean) -> Unit,
-        showPlayerArrows: Boolean,
-        onShowPlayerArrowsChanged: (Boolean) -> Unit,
-        stickyTopBar: Boolean,
-        onStickyTopBarChanged: (Boolean) -> Unit,
-        showFavorites: Boolean,
-        onShowFavoritesChanged: (Boolean) -> Unit,
-        showCast: Boolean,
-        onShowCastChanged: (Boolean) -> Unit,
-        showLockSetting: Boolean,
-        onShowLockSettingChanged: (Boolean) -> Unit,
-        dailyTimeLimit: Int,
-        onDailyTimeLimitChanged: (Int) -> Unit,
-        hiddenFolders: Set<String>,
-        onToggleFolderHidden: (String) -> Unit,
-        allVideos: List<VideoItem>,
-        onToggleVideoHidden: (VideoItem) -> Unit,
-        topVideos: List<VideoUsageStats>,
-        categoryStats: List<CategoryUsageStats>,
-        onClearUsageStats: () -> Unit,
-        cacheSize: Long,
-        onClearCache: () -> Unit
+fun SettingsScreen(
+    state: SettingsUiState,
+    onBack: () -> Unit,
+    onAddFolderClick: () -> Unit,
+    onRemoveFolder: (String) -> Unit,
+    onGridColumnsPortraitChanged: (Int) -> Unit,
+    onGridColumnsLandscapeChanged: (Int) -> Unit,
+    onThemeModeChanged: (ThemeMode) -> Unit,
+    onPremiumChanged: (Boolean) -> Unit,
+    onRestorePurchase: () -> Unit,
+    onSleepTimerChanged: (Int) -> Unit,
+    onRandomPreviewsChanged: (Boolean) -> Unit,
+    onShowPlayerArrowsChanged: (Boolean) -> Unit,
+    onStickyTopBarChanged: (Boolean) -> Unit,
+    onShowFavoritesChanged: (Boolean) -> Unit,
+    onShowCastChanged: (Boolean) -> Unit,
+    onShowLockSettingChanged: (Boolean) -> Unit,
+    onDailyTimeLimitChanged: (Int) -> Unit,
+    onToggleFolderHidden: (String) -> Unit,
+    onToggleVideoHidden: (VideoItem) -> Unit,
+    onClearUsageStats: () -> Unit,
+    onClearCache: () -> Unit
+) {
+    val context = LocalContext.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(WindowInsets.systemBars.asPaddingValues())
     ) {
-        val context = LocalContext.current
-        val configuration = LocalConfiguration.current
-        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.content_desc_back),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.settings_title),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(
-                    WindowInsets.systemBars
-                        .asPaddingValues()
-                )
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.content_desc_back),
-                        tint = MaterialTheme.colorScheme.onSurface
+            // 1. Premium Section
+            PremiumSection(
+                isPremium = state.isPremium,
+                onPremiumChanged = onPremiumChanged,
+                onRestorePurchase = onRestorePurchase
+            )
+
+            // 2. Video Folders
+            SettingsGroup(title = stringResource(R.string.section_video_folders)) {
+                VideoFoldersSection(state.folders, context, onAddFolderClick, onRemoveFolder)
+            }
+
+            // 3. Parental Controls
+            SettingsGroup(title = stringResource(R.string.section_parental_controls)) {
+                PremiumFeatureRow(
+                    label = stringResource(R.string.label_daily_limit),
+                    subtitle = stringResource(R.string.subtitle_daily_limit),
+                    isPremium = state.isPremium,
+                    onLockedClick = { onPremiumChanged(true) }
+                ) {
+                    ValueStepper(
+                        value = state.dailyTimeLimit,
+                        onValueChange = onDailyTimeLimitChanged,
+                        unit = "m",
+                        offLabel = stringResource(R.string.sleep_timer_off),
+                        range = 0..480,
+                        step = 15
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(R.string.settings_title),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+
+                Spacer(Modifier.height(16.dp))
+
+                PremiumFeatureRow(
+                    label = stringResource(R.string.label_sleep_timer),
+                    subtitle = stringResource(R.string.subtitle_sleep_timer),
+                    isPremium = state.isPremium,
+                    onLockedClick = { onPremiumChanged(true) }
+                ) {
+                    ValueStepper(
+                        value = state.sleepTimer,
+                        onValueChange = onSleepTimerChanged,
+                        unit = "m",
+                        offLabel = stringResource(R.string.sleep_timer_off),
+                        range = 0..120,
+                        step = 15
+                    )
+                }
+            }
+
+            // 4. Appearance
+            SettingsGroup(title = stringResource(R.string.section_appearance)) {
+                ThemeSelectionRow(state.themeMode, onThemeModeChanged, state.isPremium)
+                
+                Spacer(Modifier.height(24.dp))
+                
+                SettingRow(
+                    label = stringResource(R.string.label_columns_portrait),
+                    subtitle = stringResource(R.string.subtitle_portrait)
+                ) {
+                    ValueStepper(
+                        value = state.gridColumnsPortrait,
+                        onValueChange = onGridColumnsPortraitChanged,
+                        range = 0..10,
+                        autoLabel = stringResource(R.string.label_auto)
+                    )
+                }
+
+                SettingRow(
+                    label = stringResource(R.string.label_columns_landscape),
+                    subtitle = stringResource(R.string.subtitle_landscape)
+                ) {
+                    ValueStepper(
+                        value = state.gridColumnsLandscape,
+                        onValueChange = onGridColumnsLandscapeChanged,
+                        range = 0..10,
+                        autoLabel = stringResource(R.string.label_auto)
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                SwitchSettingRow(
+                    label = stringResource(R.string.label_random_previews),
+                    subtitle = stringResource(R.string.subtitle_random_previews),
+                    checked = state.randomPreviews,
+                    onCheckedChange = onRandomPreviewsChanged
+                )
+
+                SwitchSettingRow(
+                    label = stringResource(R.string.label_player_arrows),
+                    subtitle = stringResource(R.string.subtitle_player_arrows),
+                    checked = state.showPlayerArrows,
+                    onCheckedChange = onShowPlayerArrowsChanged
+                )
+
+                SwitchSettingRow(
+                    label = stringResource(R.string.label_sticky_top_bar),
+                    subtitle = stringResource(R.string.subtitle_sticky_top_bar),
+                    checked = state.stickyTopBar,
+                    onCheckedChange = onStickyTopBarChanged
+                )
+
+                SwitchSettingRow(
+                    label = stringResource(R.string.label_show_favorites),
+                    subtitle = stringResource(R.string.subtitle_show_favorites),
+                    checked = state.showFavorites,
+                    onCheckedChange = onShowFavoritesChanged
+                )
+
+                SwitchSettingRow(
+                    label = stringResource(R.string.label_show_cast),
+                    subtitle = stringResource(R.string.subtitle_show_cast),
+                    checked = state.showCast,
+                    onCheckedChange = onShowCastChanged
+                )
+
+                SwitchSettingRow(
+                    label = stringResource(R.string.label_show_lock),
+                    subtitle = stringResource(R.string.subtitle_show_lock),
+                    checked = state.showLockSetting,
+                    onCheckedChange = onShowLockSettingChanged
                 )
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-            ) {
-                if (!isPremium) {
-                    Text(
-                        stringResource(R.string.section_premium_features),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp)
-                    ) {
-                        listOf(
-                            R.string.premium_feature_unlimited_videos,
-                            R.string.premium_feature_unlimited_favorites,
-                            R.string.premium_feature_sleep_timer,
-                            R.string.premium_feature_themes
-                        ).forEach { featureId ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Done,
-                                    contentDescription = null,
-                                    tint = Color(0xFF4CAF50), // Green
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    stringResource(featureId),
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 24.dp)
-                        .then(
-                            if (!isPremium) Modifier.clickable { onPremiumChanged(true) }
-                            else Modifier
-                        ),
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (isPremium) Color(0xFFE0E0E0) else Color(0xFFFFD700), // Grey if premium, Gold if not
-                    shadowElevation = if (isPremium) 0.dp else 4.dp
-                ) {
-                    Box(
-                        modifier = Modifier.padding(vertical = 16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.Star,
-                                contentDescription = null,
-                                tint = if (isPremium) Color(0xFF9E9E9E) else Color(0xFF8B4513),
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                if (isPremium) stringResource(R.string.button_premium_unlocked) 
-                                else stringResource(R.string.button_unlock_premium),
-                                color = if (isPremium) Color(0xFF9E9E9E) else Color(0xFF8B4513),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Icon(
-                                Icons.Default.Star,
-                                contentDescription = null,
-                                tint = if (isPremium) Color(0xFF9E9E9E) else Color(0xFF8B4513),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
-
-                Text(
-                    stringResource(R.string.button_restore_purchase),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onRestorePurchase() }
-                        .padding(vertical = 8.dp),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(16.dp))
-
-                Text(
-                    stringResource(R.string.section_video_folders),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.height(12.dp))
-                FolderListSimple(folders, context, onAddFolderClick, onRemoveFolder)
-
-                Spacer(Modifier.height(32.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                Spacer(Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.section_appearance),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.height(16.dp))
-
-                ThemeSelectionRow(
-                    themeMode,
-                    onThemeModeChanged,
-                    isPremium,
-                    onPremiumChanged
-                )
-                Spacer(Modifier.height(24.dp))
-
-                SettingsGridOption(
-                    stringResource(R.string.label_columns_portrait),
-                    gridColumnsPortrait,
-                    onGridColumnsPortraitChanged
-                )
-                Spacer(Modifier.height(16.dp))
-                SettingsGridOption(
-                    stringResource(R.string.label_columns_landscape),
-                    gridColumnsLandscape,
-                    onGridColumnsLandscapeChanged
-                )
-
-                Spacer(Modifier.height(24.dp))
-                RandomPreviewsOption(randomPreviews, onRandomPreviewsChanged)
-
-                Spacer(Modifier.height(24.dp))
-                ShowPlayerArrowsOption(showPlayerArrows, onShowPlayerArrowsChanged)
-
-                Spacer(Modifier.height(24.dp))
-                StickyTopBarOption(stickyTopBar, onStickyTopBarChanged)
-
-                Spacer(Modifier.height(24.dp))
-                ShowFavoritesOption(showFavorites, onShowFavoritesChanged)
-
-                Spacer(Modifier.height(24.dp))
-                ShowCastOption(showCast, onShowCastChanged)
-
-                Spacer(Modifier.height(24.dp))
-                ShowLockOption(showLockSetting, onShowLockSettingChanged)
-
-
-                Spacer(Modifier.height(32.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                Spacer(Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.section_visibility),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.height(16.dp))
-                
+            // 5. Visibility
+            SettingsGroup(title = stringResource(R.string.section_visibility)) {
                 VisibilityManagementSection(
-                    allVideos = allVideos,
-                    hiddenFolders = hiddenFolders,
+                    allVideos = state.allVideos,
+                    hiddenFolders = state.hiddenFolders,
                     onToggleFolderHidden = onToggleFolderHidden,
                     onToggleVideoHidden = onToggleVideoHidden
                 )
+            }
 
-                Spacer(Modifier.height(32.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                Spacer(Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.section_statistics),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.height(16.dp))
-
+            // 6. Statistics & Storage
+            SettingsGroup(title = stringResource(R.string.section_statistics)) {
                 UsageStatisticsSection(
-                    topVideos = topVideos,
-                    categoryStats = categoryStats,
+                    topVideos = state.topVideos,
+                    categoryStats = state.categoryStats,
                     onClearUsageStats = onClearUsageStats
                 )
+            }
 
-                Spacer(Modifier.height(32.dp))
-                StorageOptimizationOption(cacheSize, onClearCache)
+            // 7. Cache
+            SettingsGroup(title = stringResource(R.string.section_cache)) {
+                StorageOptimizationOption(state.cacheSize, onClearCache)
+            }
 
-                Spacer(Modifier.height(32.dp))
-                PremiumFeaturesSection(
-                    isPremium,
-                    onPremiumChanged,
-                    sleepTimer,
-                    onSleepTimerChanged,
-                    dailyTimeLimit,
-                    onDailyTimeLimitChanged
-                )
+            Spacer(Modifier.height(48.dp))
+        }
+    }
+}
 
-                Spacer(Modifier.height(32.dp))
+@Composable
+fun SettingsGroup(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 8.dp, bottom = 12.dp)
+        )
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
+                content()
             }
         }
     }
+}
 
-    @Composable
-    fun VisibilityManagementSection(
-        allVideos: List<VideoItem>,
-        hiddenFolders: Set<String>,
-        onToggleFolderHidden: (String) -> Unit,
-        onToggleVideoHidden: (VideoItem) -> Unit
+@Composable
+fun PremiumSection(
+    isPremium: Boolean,
+    onPremiumChanged: (Boolean) -> Unit,
+    onRestorePurchase: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isPremium) MaterialTheme.colorScheme.primaryContainer 
+                             else PremiumGold.copy(alpha = 0.9f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isPremium) 0.dp else 4.dp)
     ) {
-        val context = LocalContext.current
-        val categories = remember(allVideos) {
-            allVideos.groupBy { it.folderPath }
-        }
-
-        var showAllVideos by remember { mutableStateOf(false) }
-
-        Column {
-            Text(
-                stringResource(R.string.label_folder_visibility),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(8.dp))
-            
-            if (categories.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (isPremium) {
+                Icon(
+                    Icons.Default.Star,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(48.dp)
+                )
+                Spacer(Modifier.height(12.dp))
                 Text(
-                    stringResource(R.string.no_folders_added),
+                    text = "PREMIUM ACTIVE",
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = "Thank you for supporting KidoVid!",
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    textAlign = TextAlign.Center
                 )
             } else {
-                categories.keys.forEach { folderUri ->
-                    val folderName = remember(folderUri) {
-                        if (folderUri.startsWith("content://")) {
-                            DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: folderUri
-                        } else {
-                            File(folderUri).name
-                        }
-                    }
-                    val isHidden = hiddenFolders.contains(folderUri)
-                    
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onToggleFolderHidden(folderUri) }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                if (isHidden) Icons.Default.Lock else Icons.Default.Folder,
-                                contentDescription = null,
-                                tint = if (isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                folderName,
-                                fontSize = 14.sp,
-                                color = if (isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Switch(
-                            checked = !isHidden,
-                            onCheckedChange = { onToggleFolderHidden(folderUri) },
-                            modifier = Modifier.scale(0.8f)
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(24.dp))
-            
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showAllVideos = !showAllVideos },
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        stringResource(R.string.label_manage_videos),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        if (showAllVideos) Icons.Default.Remove else Icons.Default.Add,
+                        Icons.Default.Star,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        tint = PremiumGoldDark,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.button_unlock_premium),
+                        color = PremiumGoldDark,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
-            }
-
-            if (showAllVideos) {
-                Spacer(Modifier.height(16.dp))
-                val groupedVideos = allVideos.groupBy { it.folderPath }
                 
-                groupedVideos.forEach { (folderUri, videos) ->
-                    val folderName = remember(folderUri) {
-                        if (folderUri.startsWith("content://")) {
-                            DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: folderUri
-                        } else {
-                            File(folderUri).name
-                        }
-                    }
-                    
-                    Text(
-                        folderName,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                    
-                    videos.forEach { video ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onToggleVideoHidden(video) }
-                                .padding(vertical = 4.dp, horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                video.title,
-                                fontSize = 13.sp,
-                                color = if (video.isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Switch(
-                                checked = !video.isHidden,
-                                onCheckedChange = { onToggleVideoHidden(video) },
-                                modifier = Modifier.scale(0.7f)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-        }
-    }
-
-    @Composable
-    fun UsageStatisticsSection(
-        topVideos: List<VideoUsageStats>,
-        categoryStats: List<CategoryUsageStats>,
-        onClearUsageStats: () -> Unit
-    ) {
-        val context = LocalContext.current
-        
-        if (topVideos.isEmpty() && categoryStats.isEmpty()) {
-            Text(
-                stringResource(R.string.label_no_stats),
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        } else {
-            Column {
-                if (categoryStats.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.label_category_stats),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    categoryStats.forEach { stat ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(stat.categoryName, fontSize = 14.sp)
-                            Text(
-                                stringResource(R.string.label_total_watch_time, formatDuration(stat.totalDuration)),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                }
-
-                if (topVideos.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.label_top_videos),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    topVideos.forEach { stat ->
-                        Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                            Text(
-                                stat.videoTitle,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    stat.categoryName,
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                )
-                                Row {
-                                    Text(
-                                        stringResource(R.string.label_play_count, stat.playCount),
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        formatDuration(stat.totalDuration),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    stringResource(R.string.label_clear_stats),
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
+                Column(horizontalAlignment = Alignment.Start, modifier = Modifier.fillMaxWidth()) {
+                    listOf(
+                        R.string.premium_feature_unlimited_videos,
+                        R.string.premium_feature_unlimited_favorites,
+                        R.string.premium_feature_sleep_timer,
+                        R.string.premium_feature_themes
+                    ).forEach { featureId ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                            Icon(Icons.Default.Done, null, tint = Color(0xFF2E7D32), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(featureId), fontSize = 14.sp, color = PremiumGoldDark.copy(alpha = 0.8f), fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                Surface(
                     modifier = Modifier
-                        .clickable { onClearUsageStats() }
-                        .padding(vertical = 8.dp)
-                )
-            }
-        }
-    }
-
-    private fun formatDuration(millis: Long): String {
-        val totalSeconds = millis / 1000
-        val hours = totalSeconds / 3600
-        val minutes = (totalSeconds % 3600) / 60
-        return if (hours > 0) {
-            "${hours}h ${minutes}m"
-        } else {
-            "${minutes}m"
-        }
-    }
-
-    @Composable
-    fun RandomPreviewsOption(
-        enabled: Boolean,
-        onEnabledChanged: (Boolean) -> Unit
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onEnabledChanged(!enabled) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.label_random_previews),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    stringResource(R.string.subtitle_random_previews),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    fontSize = 14.sp
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onEnabledChanged
-            )
-        }
-    }
-
-    @Composable
-    fun ShowPlayerArrowsOption(
-        enabled: Boolean,
-        onEnabledChanged: (Boolean) -> Unit
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onEnabledChanged(!enabled) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.label_player_arrows),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    stringResource(R.string.subtitle_player_arrows),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    fontSize = 14.sp
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onEnabledChanged
-            )
-        }
-    }
-
-    @Composable
-    fun StickyTopBarOption(
-        enabled: Boolean,
-        onEnabledChanged: (Boolean) -> Unit
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onEnabledChanged(!enabled) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.label_sticky_top_bar),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    stringResource(R.string.subtitle_sticky_top_bar),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    fontSize = 14.sp
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onEnabledChanged
-            )
-        }
-    }
-
-    @Composable
-    fun ShowFavoritesOption(
-        enabled: Boolean,
-        onEnabledChanged: (Boolean) -> Unit
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onEnabledChanged(!enabled) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.label_show_favorites),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    stringResource(R.string.subtitle_show_favorites),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    fontSize = 14.sp
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onEnabledChanged
-            )
-        }
-    }
-
-    @Composable
-    fun ShowCastOption(
-        enabled: Boolean,
-        onEnabledChanged: (Boolean) -> Unit
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onEnabledChanged(!enabled) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.label_show_cast),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    stringResource(R.string.subtitle_show_cast),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    fontSize = 14.sp
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onEnabledChanged
-            )
-        }
-    }
-
-    @Composable
-    fun ShowLockOption(
-        enabled: Boolean,
-        onEnabledChanged: (Boolean) -> Unit
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onEnabledChanged(!enabled) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.label_show_lock),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    stringResource(R.string.subtitle_show_lock),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    fontSize = 14.sp
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onEnabledChanged
-            )
-        }
-    }
-
-    @Composable
-    fun StorageOptimizationOption(
-        cacheSize: Long,
-        onClearCache: () -> Unit
-    ) {
-        val context = LocalContext.current
-        val formattedSize = remember(cacheSize) {
-            android.text.format.Formatter.formatFileSize(context, cacheSize)
-        }
-        Column {
-            Text(
-                stringResource(R.string.section_storage),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onClearCache() },
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.2f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .fillMaxWidth()
+                        .clickable { onPremiumChanged(true) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = PremiumGoldDark,
+                    shadowElevation = 4.dp
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.label_clear_cache),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            stringResource(R.string.label_cache_usage, formattedSize),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                            fontSize = 14.sp
-                        )
-                    }
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error
+                    Text(
+                        "GET PREMIUM ACCESS",
+                        color = Color.White,
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 16.sp
                     )
                 }
             }
-        }
-    }
-
-    @Composable
-    fun PremiumFeaturesSection(
-        isPremium: Boolean,
-        onPremiumChanged: (Boolean) -> Unit,
-        sleepTimer: Int,
-        onSleepTimerChanged: (Int) -> Unit,
-        dailyTimeLimit: Int,
-        onDailyTimeLimitChanged: (Int) -> Unit
-    ) {
-        val context = LocalContext.current
-        Column {
+            
             Text(
-                stringResource(R.string.section_premium_features),
-                fontSize = 18.sp,
+                stringResource(R.string.button_restore_purchase),
+                color = if (isPremium) MaterialTheme.colorScheme.primary else PremiumGoldDark.copy(alpha = 0.7f),
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .clickable { onRestorePurchase() }
             )
+        }
+    }
+}
 
-            Spacer(Modifier.height(16.dp))
-
-            // Daily Time Limit
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(!isPremium) {
-                        Toast.makeText(context, R.string.premium_feature_toast, Toast.LENGTH_SHORT).show()
-                        onPremiumChanged(true)
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.label_daily_limit),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        stringResource(R.string.subtitle_daily_limit),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        fontSize = 14.sp
-                    )
-                }
-
-                if (isPremium) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = { if (dailyTimeLimit > 0) onDailyTimeLimitChanged(dailyTimeLimit - 15) },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Remove,
-                                contentDescription = stringResource(R.string.content_desc_decrease),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Text(
-                            text = if (dailyTimeLimit == 0) stringResource(R.string.sleep_timer_off) else stringResource(R.string.sleep_timer_minutes, dailyTimeLimit),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            modifier = Modifier.width(50.dp),
-                            textAlign = TextAlign.Center
-                        )
-                        IconButton(
-                            onClick = { if (dailyTimeLimit < 480) onDailyTimeLimitChanged(dailyTimeLimit + 15) },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Add,
-                                contentDescription = stringResource(R.string.content_desc_increase),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                } else {
-                    Icon(
-                        Icons.Default.Lock,
-                        contentDescription = stringResource(R.string.content_desc_locked),
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                    )
-                }
+@Composable
+fun SettingRow(
+    label: String,
+    subtitle: String? = null,
+    content: @Composable () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
+        }
+        content()
+    }
+}
 
-            Spacer(Modifier.height(24.dp))
+@Composable
+fun SwitchSettingRow(
+    label: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    SettingRow(label, subtitle) {
+        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.scale(0.8f))
+    }
+}
 
-            // Sleep Timer
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(!isPremium) {
-                        Toast.makeText(context, R.string.premium_feature_toast, Toast.LENGTH_SHORT).show()
-                        onPremiumChanged(true)
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.label_sleep_timer),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        stringResource(R.string.subtitle_sleep_timer),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                        fontSize = 14.sp
-                    )
-                }
+@Composable
+fun PremiumFeatureRow(
+    label: String,
+    subtitle: String? = null,
+    isPremium: Boolean,
+    onLockedClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(!isPremium) { onLockedClick() }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            }
+        }
+        if (isPremium) {
+            content()
+        } else {
+            Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
+        }
+    }
+}
 
-                if (isPremium) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = { if (sleepTimer > 0) onSleepTimerChanged(sleepTimer - 15) },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Remove,
-                                contentDescription = stringResource(R.string.content_desc_decrease),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Text(
-                            text = if (sleepTimer == 0) stringResource(R.string.sleep_timer_off) else stringResource(R.string.sleep_timer_minutes, sleepTimer),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            modifier = Modifier.width(50.dp),
-                            textAlign = TextAlign.Center
-                        )
-                        IconButton(
-                            onClick = { if (sleepTimer < 120) onSleepTimerChanged(sleepTimer + 15) },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Add,
-                                contentDescription = stringResource(R.string.content_desc_increase),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                } else {
-                    Icon(
-                        Icons.Default.Lock,
-                        contentDescription = stringResource(R.string.content_desc_locked),
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                    )
-                }
+@Composable
+fun ValueStepper(
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    range: IntRange,
+    step: Int = 1,
+    unit: String = "",
+    autoLabel: String? = null,
+    offLabel: String? = null
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            onClick = { if (value > range.first) onValueChange(value - step) },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.Remove, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+        }
+        
+        val displayValue = when {
+            value == 0 && offLabel != null -> offLabel
+            value == 0 && autoLabel != null -> autoLabel
+            else -> "$value$unit"
+        }
+        
+        Text(
+            text = displayValue,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.width(54.dp),
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        
+        Surface(
+            onClick = { if (value < range.last) onValueChange(value + step) },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
     }
+}
 
-    @Composable
-    fun ThemeSelectionRow(
-        currentMode: ThemeMode,
-        onModeChanged: (ThemeMode) -> Unit,
-        isPremium: Boolean,
-        onPremiumChanged: (Boolean) -> Unit
-    ) {
-        val context = LocalContext.current
-        Column {
+@Composable
+fun VisibilityManagementSection(
+    allVideos: List<VideoItem>,
+    hiddenFolders: Set<String>,
+    onToggleFolderHidden: (String) -> Unit,
+    onToggleVideoHidden: (VideoItem) -> Unit
+) {
+    val context = LocalContext.current
+    val folders = remember(allVideos) {
+        allVideos.groupBy { it.folderPath }
+    }
+
+    var showAllVideos by remember { mutableStateOf(false) }
+
+    Column {
+        Text(
+            stringResource(R.string.label_folder_visibility),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        
+        if (folders.isEmpty()) {
             Text(
-                stringResource(R.string.label_theme),
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                fontSize = 14.sp
+                stringResource(R.string.no_folders_added),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ThemeMode.entries.forEach { mode ->
-                    val isLocked = !isPremium && mode != ThemeMode.COLOR
-                    val isSelected = if (isPremium) currentMode == mode else mode == ThemeMode.COLOR
-                    
-                    val themeLabel = when(mode) {
-                        ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                        ThemeMode.OLED -> stringResource(R.string.theme_oled)
-                        ThemeMode.COLOR -> stringResource(R.string.theme_color)
-                    }
-
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable {
-                                if (isLocked) {
-                                    Toast.makeText(context, R.string.premium_theme_toast, Toast.LENGTH_SHORT).show()
-                                    // onPremiumChanged(true) // DO NOT auto-grant premium when clicking theme
-                                } else {
-                                    onModeChanged(mode)
-                                }
-                            },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                            alpha = 0.05f
-                        ),
-                        border = if (isSelected) null else BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = themeLabel,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
-                                )
-                                if (isLocked) {
-                                    Spacer(Modifier.width(4.dp))
-                                    Icon(
-                                        Icons.Default.Lock,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(12.dp),
-                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @Composable
-    fun FolderListSimple(
-        folders: Set<String>,
-        context: Context,
-        onAddFolderClick: () -> Unit,
-        onRemoveFolder: (String) -> Unit
-    ) {
-        val unknownFolderLabel = stringResource(R.string.unknown_folder)
-        Column(modifier = Modifier.fillMaxWidth()) {
-            folders.forEach { folderUri ->
+        } else {
+            folders.keys.forEach { folderUri ->
                 val folderName = remember(folderUri) {
                     if (folderUri.startsWith("content://")) {
-                        DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name
-                            ?: unknownFolderLabel
+                        DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: folderUri
                     } else {
                         File(folderUri).name
                     }
                 }
+                val isHidden = hiddenFolders.contains(folderUri)
+                
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .background(
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                            RoundedCornerShape(12.dp)
-                        )
-                        .padding(start = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        Icons.Default.Folder,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        folderName,
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 16.sp
-                    )
-                    IconButton(onClick = {
-                        onRemoveFolder(folderUri)
-                    }) {
+                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Default.Delete,
-                            contentDescription = stringResource(R.string.content_desc_remove),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(22.dp)
+                            if (isHidden) Icons.Default.Lock else Icons.Default.Folder,
+                            null,
+                            tint = if (isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            folderName,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Switch(
+                        checked = !isHidden,
+                        onCheckedChange = { onToggleFolderHidden(folderUri) },
+                        modifier = Modifier.scale(0.7f)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        
+        Surface(
+            onClick = { showAllVideos = !showAllVideos },
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    stringResource(R.string.label_manage_videos),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Icon(
+                    if (showAllVideos) Icons.Default.Remove else Icons.Default.Add,
+                    null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+        }
+
+        if (showAllVideos) {
+            Spacer(Modifier.height(12.dp))
+            folders.forEach { (folderUri, videos) ->
+                val folderName = remember(folderUri) {
+                    if (folderUri.startsWith("content://")) {
+                        DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: folderUri
+                    } else {
+                        File(folderUri).name
+                    }
+                }
+                
+                Text(
+                    folderName,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+                
+                videos.forEach { video ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp, horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            video.title,
+                            fontSize = 13.sp,
+                            color = if (video.isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Switch(
+                            checked = !video.isHidden,
+                            onCheckedChange = { onToggleVideoHidden(video) },
+                            modifier = Modifier.scale(0.6f)
                         )
                     }
                 }
             }
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .clickable { onAddFolderClick() },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.primary
-            ) {
-                Row(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(R.string.button_add_folder),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-            }
         }
     }
+}
 
-    @Composable
-    fun SettingsGridOption(label: String, value: Int, onValueChange: (Int) -> Unit) {
+@Composable
+fun UsageStatisticsSection(
+    topVideos: List<VideoUsageStats>,
+    categoryStats: List<CategoryUsageStats>,
+    onClearUsageStats: () -> Unit
+) {
+    if (topVideos.isEmpty() && categoryStats.isEmpty()) {
+        Text(
+            stringResource(R.string.label_no_stats),
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+        )
+    } else {
+        Column {
+            if (categoryStats.isNotEmpty()) {
+                Text("By Category", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                categoryStats.forEach { stat ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(stat.categoryName, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text(formatDuration(stat.totalDuration), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+
+            if (topVideos.isNotEmpty()) {
+                Text("Most Played", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                topVideos.forEach { stat ->
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Text(stat.videoTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stat.categoryName, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                            Text("${stat.playCount} plays • ${formatDuration(stat.totalDuration)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+
+            Text(
+                stringResource(R.string.label_clear_stats),
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 12.dp).clickable { onClearUsageStats() }
+            )
+        }
+    }
+}
+
+@Composable
+fun StorageOptimizationOption(
+    cacheSize: Long,
+    onClearCache: () -> Unit
+) {
+    val context = LocalContext.current
+    val formattedSize = remember(cacheSize) {
+        android.text.format.Formatter.formatFileSize(context, cacheSize)
+    }
+    
+    Surface(
+        onClick = onClearCache,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.2f))
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                val isPortrait = label == stringResource(R.string.label_columns_portrait)
-                Text(
-                    stringResource(R.string.label_columns),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    if (isPortrait) stringResource(R.string.subtitle_portrait) else stringResource(R.string.subtitle_landscape),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    fontSize = 14.sp
-                )
+                Text(stringResource(R.string.label_clear_cache), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.label_cache_usage, formattedSize), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { if (value > 0) onValueChange(value - 1) },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Remove,
-                        contentDescription = stringResource(R.string.content_desc_decrease),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
+            Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+fun ThemeSelectionRow(
+    currentMode: ThemeMode,
+    onModeChanged: (ThemeMode) -> Unit,
+    isPremium: Boolean
+) {
+    val context = LocalContext.current
+    Column {
+        Text(stringResource(R.string.label_theme), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ThemeMode.entries.forEach { mode ->
+                val isLocked = !isPremium && mode != ThemeMode.COLOR
+                val isSelected = if (isPremium) currentMode == mode else mode == ThemeMode.COLOR
+                
+                val themeLabel = when(mode) {
+                    ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                    ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                    ThemeMode.OLED -> stringResource(R.string.theme_oled)
+                    ThemeMode.COLOR -> stringResource(R.string.theme_color)
                 }
-                Text(
-                    text = if (value == 0) stringResource(R.string.label_auto) else value.toString(),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    modifier = Modifier.width(44.dp),
-                    textAlign = TextAlign.Center
-                )
-                IconButton(
-                    onClick = { if (value < 10) onValueChange(value + 1) },
-                    modifier = Modifier.size(36.dp)
+
+                Surface(
+                    onClick = {
+                        if (isLocked) {
+                            Toast.makeText(context, R.string.premium_theme_toast, Toast.LENGTH_SHORT).show()
+                        } else {
+                            onModeChanged(mode)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = stringResource(R.string.content_desc_increase),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
+                    Box(modifier = Modifier.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                themeLabel, 
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, 
+                                fontWeight = FontWeight.Bold, 
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (isLocked) {
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    Icons.Default.Lock, 
+                                    null, 
+                                    modifier = Modifier.size(10.dp), 
+                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+fun VideoFoldersSection(
+    folders: Set<String>,
+    context: Context,
+    onAddFolderClick: () -> Unit,
+    onRemoveFolder: (String) -> Unit
+) {
+    val unknownFolderLabel = stringResource(R.string.unknown_folder)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        folders.forEach { folderUri ->
+            val folderName = remember(folderUri) {
+                if (folderUri.startsWith("content://")) {
+                    DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: unknownFolderLabel
+                } else {
+                    File(folderUri).name
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                    .padding(start = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(folderName, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
+                IconButton(onClick = { onRemoveFolder(folderUri) }) {
+                    Icon(Icons.Default.Delete, stringResource(R.string.content_desc_remove), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+
+        Surface(
+            onClick = onAddFolderClick,
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.primary
+        ) {
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Add, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.button_add_folder), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+            }
+        }
+    }
+}
+
+private fun formatDuration(millis: Long): String {
+    val totalSeconds = millis / 1000
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+}

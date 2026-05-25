@@ -178,5 +178,4 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
         folders.remove(uri)
         getPrefs().edit { putStringSet(KEY_HIDDEN_FOLDERS, folders) }
     }
-
 }
