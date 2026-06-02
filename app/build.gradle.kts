@@ -4,12 +4,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.symbol.processor)
     alias(libs.plugins.hilt.android)
+    id("kotlin-parcelize")
 }
 
 val appName = "KidoVid"
 val packageName = "com.kidovid.offlinevideoplayer"
-val appVersionCode = 10
-val appVersionName = "2026.4.30-($appVersionCode)"
+val appVersionCode = 11
+val appVersionName = "2026.6.1-($appVersionCode)"
 
 // Set base name for all outputs (including AAB)
 base {
@@ -134,6 +135,10 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
     implementation(libs.hilt.work)
     ksp(libs.androidx.hilt.compiler)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
