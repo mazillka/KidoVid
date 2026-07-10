@@ -28,12 +28,11 @@ class SettingsActivity : ComponentActivity() {
     lateinit var settingsManager: SettingsManager
 
     private val viewModel: SettingsViewModel by viewModels()
-    private lateinit var billingManager: BillingManager
+    @Inject
+    lateinit var billingManager: BillingManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        billingManager = BillingManager(this, settingsManager)
 
         setContent {
             val state by viewModel.uiState.collectAsState()
@@ -80,7 +79,7 @@ class SettingsActivity : ComponentActivity() {
                     },
                     onRestorePurchase = { 
                         billingManager.restorePurchases()
-                        Toast.makeText(this, "Checking for previous purchases...", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, R.string.checking_purchases, Toast.LENGTH_SHORT).show()
                     },
                     onSleepTimerChanged = { viewModel.setSleepTimer(it) },
                     onRandomPreviewsChanged = { viewModel.setRandomPreviews(it) },
@@ -99,13 +98,6 @@ class SettingsActivity : ComponentActivity() {
                     }
                 )
             }
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        if (::billingManager.isInitialized) {
-            billingManager.destroy()
         }
     }
 }

@@ -37,7 +37,7 @@ class App : Application(), ImageLoaderFactory, Configuration.Provider {
             .fetcherDispatcher(Dispatchers.IO.limitedParallelism(3))
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(0.05)
+                    .maxSizePercent(0.15)
                     .build()
             }
             .diskCache {

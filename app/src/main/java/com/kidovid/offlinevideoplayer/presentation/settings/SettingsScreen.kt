@@ -152,7 +152,7 @@ fun SettingsScreen(
                     ValueStepper(
                         value = state.dailyTimeLimit,
                         onValueChange = onDailyTimeLimitChanged,
-                        unit = "m",
+                        unit = stringResource(R.string.unit_minutes),
                         offLabel = stringResource(R.string.sleep_timer_off),
                         range = 0..480,
                         step = 15
@@ -170,7 +170,7 @@ fun SettingsScreen(
                     ValueStepper(
                         value = state.sleepTimer,
                         onValueChange = onSleepTimerChanged,
-                        unit = "m",
+                        unit = stringResource(R.string.unit_minutes),
                         offLabel = stringResource(R.string.sleep_timer_off),
                         range = 0..120,
                         step = 15
@@ -340,13 +340,13 @@ fun PremiumSection(
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "PREMIUM ACTIVE",
+                    text = stringResource(R.string.premium_active),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "Thank you for supporting KidoVid!",
+                    text = stringResource(R.string.thank_you_premium),
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
@@ -393,7 +393,7 @@ fun PremiumSection(
                     shadowElevation = 4.dp
                 ) {
                     Text(
-                        "GET PREMIUM ACCESS",
+                        stringResource(R.string.get_premium_access),
                         color = Color.White,
                         modifier = Modifier.padding(vertical = 14.dp),
                         textAlign = TextAlign.Center,
@@ -681,6 +681,7 @@ fun UsageStatisticsSection(
     categoryStats: List<CategoryUsageStats>,
     onClearUsageStats: () -> Unit
 ) {
+    val context = LocalContext.current
     if (topVideos.isEmpty() && categoryStats.isEmpty()) {
         Text(
             stringResource(R.string.label_no_stats),
@@ -690,7 +691,7 @@ fun UsageStatisticsSection(
     } else {
         Column {
             if (categoryStats.isNotEmpty()) {
-                Text("By Category", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.stats_by_category), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 categoryStats.forEach { stat ->
                     Row(
@@ -698,21 +699,21 @@ fun UsageStatisticsSection(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(stat.categoryName, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
-                        Text(formatDuration(stat.totalDuration), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text(formatDuration(context, stat.totalDuration), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
             }
 
             if (topVideos.isNotEmpty()) {
-                Text("Most Played", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.stats_most_played), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 topVideos.forEach { stat ->
                     Column(modifier = Modifier.padding(vertical = 4.dp)) {
                         Text(stat.videoTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(stat.categoryName, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                            Text("${stat.playCount} plays • ${formatDuration(stat.totalDuration)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text("${stat.playCount} plays • ${formatDuration(context, stat.totalDuration)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -872,9 +873,11 @@ fun VideoFoldersSection(
     }
 }
 
-private fun formatDuration(millis: Long): String {
+private fun formatDuration(context: Context, millis: Long): String {
     val totalSeconds = millis / 1000
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
-    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+    val hUnit = context.getString(R.string.unit_hours)
+    val mUnit = context.getString(R.string.unit_minutes)
+    return if (hours > 0) "${hours}$hUnit ${minutes}$mUnit" else "${minutes}$mUnit"
 }

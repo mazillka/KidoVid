@@ -1,9 +1,11 @@
 package com.kidovid.offlinevideoplayer.domain.model
 
 import androidx.compose.runtime.Immutable
-import java.io.Serializable
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
 
 @Immutable
+@Parcelize
 data class VideoItem(
     val filePath: String,
     val title: String,
@@ -16,4 +18,4 @@ data class VideoItem(
     val isHidden: Boolean = false,
     val folderPath: String = "",
     val categoryName: String = ""
-) : Serializable
+) : Parcelable

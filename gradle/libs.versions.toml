@@ -17,6 +17,8 @@ ksp = "2.0.21-1.0.27"
 billing = "7.1.1"
 hilt = "2.52"
 hiltWork = "1.2.0"
+playAgeSignals = "0.0.3"
+kotlinxCoroutinesPlayServices = "1.10.1"
 junit = "4.13.2"
 mockk = "1.13.12"
 kotlinxCoroutinesTest = "1.10.1"
@@ -58,6 +60,8 @@ hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.r
 hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version = "1.2.0" }
 hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "hiltWork" }
 androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hiltWork" }
+play-age-signals = { group = "com.google.android.play", name = "age-signals", version.ref = "playAgeSignals" }
+kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "kotlinxCoroutinesPlayServices" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutinesTest" }

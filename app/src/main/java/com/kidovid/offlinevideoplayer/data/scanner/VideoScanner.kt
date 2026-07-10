@@ -130,10 +130,13 @@ class VideoScanner(
                         try {
                             val path = if (fileObj is DocumentFile) fileObj.uri.toString() else (fileObj as File).absolutePath
                             val cached = dbCache[path]
-                            if (cached != null) {
+                            val lastModified = if (fileObj is DocumentFile) fileObj.lastModified() else (fileObj as File).lastModified()
+                            
+                            val existingEntity = existingPaths[path]
+                            if (cached != null && existingEntity?.lastModified == lastModified) {
                                 Triple(cached, categoryName, null as VideoEntity?)
                             } else {
-                                val (item, entity) = createVideoItem(context, fileObj, isRandom, categoryName)
+                                val (item, entity) = createVideoItem(context, fileObj, isRandom, categoryName, existingEntity)
                                 Triple(item, categoryName, entity)
                             }
                         } catch (e: Exception) {
@@ -197,7 +200,17 @@ class VideoScanner(
         return cache
     }
 
-    private fun createVideoItem(context: Context, fileObj: Any, isRandom: Boolean, categoryName: String): Pair<VideoItem, VideoEntity> {
+    private fun createVideoItem(
+        context: Context,
+        fileObj: Any,
+        isRandom: Boolean,
+        categoryName: String,
+        existingEntity: VideoEntity? = null
+    ): Pair<VideoItem, VideoEntity> {
+        val preservedFavorite = existingEntity?.isFavorite ?: false
+        val preservedHidden = existingEntity?.isHidden ?: false
+        val preservedPosition = existingEntity?.lastPosition ?: 0L
+
         return if (fileObj is DocumentFile) {
             val path = fileObj.uri.toString()
             val (duration, thumbPath) = extractDurationAndThumbnail(context, fileObj.uri, path, isRandom)
@@ -206,12 +219,12 @@ class VideoScanner(
                 filePath = path,
                 title = fileObj.name ?: "Video",
                 thumbnail = thumbPath ?: "",
-                lastPosition = 0L,
+                lastPosition = preservedPosition,
                 duration = duration,
                 previewTimestamp = 0L,
-                isFavorite = false,
+                isFavorite = preservedFavorite,
                 fileSize = fileObj.length(),
-                isHidden = false,
+                isHidden = preservedHidden,
                 folderPath = parentUri,
                 categoryName = categoryName
             )
@@ -219,15 +232,15 @@ class VideoScanner(
                 filePath = path,
                 title = item.title,
                 thumbnail = item.thumbnail,
-                lastPosition = 0L,
+                lastPosition = preservedPosition,
                 duration = duration,
                 previewTimestamp = 0L,
                 folderPath = parentUri,
                 lastModified = fileObj.lastModified(),
                 categoryName = categoryName,
-                isFavorite = false,
+                isFavorite = preservedFavorite,
                 fileSize = fileObj.length(),
-                isHidden = false
+                isHidden = preservedHidden
             )
             item to entity
         } else {
@@ -238,12 +251,12 @@ class VideoScanner(
                 filePath = file.absolutePath,
                 title = file.name,
                 thumbnail = thumbPath ?: "",
-                lastPosition = 0L,
+                lastPosition = preservedPosition,
                 duration = duration,
                 previewTimestamp = 0L,
-                isFavorite = false,
+                isFavorite = preservedFavorite,
                 fileSize = file.length(),
-                isHidden = false,
+                isHidden = preservedHidden,
                 folderPath = parentPath,
                 categoryName = categoryName
             )
@@ -251,15 +264,15 @@ class VideoScanner(
                 filePath = file.absolutePath,
                 title = item.title,
                 thumbnail = item.thumbnail,
-                lastPosition = 0L,
+                lastPosition = preservedPosition,
                 duration = duration,
                 previewTimestamp = 0L,
                 folderPath = parentPath,
                 lastModified = file.lastModified(),
                 categoryName = categoryName,
-                isFavorite = false,
+                isFavorite = preservedFavorite,
                 fileSize = file.length(),
-                isHidden = false
+                isHidden = preservedHidden
             )
             item to entity
         }

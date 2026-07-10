@@ -65,6 +65,9 @@ interface VideoDao {
     @Query("SELECT * FROM videos WHERE isFavorite = 1")
     suspend fun getFavoriteVideos(): List<VideoEntity>
 
+    @Query("SELECT COUNT(*) FROM videos WHERE isFavorite = 1")
+    suspend fun getFavoriteCount(): Int
+
     @Query("SELECT * FROM videos WHERE isFavorite = 1")
     fun observeFavoriteVideos(): Flow<List<VideoEntity>>
 

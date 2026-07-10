@@ -129,6 +129,10 @@ dependencies {
     // Billing
     implementation(libs.billing.ktx)
 
+    // Age Signals
+    implementation(libs.play.age.signals)
+    implementation(libs.kotlinx.coroutines.play.services)
+
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

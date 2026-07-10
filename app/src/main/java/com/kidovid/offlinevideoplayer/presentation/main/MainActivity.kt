@@ -101,6 +101,7 @@ import com.kidovid.offlinevideoplayer.presentation.components.ParentalLockDialog
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
 import com.kidovid.offlinevideoplayer.presentation.settings.SettingsActivity
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
+import com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus
 import com.kidovid.offlinevideoplayer.ui.theme.DarkBackground
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import com.kidovid.offlinevideoplayer.ui.theme.KidsPurple
@@ -114,7 +115,8 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
-    private lateinit var billingManager: BillingManager
+    @Inject
+    lateinit var billingManager: BillingManager
 
     @Inject
     lateinit var settingsManager: SettingsManager
@@ -127,8 +129,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-
-        billingManager = BillingManager(this, settingsManager)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
@@ -265,7 +265,10 @@ class MainActivity : AppCompatActivity() {
                         onCategorySelected = { viewModel.selectCategory(it) },
                         onShowLock = { viewModel.setShowLock(it) },
                         onClearLoading = { viewModel.clearLoading() },
-                        onSplashFinished = { viewModel.onSplashFinished() }
+                        onSplashFinished = { viewModel.onSplashFinished() },
+                        onFavoriteToggle = { video, onLimitReached -> 
+                            viewModel.toggleFavorite(video, onLimitReached)
+                        }
                     )
                 }
             }
@@ -302,13 +305,6 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        if (::billingManager.isInitialized) {
-            billingManager.destroy()
         }
     }
 }
@@ -399,7 +395,8 @@ fun MainScreen(
     onCategorySelected: (VideoCategory?) -> Unit,
     onShowLock: (Boolean) -> Unit,
     onClearLoading: () -> Unit,
-    onSplashFinished: () -> Unit
+    onSplashFinished: () -> Unit,
+    onFavoriteToggle: (VideoItem, () -> Unit) -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -424,7 +421,6 @@ fun MainScreen(
                     emptyList<VideoItem>(),
                     state.selectedCategory,
                     state.shuffleTrigger,
-                    state.categories,
                     state.allVideos
                 ) {
                     value = withContext(Dispatchers.Default) {
@@ -563,20 +559,19 @@ fun MainScreen(
                                         getPlaylist = getPlaylist,
                                         isPremium = state.isPremium,
                                         showFavorites = state.showFavorites,
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                        onFavoriteLimitReached = {
-                                            Toast.makeText(
-                                                context,
-                                                R.string.premium_limit_favorites,
-                                                Toast.LENGTH_LONG
-                                            ).show()
-                                        },
-                                        onFavoriteChanged = { isFav ->
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onFavoriteToggle = {
+                                            onFavoriteToggle(video) {
+                                                Toast.makeText(
+                                                    context,
+                                                    R.string.premium_limit_favorites,
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                            }
                                             scope.launch {
                                                 snackbarHostState.currentSnackbarData?.dismiss()
                                                 snackbarHostState.showSnackbar(
-                                                    if (isFav) context.getString(R.string.added_to_favorite) else context.getString(
+                                                    if (!video.isFavorite) context.getString(R.string.added_to_favorite) else context.getString(
                                                         R.string.removed_from_favorite
                                                     ),
                                                     duration = SnackbarDuration.Short
@@ -604,8 +599,19 @@ fun MainScreen(
                         onUnlocked = {
                             onShowLock(false)
                             onShowSettings()
-                        }
+                        },
+                        isVerifiedAdult = state.userAgeStatus == UserAgeStatus.VERIFIED_ADULT
                     )
+                }
+
+                if (state.userAgeStatus == UserAgeStatus.UNKNOWN_NEED_VERIFICATION) {
+                    LaunchedEffect(Unit) {
+                        Toast.makeText(
+                            context,
+                            "Google Play requires age verification in your region. Please visit Play Store to resolve.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
 
                 if (state.isLoading) {
@@ -781,6 +787,7 @@ fun MainActivityPreview() {
         onCategorySelected = {},
         onShowLock = {},
         onClearLoading = {},
-        onSplashFinished = {}
+        onSplashFinished = {},
+        onFavoriteToggle = { _, _ -> }
     )
 }

@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,19 +45,27 @@ import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 
 @Composable
-fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit) {
+fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit, isVerifiedAdult: Boolean = false) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val isTablet = configuration.smallestScreenWidthDp >= 600
 
-    var num1 by remember { mutableIntStateOf((3..8).random()) }
-    var num2 by remember { mutableIntStateOf((4..9).random()) }
+    LaunchedEffect(isVerifiedAdult) {
+        if (isVerifiedAdult) {
+            onUnlocked()
+        }
+    }
+    
+    if (isVerifiedAdult) return
+
+    var num1 by remember { mutableIntStateOf((10..25).random()) }
+    var num2 by remember { mutableIntStateOf((10..25).random()) }
     var result by remember { mutableIntStateOf(num1 + num2) }
     var input by remember { mutableStateOf("") }
 
     fun refreshProblem() {
-        num1 = (3..8).random()
-        num2 = (4..9).random()
+        num1 = (10..25).random()
+        num2 = (10..25).random()
         result = num1 + num2
         input = ""
     }

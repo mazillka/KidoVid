@@ -79,6 +79,8 @@
     <string name="subtitle_clear_cache">Delete thumbnails for missing videos</string>
     <string name="label_cache_usage">Memory usage: %1$s</string>
     <string name="cache_cleared">Thumbnail cache cleared</string>
+    <string name="unit_hours">h</string>
+    <string name="unit_minutes">m</string>
     <string name="label_sticky_top_bar">Sticky Top Bar</string>
     <string name="subtitle_sticky_top_bar">Keep the categories bar fixed at the top while scrolling</string>
     <string name="label_show_favorites">Show Favorites</string>
@@ -92,6 +94,7 @@
     <string name="time_to_rest">Time to Rest!</string>
     <string name="time_limit_reached_desc">You\'ve reached your screen time limit for today. Let\'s do something else!</string>
     <string name="section_visibility">Visibility Control</string>
+    <string name="section_cache">Cache Management</string>
     <string name="label_folder_visibility">Categories Visibility</string>
     <string name="label_hidden_folders">Hidden Categories</string>
     <string name="label_hidden_videos">Hidden Individual Videos</string>
@@ -107,5 +110,10 @@
     <string name="label_total_watch_time">Total: %1$s</string>
     <string name="label_play_count">%1$d plays</string>
     <string name="section_parental_controls">Parental Controls</string>
-    <string name="section_cache">Cache</string>
+    <string name="premium_active">PREMIUM ACTIVE</string>
+    <string name="thank_you_premium">Thank you for supporting KidoVid!</string>
+    <string name="get_premium_access">GET PREMIUM ACCESS</string>
+    <string name="stats_by_category">By Category</string>
+    <string name="stats_most_played">Most Played</string>
+    <string name="checking_purchases">Checking for previous purchases...</string>
 </resources>

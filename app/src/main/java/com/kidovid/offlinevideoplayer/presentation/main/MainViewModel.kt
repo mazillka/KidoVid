@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class MainUiState(
@@ -55,15 +56,16 @@ data class MainUiState(
     val showLockSetting: Boolean = true,
     val dailyTimeLimit: Int = 0,
     val hiddenFolders: Set<String> = emptySet(),
+    val userAgeStatus: com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus = com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus.NOT_APPLICABLE,
 )
 
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
     application: Application,
-    private val videoDao: VideoDao,
-    private val settingsManager: SettingsManager,
-    private val videoScanner: VideoScanner
+    private val videoRepository: com.kidovid.offlinevideoplayer.domain.repository.VideoRepository,
+    private val settingsManager: com.kidovid.offlinevideoplayer.data.manager.SettingsManager,
+    private val ageSignalsManager: com.kidovid.offlinevideoplayer.data.manager.AgeSignalsManager
 ) : AndroidViewModel(application) {
     private val context get() = getApplication<Application>()
 
@@ -92,6 +94,16 @@ class MainViewModel @Inject constructor(
     init {
         observeDatabaseAndScan()
         updateCacheSize()
+        observeAgeSignals()
+    }
+
+    private fun observeAgeSignals() {
+        viewModelScope.launch {
+            ageSignalsManager.refreshAgeSignals()
+            ageSignalsManager.ageSignalInfo.collect { info ->
+                _uiState.update { it.copy(userAgeStatus = info.status) }
+            }
+        }
     }
 
     fun setPermissionGranted(granted: Boolean) {
@@ -118,7 +130,6 @@ class MainViewModel @Inject constructor(
     fun setPremium(isPremium: Boolean) {
         settingsManager.setPremium(isPremium)
         refreshSettings()
-        refreshScan(showLoading = true)
     }
 
     fun refreshSettings() {
@@ -157,7 +168,7 @@ class MainViewModel @Inject constructor(
 
     private fun updateCacheSize() {
         viewModelScope.launch(Dispatchers.IO) {
-            val size = videoScanner.getThumbnailCacheSize(context)
+            val size = videoRepository.getThumbnailCacheSize(context)
             _uiState.update { it.copy(cacheSize = size) }
         }
     }
@@ -171,41 +182,36 @@ class MainViewModel @Inject constructor(
     private fun observeDatabaseAndScan() {
         viewModelScope.launch(Dispatchers.IO) {
             combine(
-                videoDao.observeAllVideos(),
+                videoRepository.observeAllVideos(),
                 _hiddenFolders
-            ) { allVideosEntities, _ ->
-                allVideosEntities
-            }.collect { allVideosEntities ->
-                updateUiWithVideos(allVideosEntities)
+            ) { allVideos, _ ->
+                allVideos
+            }.collect { allVideos ->
+                updateUiWithVideos(allVideos)
 
                 if (!initialLoadDone) {
                     initialLoadDone = true
-                    refreshScan(showLoading = allVideosEntities.isEmpty())
+                    refreshScan(showLoading = allVideos.isEmpty())
                 }
             }
         }
     }
 
-    private fun updateUiWithVideos(allVideosEntities: List<VideoEntity>) {
+    fun toggleFavorite(video: VideoItem, onLimitReached: () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val toggled = videoRepository.toggleFavoriteWithLimit(video, _uiState.value.isPremium)
+            if (!toggled) {
+                withContext(Dispatchers.Main) {
+                    onLimitReached()
+                }
+            }
+        }
+    }
+
+    private fun updateUiWithVideos(allItems: List<VideoItem>) {
         val isPremium = _uiState.value.isPremium
         val favoriteCategoryName = context.getString(R.string.category_favorite)
         val hiddenFolders = settingsManager.getHiddenFolders()
-
-        val allItems = allVideosEntities.map { entity ->
-            VideoItem(
-                filePath = entity.filePath,
-                title = entity.title,
-                thumbnail = entity.thumbnail,
-                lastPosition = entity.lastPosition,
-                duration = entity.duration,
-                previewTimestamp = entity.previewTimestamp,
-                isFavorite = entity.isFavorite,
-                fileSize = entity.fileSize,
-                isHidden = entity.isHidden,
-                folderPath = entity.folderPath,
-                categoryName = entity.categoryName
-            )
-        }
 
         val visibleItems = allItems.filter { !it.isHidden && !hiddenFolders.contains(it.folderPath) }
 
@@ -220,9 +226,7 @@ class MainViewModel @Inject constructor(
             )
         } else null
 
-        val categoryMap = allVideosEntities.associateBy { it.filePath }
-        
-        val categories = visibleItems.groupBy { categoryMap[it.filePath]?.categoryName ?: "" }
+        val categories = visibleItems.groupBy { it.categoryName }
             .filterKeys { 
                 it.isNotEmpty() && !it.equals(context.getString(R.string.category_all), ignoreCase = true)
             }
@@ -232,19 +236,19 @@ class MainViewModel @Inject constructor(
             .sortedBy { it.name }
             .toList()
 
-        favoriteCategory?.let { categories.toMutableList().apply { add(0, it) } } ?: categories
+        val finalCategories = favoriteCategory?.let { categories.toMutableList().apply { add(0, it) } } ?: categories
 
         _uiState.update { current ->
             var newSelected = current.selectedCategory
             if (newSelected != null) {
-                newSelected = categories.find { it.name == newSelected.name }
+                newSelected = finalCategories.find { it.name == newSelected.name }
             }
 
             current.copy(
-                categories = categories,
-                allVideos = allItems,
+                categories = finalCategories,
+                allVideos = visibleItems,
                 selectedCategory = newSelected,
-                isLoading = if (!initialLoadDone && allVideosEntities.isNotEmpty()) false else current.isLoading,
+                isLoading = if (!initialLoadDone && allItems.isNotEmpty()) false else current.isLoading,
                 isInitialLoad = false,
                 hiddenFolders = hiddenFolders
             )
@@ -292,7 +296,7 @@ class MainViewModel @Inject constructor(
                 var lastProgressUpdateMillis = 0L
                 val progressThrottleInterval = 200L
 
-                videoScanner.scanCategories(context, folders, _uiState.value.isPremium)
+                videoRepository.scanCategories(context, folders, _uiState.value.isPremium)
                     .collect { update ->
                         when (update) {
                             is ScanUpdate.Progress -> {

@@ -6,6 +6,8 @@ import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManagerImpl
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManagerImpl
+import com.kidovid.offlinevideoplayer.data.manager.AgeSignalsManager
+import com.kidovid.offlinevideoplayer.data.manager.AgeSignalsManagerImpl
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
 import dagger.Module
 import dagger.Provides
@@ -37,5 +39,20 @@ object AppModule {
     @Singleton
     fun provideProgressManager(videoDao: VideoDao): ProgressManager {
         return ProgressManagerImpl(videoDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAgeSignalsManager(@ApplicationContext context: Context): AgeSignalsManager {
+        return AgeSignalsManagerImpl(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideVideoRepository(
+        videoDao: VideoDao,
+        videoScanner: VideoScanner
+    ): com.kidovid.offlinevideoplayer.domain.repository.VideoRepository {
+        return com.kidovid.offlinevideoplayer.data.repository.VideoRepositoryImpl(videoDao, videoScanner)
     }
 }
