@@ -28,4 +28,15 @@ interface SettingsManager {
     fun setShowCastEnabled(enabled: Boolean)
     fun isShowLockEnabled(): Boolean
     fun setShowLockEnabled(enabled: Boolean)
+
+    fun getDailyTimeLimit(): Int
+    fun setDailyTimeLimit(minutes: Int)
+    fun getTodayTimeUsed(): Long
+    fun setTodayTimeUsed(millis: Long)
+    fun getLastUsageDate(): String
+    fun setLastUsageDate(date: String)
+
+    fun getHiddenFolders(): Set<String>
+    fun addHiddenFolder(uri: String)
+    fun removeHiddenFolder(uri: String)
 }

@@ -49,5 +49,12 @@
             android:configChanges="orientation|screenSize|layoutDirection|screenLayout"
             android:screenOrientation="fullSensor" />
 
+        <activity
+            android:name="com.kidovid.offlinevideoplayer.presentation.settings.SettingsActivity"
+            android:exported="false"
+            android:label="@string/settings_title"
+            android:screenOrientation="fullSensor"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
     </application>
 </manifest>

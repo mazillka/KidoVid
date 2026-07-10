@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
@@ -53,9 +53,7 @@ import coil.size.Precision
 import coil.size.Size
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
-import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
-import com.kidovid.offlinevideoplayer.presentation.player.PlaylistHolder
 import com.kidovid.offlinevideoplayer.presentation.player.VideoPlayerActivity
 import com.kidovid.offlinevideoplayer.ui.theme.KidsRed
 import kotlinx.coroutines.Dispatchers
@@ -70,12 +68,11 @@ fun VideoCard(
     isPremium: Boolean,
     showFavorites: Boolean = true,
     onClickOverride: (() -> Unit)? = null,
-    onFavoriteLimitReached: (() -> Unit)? = null,
-    onFavoriteChanged: ((Boolean) -> Unit)? = null
+    onFavoriteToggle: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var isFavorite by remember(video.filePath, video.isFavorite) { mutableStateOf(video.isFavorite) }
+    val isFavorite = video.isFavorite
     
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -118,7 +115,7 @@ fun VideoCard(
                         putExtra("video", video)
                         val playlist = getPlaylist()
                         if (playlist.isNotEmpty()) {
-                            PlaylistHolder.playlist = playlist
+                            putStringArrayListExtra("playlist_paths", ArrayList(playlist.map { it.filePath }))
                         }
                     }
                     context.startActivity(intent)
@@ -186,21 +183,7 @@ fun VideoCard(
                             .padding(8.dp)
                             .size(36.dp)
                             .clickable {
-                                scope.launch {
-                                    val currentFavoritesCount = withContext(Dispatchers.IO) {
-                                        com.kidovid.offlinevideoplayer.data.local.VideoDatabase.getDatabase(context).videoDao().getFavoriteVideos().size
-                                    }
-                                    
-                                    if (!isFavorite && !isPremium && currentFavoritesCount >= 3) {
-                                        onFavoriteLimitReached?.invoke()
-                                    } else {
-                                        isFavorite = !isFavorite
-                                        onFavoriteChanged?.invoke(isFavorite)
-                                        withContext(Dispatchers.IO) {
-                                            VideoDatabase.Companion.getDatabase(context).videoDao().updateFavorite(video.filePath, isFavorite)
-                                        }
-                                    }
-                                }
+                                onFavoriteToggle?.invoke()
                             },
                         color = Color.Black.copy(alpha = 0.5f),
                         shape = RoundedCornerShape(18.dp)

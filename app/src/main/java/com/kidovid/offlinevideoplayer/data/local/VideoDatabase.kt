@@ -30,7 +30,31 @@ data class VideoEntity(
     val lastModified: Long,
     val categoryName: String = "",
     val isFavorite: Boolean = false,
-    val fileSize: Long = 0L
+    val fileSize: Long = 0L,
+    val isHidden: Boolean = false
+)
+
+@Entity(tableName = "usage_stats")
+data class UsageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val filePath: String,
+    val videoTitle: String,
+    val categoryName: String,
+    val timestamp: Long,
+    val durationWatched: Long
+)
+
+data class VideoUsageStats(
+    val filePath: String,
+    val videoTitle: String,
+    val categoryName: String,
+    val totalDuration: Long,
+    val playCount: Int
+)
+
+data class CategoryUsageStats(
+    val categoryName: String,
+    val totalDuration: Long
 )
 
 @Dao
@@ -40,6 +64,9 @@ interface VideoDao {
 
     @Query("SELECT * FROM videos WHERE isFavorite = 1")
     suspend fun getFavoriteVideos(): List<VideoEntity>
+
+    @Query("SELECT COUNT(*) FROM videos WHERE isFavorite = 1")
+    suspend fun getFavoriteCount(): Int
 
     @Query("SELECT * FROM videos WHERE isFavorite = 1")
     fun observeFavoriteVideos(): Flow<List<VideoEntity>>
@@ -52,6 +79,9 @@ interface VideoDao {
 
     @Query("UPDATE videos SET previewTimestamp = :timestamp WHERE filePath = :filePath")
     suspend fun updatePreviewTimestamp(filePath: String, timestamp: Long)
+
+    @Query("UPDATE videos SET isHidden = :isHidden WHERE filePath = :filePath")
+    suspend fun updateHidden(filePath: String, isHidden: Boolean)
 
     @Query("SELECT * FROM videos")
     suspend fun getAllVideos(): List<VideoEntity>
@@ -78,9 +108,25 @@ interface VideoDao {
     suspend fun getVideosByPaths(paths: List<String>): List<VideoEntity>
 }
 
-@Database(entities = [VideoEntity::class], version = 6, exportSchema = false)
+@Dao
+interface UsageDao {
+    @Insert
+    suspend fun insertUsage(usage: UsageEntity)
+
+    @Query("SELECT filePath, videoTitle, categoryName, SUM(durationWatched) as totalDuration, COUNT(*) as playCount FROM usage_stats GROUP BY filePath ORDER BY totalDuration DESC LIMIT :limit")
+    suspend fun getTopVideos(limit: Int): List<VideoUsageStats>
+
+    @Query("SELECT categoryName, SUM(durationWatched) as totalDuration FROM usage_stats GROUP BY categoryName ORDER BY totalDuration DESC")
+    suspend fun getCategoryStats(): List<CategoryUsageStats>
+    
+    @Query("DELETE FROM usage_stats")
+    suspend fun clearAllUsage()
+}
+
+@Database(entities = [VideoEntity::class, UsageEntity::class], version = 8, exportSchema = false)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
+    abstract fun usageDao(): UsageDao
 
     companion object {
         @Volatile
@@ -100,12 +146,33 @@ abstract class VideoDatabase : RoomDatabase() {
                     }
                 }
 
+                val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        database.execSQL("ALTER TABLE videos ADD COLUMN isHidden INTEGER NOT NULL DEFAULT 0")
+                    }
+                }
+
+                val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        database.execSQL("""
+                            CREATE TABLE IF NOT EXISTS usage_stats (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
+                                filePath TEXT NOT NULL, 
+                                videoTitle TEXT NOT NULL, 
+                                categoryName TEXT NOT NULL, 
+                                timestamp INTEGER NOT NULL, 
+                                durationWatched INTEGER NOT NULL
+                            )
+                        """.trimIndent())
+                    }
+                }
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
                 )
-                .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 INSTANCE = instance
