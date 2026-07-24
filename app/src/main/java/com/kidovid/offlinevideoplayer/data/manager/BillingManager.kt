@@ -77,9 +77,9 @@ class BillingManager @Inject constructor(
             )
             .build()
 
-        billingClient.queryProductDetailsAsync(queryProductDetailsParams) { billingResult, productDetailsList ->
+        billingClient.queryProductDetailsAsync(queryProductDetailsParams) { billingResult, queryProductDetailsResult ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                _productDetails.value = productDetailsList.find { it.productId == "premium_unlock" }
+                _productDetails.value = queryProductDetailsResult.productDetailsList.find { it.productId == "premium_unlock" }
             }
         }
     }
