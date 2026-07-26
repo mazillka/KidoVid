@@ -175,6 +175,27 @@ class MainViewModel @Inject constructor(
 
     private var initialLoadDone = false
 
+    // Cache of the last computed category structure so that emissions where only
+    // per-item fields (e.g. playback position autosaved every few seconds) changed
+    // can skip the groupBy/sort recompute below and just patch item data in place.
+    private data class VideoStructureKey(
+        val categoryName: String,
+        val isFavorite: Boolean,
+        val isHidden: Boolean,
+        val folderPath: String
+    )
+
+    private data class StructureContext(
+        val showFavorites: Boolean,
+        val isPremium: Boolean,
+        val hiddenFolders: Set<String>
+    )
+
+    private var lastStructureKeys: Map<String, VideoStructureKey> = emptyMap()
+    private var lastStructureContext: StructureContext? = null
+    private var lastVisibleItems: List<VideoItem> = emptyList()
+    private var lastFinalCategories: List<VideoCategory> = emptyList()
+
     private fun observeDatabaseAndScan() {
         viewModelScope.launch(Dispatchers.IO) {
             combine(
@@ -193,6 +214,38 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    // Playback position/duration live in a separate progress table that isn't wired into
+    // observeAllVideos() (see VideoDatabase.kt), so the grid won't pick up a freshly-saved
+    // position on its own. Call this when returning to the grid (e.g. from the player) to
+    // patch the currently displayed items with up-to-date progress without a full recompute.
+    fun refreshProgress() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val paths = lastVisibleItems.map { it.filePath }
+            if (paths.isEmpty()) return@launch
+            val refreshed = videoRepository.getVideosByPaths(paths).associateBy { it.filePath }
+            if (refreshed.isEmpty()) return@launch
+
+            val patchedVisible = lastVisibleItems.map { refreshed[it.filePath] ?: it }
+            val patchedCategories = lastFinalCategories.map { category ->
+                category.copy(videos = category.videos.map { refreshed[it.filePath] ?: it })
+            }
+            lastVisibleItems = patchedVisible
+            lastFinalCategories = patchedCategories
+
+            _uiState.update { current ->
+                var newSelected = current.selectedCategory
+                if (newSelected != null) {
+                    newSelected = patchedCategories.find { it.name == newSelected.name }
+                }
+                current.copy(
+                    categories = patchedCategories,
+                    allVideos = patchedVisible,
+                    selectedCategory = newSelected
+                )
+            }
+        }
+    }
+
     fun toggleFavorite(video: VideoItem, onLimitReached: () -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             val toggled = videoRepository.toggleFavoriteWithLimit(video, _uiState.value.isPremium)
@@ -206,33 +259,59 @@ class MainViewModel @Inject constructor(
 
     private fun updateUiWithVideos(allItems: List<VideoItem>) {
         val isPremium = _uiState.value.isPremium
-        val favoriteCategoryName = context.getString(R.string.category_favorite)
         val hiddenFolders = settingsManager.getHiddenFolders()
-
-        val visibleItems = allItems.filter { !it.isHidden && !hiddenFolders.contains(it.folderPath) }
-
         val showFavorites = _uiState.value.showFavorites
-        val favorites = if (showFavorites) visibleItems.filter { it.isFavorite } else emptyList()
-        val favoritesToDisplay = if (!isPremium) favorites.take(3) else favorites
-        
-        val favoriteCategory = if (showFavorites && favoritesToDisplay.isNotEmpty()) {
-            VideoCategory(
-                name = favoriteCategoryName,
-                videos = favoritesToDisplay
-            )
-        } else null
+        val structureContext = StructureContext(showFavorites, isPremium, hiddenFolders)
 
-        val categories = visibleItems.groupBy { it.categoryName }
-            .filterKeys { 
-                it.isNotEmpty() && !it.equals(context.getString(R.string.category_all), ignoreCase = true)
-            }
-            .map { (name, videos) ->
-                VideoCategory(name = name, videos = videos)
-            }
-            .sortedBy { it.name }
-            .toList()
+        val newStructureKeys = allItems.associate {
+            it.filePath to VideoStructureKey(it.categoryName, it.isFavorite, it.isHidden, it.folderPath)
+        }
 
-        val finalCategories = favoriteCategory?.let { categories.toMutableList().apply { add(0, it) } } ?: categories
+        val canUseFastPath = structureContext == lastStructureContext && newStructureKeys == lastStructureKeys
+
+        val visibleItems: List<VideoItem>
+        val finalCategories: List<VideoCategory>
+
+        if (canUseFastPath) {
+            // Only per-item fields (playback position, thumbnail, preview timestamp, etc.)
+            // changed - membership/grouping is identical, so patch items in place instead
+            // of re-running groupBy/sort over the whole library.
+            val itemsByPath = allItems.associateBy { it.filePath }
+            visibleItems = lastVisibleItems.map { itemsByPath.getValue(it.filePath) }
+            finalCategories = lastFinalCategories.map { category ->
+                category.copy(videos = category.videos.map { itemsByPath.getValue(it.filePath) })
+            }
+        } else {
+            val favoriteCategoryName = context.getString(R.string.category_favorite)
+            visibleItems = allItems.filter { !it.isHidden && !hiddenFolders.contains(it.folderPath) }
+
+            val favorites = if (showFavorites) visibleItems.filter { it.isFavorite } else emptyList()
+            val favoritesToDisplay = if (!isPremium) favorites.take(3) else favorites
+
+            val favoriteCategory = if (showFavorites && favoritesToDisplay.isNotEmpty()) {
+                VideoCategory(
+                    name = favoriteCategoryName,
+                    videos = favoritesToDisplay
+                )
+            } else null
+
+            val categories = visibleItems.groupBy { it.categoryName }
+                .filterKeys {
+                    it.isNotEmpty() && !it.equals(context.getString(R.string.category_all), ignoreCase = true)
+                }
+                .map { (name, videos) ->
+                    VideoCategory(name = name, videos = videos)
+                }
+                .sortedBy { it.name }
+                .toList()
+
+            finalCategories = favoriteCategory?.let { categories.toMutableList().apply { add(0, it) } } ?: categories
+        }
+
+        lastStructureKeys = newStructureKeys
+        lastStructureContext = structureContext
+        lastVisibleItems = visibleItems
+        lastFinalCategories = finalCategories
 
         _uiState.update { current ->
             var newSelected = current.selectedCategory

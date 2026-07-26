@@ -35,6 +35,17 @@ data class VideoEntity(
     @ColumnInfo(defaultValue = "0") val isHidden: Boolean = false
 )
 
+// Split out of VideoEntity so that frequent, low-impact writes (playback position
+// autosave every few seconds) don't invalidate Room's observeAllVideos() flow, which
+// used to trigger a full grid regroup/sort on every autosave tick.
+@Entity(tableName = "progress")
+data class ProgressEntity(
+    @PrimaryKey val filePath: String,
+    val lastPosition: Long = 0L,
+    val duration: Long = 0L,
+    val previewTimestamp: Long = 0L
+)
+
 @Entity(tableName = "usage_stats")
 data class UsageEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -75,12 +86,6 @@ interface VideoDao {
     @Query("UPDATE videos SET isFavorite = :isFavorite WHERE filePath = :filePath")
     suspend fun updateFavorite(filePath: String, isFavorite: Boolean)
 
-    @Query("UPDATE videos SET lastPosition = :position, duration = :duration WHERE filePath = :filePath")
-    suspend fun updateProgress(filePath: String, position: Long, duration: Long)
-
-    @Query("UPDATE videos SET previewTimestamp = :timestamp WHERE filePath = :filePath")
-    suspend fun updatePreviewTimestamp(filePath: String, timestamp: Long)
-
     @Query("UPDATE videos SET isHidden = :isHidden WHERE filePath = :filePath")
     suspend fun updateHidden(filePath: String, isHidden: Boolean)
 
@@ -110,6 +115,32 @@ interface VideoDao {
 }
 
 @Dao
+interface ProgressDao {
+    // Returns rows affected so callers can fall back to an insert when no row exists yet
+    // (a video that has never been played has no progress row).
+    @Query("UPDATE progress SET lastPosition = :position, duration = :duration WHERE filePath = :filePath")
+    suspend fun updateProgress(filePath: String, position: Long, duration: Long): Int
+
+    @Query("UPDATE progress SET previewTimestamp = :timestamp WHERE filePath = :filePath")
+    suspend fun updatePreviewTimestamp(filePath: String, timestamp: Long): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(progress: ProgressEntity)
+
+    @Query("SELECT * FROM progress WHERE filePath = :filePath")
+    suspend fun getProgress(filePath: String): ProgressEntity?
+
+    @Query("SELECT * FROM progress WHERE filePath IN (:paths)")
+    suspend fun getProgressByPaths(paths: List<String>): List<ProgressEntity>
+
+    @Query("SELECT * FROM progress")
+    suspend fun getAllProgress(): List<ProgressEntity>
+
+    @Query("DELETE FROM progress WHERE filePath = :filePath")
+    suspend fun deleteProgress(filePath: String)
+}
+
+@Dao
 interface UsageDao {
     @Insert
     suspend fun insertUsage(usage: UsageEntity)
@@ -124,10 +155,11 @@ interface UsageDao {
     suspend fun clearAllUsage()
 }
 
-@Database(entities = [VideoEntity::class, UsageEntity::class], version = 9, exportSchema = false)
+@Database(entities = [VideoEntity::class, UsageEntity::class, ProgressEntity::class], version = 10, exportSchema = false)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
     abstract fun usageDao(): UsageDao
+    abstract fun progressDao(): ProgressDao
 
     companion object {
         @Volatile
@@ -175,12 +207,29 @@ abstract class VideoDatabase : RoomDatabase() {
                     }
                 }
 
+                val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
+                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        database.execSQL("""
+                            CREATE TABLE IF NOT EXISTS progress (
+                                filePath TEXT NOT NULL PRIMARY KEY,
+                                lastPosition INTEGER NOT NULL DEFAULT 0,
+                                duration INTEGER NOT NULL DEFAULT 0,
+                                previewTimestamp INTEGER NOT NULL DEFAULT 0
+                            )
+                        """.trimIndent())
+                        database.execSQL("""
+                            INSERT OR IGNORE INTO progress (filePath, lastPosition, duration, previewTimestamp)
+                            SELECT filePath, lastPosition, duration, previewTimestamp FROM videos
+                        """.trimIndent())
+                    }
+                }
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
                 )
-                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 INSTANCE = instance

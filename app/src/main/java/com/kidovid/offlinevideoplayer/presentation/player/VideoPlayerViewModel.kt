@@ -27,14 +27,18 @@ data class PlayerUiState(
     val showOverlay: Boolean = false,
     val isLocked: Boolean = false,
     val currentPosition: Long = 0L,
-    val totalDuration: Long = 0L
+    val totalDuration: Long = 0L,
+    val showPlayerArrows: Boolean = true,
+    val showFavorites: Boolean = true,
+    val showCast: Boolean = true,
+    val showLockSetting: Boolean = true
 )
 
 @HiltViewModel
 class VideoPlayerViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val videoRepository: VideoRepository,
-    val settingsManager: SettingsManager,
+    private val settingsManager: SettingsManager,
     private val progressManager: ProgressManager,
     private val usageManager: UsageManager
 ) : ViewModel() {
@@ -46,7 +50,11 @@ class VideoPlayerViewModel @Inject constructor(
             isPremium = settingsManager.isPremium(),
             currentVideo = initialVideo,
             isFavorite = initialVideo?.isFavorite ?: false,
-            currentPosition = initialVideo?.lastPosition ?: 0L
+            currentPosition = initialVideo?.lastPosition ?: 0L,
+            showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
+            showFavorites = settingsManager.isShowFavoritesEnabled(),
+            showCast = settingsManager.isShowCastEnabled(),
+            showLockSetting = settingsManager.isShowLockEnabled()
         )
     )
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()

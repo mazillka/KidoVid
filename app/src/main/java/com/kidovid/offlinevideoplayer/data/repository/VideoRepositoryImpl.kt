@@ -1,6 +1,8 @@
 package com.kidovid.offlinevideoplayer.data.repository
 
 import android.content.Context
+import com.kidovid.offlinevideoplayer.data.local.ProgressDao
+import com.kidovid.offlinevideoplayer.data.local.ProgressEntity
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.local.VideoEntity
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
@@ -15,17 +17,21 @@ import javax.inject.Singleton
 @Singleton
 class VideoRepositoryImpl @Inject constructor(
     private val videoDao: VideoDao,
+    private val progressDao: ProgressDao,
     private val videoScanner: VideoScanner
 ) : VideoRepository {
 
-    private fun VideoEntity.toVideoItem(): VideoItem {
+    // Playback position/duration/previewTimestamp live in ProgressEntity (see VideoDatabase.kt
+    // for why) - fall back to the VideoEntity's own (scan-time) duration when no progress row
+    // exists yet, e.g. a video that has never been played.
+    private fun VideoEntity.toVideoItem(progress: ProgressEntity?): VideoItem {
         return VideoItem(
             filePath = filePath,
             title = title,
             thumbnail = thumbnail,
-            lastPosition = lastPosition,
-            duration = duration,
-            previewTimestamp = previewTimestamp,
+            lastPosition = progress?.lastPosition ?: 0L,
+            duration = progress?.duration?.takeIf { it > 0 } ?: duration,
+            previewTimestamp = progress?.previewTimestamp ?: previewTimestamp,
             isFavorite = isFavorite,
             fileSize = fileSize,
             isHidden = isHidden,
@@ -52,15 +58,23 @@ class VideoRepositoryImpl @Inject constructor(
     }
 
     override fun observeAllVideos(): Flow<List<VideoItem>> {
-        return videoDao.observeAllVideos().map { list -> list.map { it.toVideoItem() } }
+        // The progress join is a one-shot lookup per emission of the *videos* table -
+        // writes to the progress table alone do not re-trigger this flow.
+        return videoDao.observeAllVideos().map { list ->
+            val progressByPath = progressDao.getAllProgress().associateBy { it.filePath }
+            list.map { it.toVideoItem(progressByPath[it.filePath]) }
+        }
     }
 
     override suspend fun getAllVideos(): List<VideoItem> {
-        return videoDao.getAllVideos().map { it.toVideoItem() }
+        val progressByPath = progressDao.getAllProgress().associateBy { it.filePath }
+        return videoDao.getAllVideos().map { it.toVideoItem(progressByPath[it.filePath]) }
     }
 
     override suspend fun getFavoriteVideos(): List<VideoItem> {
-        return videoDao.getFavoriteVideos().map { it.toVideoItem() }
+        val entities = videoDao.getFavoriteVideos()
+        val progressByPath = progressDao.getProgressByPaths(entities.map { it.filePath }).associateBy { it.filePath }
+        return entities.map { it.toVideoItem(progressByPath[it.filePath]) }
     }
 
     override suspend fun getFavoriteCount(): Int {
@@ -68,7 +82,10 @@ class VideoRepositoryImpl @Inject constructor(
     }
 
     override fun observeFavoriteVideos(): Flow<List<VideoItem>> {
-        return videoDao.observeFavoriteVideos().map { list -> list.map { it.toVideoItem() } }
+        return videoDao.observeFavoriteVideos().map { list ->
+            val progressByPath = progressDao.getProgressByPaths(list.map { it.filePath }).associateBy { it.filePath }
+            list.map { it.toVideoItem(progressByPath[it.filePath]) }
+        }
     }
 
     override suspend fun updateFavorite(filePath: String, isFavorite: Boolean) {
@@ -84,11 +101,15 @@ class VideoRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateProgress(filePath: String, position: Long, duration: Long) {
-        videoDao.updateProgress(filePath, position, duration)
+        if (progressDao.updateProgress(filePath, position, duration) == 0) {
+            progressDao.insertIfAbsent(ProgressEntity(filePath, position, duration))
+        }
     }
 
     override suspend fun updatePreviewTimestamp(filePath: String, timestamp: Long) {
-        videoDao.updatePreviewTimestamp(filePath, timestamp)
+        if (progressDao.updatePreviewTimestamp(filePath, timestamp) == 0) {
+            progressDao.insertIfAbsent(ProgressEntity(filePath, previewTimestamp = timestamp))
+        }
     }
 
     override suspend fun updateHidden(filePath: String, isHidden: Boolean) {
@@ -102,14 +123,18 @@ class VideoRepositoryImpl @Inject constructor(
 
     override suspend fun deleteVideo(filePath: String) {
         videoDao.deleteVideo(filePath)
+        progressDao.deleteProgress(filePath)
     }
 
     override suspend fun getVideo(filePath: String): VideoItem? {
-        return videoDao.getVideo(filePath)?.toVideoItem()
+        val entity = videoDao.getVideo(filePath) ?: return null
+        return entity.toVideoItem(progressDao.getProgress(filePath))
     }
 
     override suspend fun getVideosByPaths(paths: List<String>): List<VideoItem> {
-        return videoDao.getVideosByPaths(paths).map { it.toVideoItem() }
+        val entities = videoDao.getVideosByPaths(paths)
+        val progressByPath = progressDao.getProgressByPaths(paths).associateBy { it.filePath }
+        return entities.map { it.toVideoItem(progressByPath[it.filePath]) }
     }
 
     override fun scanCategories(

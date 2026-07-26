@@ -49,6 +49,10 @@ class VideoPlayerViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         every { settingsManager.isPremium() } returns false
+        every { settingsManager.isShowPlayerArrowsEnabled() } returns true
+        every { settingsManager.isShowFavoritesEnabled() } returns true
+        every { settingsManager.isShowCastEnabled() } returns true
+        every { settingsManager.isShowLockEnabled() } returns true
         coEvery { progressManager.getProgress(any()) } returns Pair(5_000L, 60_000L)
     }
 

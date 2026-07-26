@@ -1,6 +1,7 @@
 package com.kidovid.offlinevideoplayer.di
 
 import android.content.Context
+import com.kidovid.offlinevideoplayer.data.local.ProgressDao
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManagerImpl
@@ -37,8 +38,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideProgressManager(videoDao: VideoDao): ProgressManager {
-        return ProgressManagerImpl(videoDao)
+    fun provideProgressManager(videoDao: VideoDao, progressDao: ProgressDao): ProgressManager {
+        return ProgressManagerImpl(videoDao, progressDao)
     }
 
     @Provides
@@ -51,8 +52,9 @@ object AppModule {
     @Singleton
     fun provideVideoRepository(
         videoDao: VideoDao,
+        progressDao: ProgressDao,
         videoScanner: VideoScanner
     ): com.kidovid.offlinevideoplayer.domain.repository.VideoRepository {
-        return com.kidovid.offlinevideoplayer.data.repository.VideoRepositoryImpl(videoDao, videoScanner)
+        return com.kidovid.offlinevideoplayer.data.repository.VideoRepositoryImpl(videoDao, progressDao, videoScanner)
     }
 }

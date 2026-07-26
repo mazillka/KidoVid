@@ -113,7 +113,6 @@ import coil.size.Precision
 import com.google.android.gms.cast.framework.CastButtonFactory
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
-import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
 import com.kidovid.offlinevideoplayer.data.manager.UsageManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
@@ -133,9 +132,6 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class VideoPlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
-
-    @Inject
-    lateinit var settingsManager: SettingsManager
 
     @Inject
     lateinit var timeLimitManager: TimeLimitManager
@@ -190,6 +186,10 @@ class VideoPlayerActivity : AppCompatActivity() {
             val isLocked = state.isLocked
             val currentPosition = state.currentPosition
             val totalDuration = state.totalDuration
+            val showArrows = state.showPlayerArrows
+            val showFavoritesSetting = state.showFavorites
+            val showCastSetting = state.showCast
+            val showLockSetting = state.showLockSetting
 
             KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
                 val context = LocalContext.current
@@ -197,7 +197,6 @@ class VideoPlayerActivity : AppCompatActivity() {
                 val configuration = LocalConfiguration.current
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val isTablet = configuration.smallestScreenWidthDp >= 600
-                val showArrows = remember { settingsManager.isShowPlayerArrowsEnabled() }
                 val isPremium = state.isPremium
 
                 var sessionStartTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -436,9 +435,9 @@ class VideoPlayerActivity : AppCompatActivity() {
                                             Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
                                         }
                                     },
-                                    showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
-                                    showCast = remember { settingsManager.isShowCastEnabled() },
-                                    showLock = remember { settingsManager.isShowLockEnabled() }
+                                    showFavorites = showFavoritesSetting,
+                                    showCast = showCastSetting,
+                                    showLock = showLockSetting
                                 )
                             }
                         }
@@ -507,9 +506,9 @@ class VideoPlayerActivity : AppCompatActivity() {
                                                 Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
                                             }
                                         },
-                                        showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
-                                        showCast = remember { settingsManager.isShowCastEnabled() },
-                                        showLock = remember { settingsManager.isShowLockEnabled() }
+                                        showFavorites = showFavoritesSetting,
+                                        showCast = showCastSetting,
+                                        showLock = showLockSetting
                                     )
                                 }
                             }
@@ -549,7 +548,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                                                 video = video,
                                                 getPlaylist = { playlistState },
                                                 isPremium = isPremium,
-                                                showFavorites = remember { settingsManager.isShowFavoritesEnabled() },
+                                                showFavorites = showFavoritesSetting,
                                                 modifier = Modifier.fillMaxWidth(),
                                                 onClickOverride = { playVideo(video) }
                                             )

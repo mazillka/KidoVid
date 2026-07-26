@@ -90,7 +90,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.manager.BillingManager
-import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.presentation.components.KidsTopBar
@@ -116,9 +115,6 @@ import javax.inject.Inject
 class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var billingManager: BillingManager
-
-    @Inject
-    lateinit var settingsManager: SettingsManager
 
     @Inject
     lateinit var timeLimitManager: TimeLimitManager
@@ -277,6 +273,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshSettings()
+        viewModel.refreshProgress()
     }
 
     override fun onStart() {
