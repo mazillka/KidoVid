@@ -4,6 +4,7 @@ import android.icu.text.SimpleDateFormat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +26,12 @@ class TimeLimitManager @Inject constructor(
     private var activeActivities = 0
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     private var trackingJob: Job? = null
-    private val scope = CoroutineScope(Dispatchers.Main + Job())
+
+    // This is a @Singleton with no onCleared()/onDestroy() hook of its own, so the scope
+    // intentionally lives for the whole process lifetime and is never cancelled here.
+    // SupervisorJob (rather than a plain Job) keeps an unexpected failure in trackingJob
+    // from silently taking down anything else launched on this scope in the future.
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     fun startTracking() {
         checkAndResetDailyLimit()

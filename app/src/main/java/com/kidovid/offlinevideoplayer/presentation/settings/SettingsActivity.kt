@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.manager.BillingManager
-import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
@@ -23,9 +22,6 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class SettingsActivity : ComponentActivity() {
-
-    @Inject
-    lateinit var settingsManager: SettingsManager
 
     private val viewModel: SettingsViewModel by viewModels()
     @Inject

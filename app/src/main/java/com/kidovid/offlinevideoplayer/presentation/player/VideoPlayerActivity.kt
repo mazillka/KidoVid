@@ -97,8 +97,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.MediaItem
@@ -114,7 +112,6 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import com.google.android.gms.cast.framework.CastButtonFactory
 import com.kidovid.offlinevideoplayer.R
-import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
@@ -122,6 +119,8 @@ import com.kidovid.offlinevideoplayer.data.manager.UsageManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
 import com.kidovid.offlinevideoplayer.presentation.components.VideoOverlay
+import com.kidovid.offlinevideoplayer.presentation.util.hideSystemBars
+import com.kidovid.offlinevideoplayer.presentation.util.showFavoriteLimitReachedToast
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
@@ -143,21 +142,13 @@ class VideoPlayerActivity : AppCompatActivity() {
 
     private val viewModel: VideoPlayerViewModel by viewModels()
 
-    private fun hideSystemBars() {
-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
-    }
-
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             hideSystemBars()
         }
     }
+
 
     @OptIn(UnstableApi::class)
     @Suppress("DEPRECATION", "UNCHECKED_CAST")
@@ -240,10 +231,15 @@ class VideoPlayerActivity : AppCompatActivity() {
                 }
 
                 val exoPlayer = remember {
+                    // Playback source is always a local file or a persisted SAF content:// URI,
+                    // never a network stream, so we keep the fast startup (low
+                    // bufferForPlaybackMs) but raise min/maxBufferMs well above the old
+                    // streaming-style values to absorb slow storage (USB/external SD/SAF)
+                    // without visibly stuttering mid-playback.
                     val loadControl = DefaultLoadControl.Builder()
                         .setBufferDurationsMs(
-                            /* minBufferMs          */ 5_000,
-                            /* maxBufferMs          */ 8_000,
+                            /* minBufferMs          */ 15_000,
+                            /* maxBufferMs          */ 30_000,
                             /* bufferForPlaybackMs  */ 500,
                             /* bufferForPlaybackAfterRebufferMs */ 1_000
                         )
@@ -413,11 +409,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                                     isFavorite = isFavorite,
                                     onFavoriteToggle = {
                                         viewModel.toggleFavorite(currentVideo, onLimitReached = {
-                                            Toast.makeText(
-                                                context,
-                                                R.string.premium_limit_favorites,
-                                                Toast.LENGTH_LONG
-                                            ).show()
+                                            context.showFavoriteLimitReachedToast()
                                         })
                                     },
                                     currentPosition = currentPosition,
@@ -490,11 +482,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                                         isFavorite = isFavorite,
                                         onFavoriteToggle = {
                                             viewModel.toggleFavorite(currentVideo, onLimitReached = {
-                                                Toast.makeText(
-                                                    context,
-                                                    R.string.premium_limit_favorites,
-                                                    Toast.LENGTH_LONG
-                                                ).show()
+                                                context.showFavoriteLimitReachedToast()
                                             })
                                         },
                                         currentPosition = currentPosition,

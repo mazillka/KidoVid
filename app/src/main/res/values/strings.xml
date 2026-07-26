@@ -9,6 +9,7 @@
     <string name="file_picker_not_found">System File Picker not found on this device</string>
     <string name="parental_gate_title">Parental Gate</string>
     <string name="parental_gate_subtitle">Solve to enter settings</string>
+    <string name="parental_gate_locked_out">Too many wrong answers. Try again in %1$d s</string>
     <string name="button_ok">OK</string>
     <string name="button_cancel_short">C</string>
     <string name="settings_title">Settings</string>

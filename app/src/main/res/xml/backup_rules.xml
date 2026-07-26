@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
+   Legacy (pre-API 31) backup rules, mirroring data_extraction_rules.xml:
+   keeps the watch-history database and parental settings out of adb/cloud
+   backups on older devices.
    See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="database" path="video_database" />
+    <exclude domain="database" path="video_database-wal" />
+    <exclude domain="database" path="video_database-shm" />
+    <exclude domain="sharedpref" path="settings_prefs.xml" />
 </full-backup-content>

@@ -8,7 +8,9 @@ A lightweight, safe, and easy-to-use Android video player designed specifically 
 - **Kid-Intuitive UI**: Playful "Play" icons on every video card and a colorful interface optimized for small hands.
 - **Smart Navigation**: Automatically scrolls back to the beginning whenever you switch categories or refresh the "All" list.
 - **Safe Browsing**: Simplified, ad-free interface built with Jetpack Compose.
-- **Parental Lock**: Secure access to settings via a numeric parental gate with dynamic problem refreshing.
+- **Parental Lock**: Secure access to settings via a numeric parental gate with dynamic problem refreshing and an escalating lockout after repeated wrong answers.
+- **Screen Time Limits**: Parents can set a daily time limit; playback is blocked once the limit is reached and resets automatically the next day.
+- **Hidden Content**: Parents can hide specific folders or individual videos from the browsing grid without deleting them.
 - **Folder Management**: Parents can select specific folders from device storage. Subfolders are automatically turned into categories.
 - **Alphabetical Organization**: Automatically sorts your custom video categories alphabetically for easier navigation.
 - **Random "All" Mode**: A dedicated "All" category that shuffles your entire library every time you visit, keeping the content fresh for kids.
@@ -30,7 +32,8 @@ A lightweight, safe, and easy-to-use Android video player designed specifically 
 - **Database**: Room Persistence Library for tracking progress, metadata, and favorites.
 - **Smart Thumbnails**: Custom logic using `MediaMetadataRetriever` with multi-frame sampling and brightness analysis.
 - **Image Loading**: Coil with optimized memory and disk caching for smooth scrolling.
-- **Architecture**: Modern Android development practices with Coroutines and StateFlow.
+- **Architecture**: MVVM (Compose UI → Hilt `ViewModel`s → repository layer → Room/managers), Coroutines and StateFlow throughout.
+- **Dependency Injection**: Hilt.
 
 ## Getting Started
 
@@ -39,6 +42,15 @@ A lightweight, safe, and easy-to-use Android video player designed specifically 
 3. Build and run the app on an Android device (API 24+).
 4. On first launch, grant storage permissions.
 5. Access **Settings** (via the gear icon and parental lock) to add your video folders.
+
+## Development
+
+The app has two product flavors: `dev` (applicationId suffix `.dev`, for local development/testing alongside a Play Store install) and `prod` (release build).
+
+```bash
+./gradlew assembleDevDebug        # debug build
+./gradlew testDevDebugUnitTest    # unit tests
+```
 
 ## Controls
 

@@ -1,6 +1,7 @@
 package com.kidovid.offlinevideoplayer.data.local
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -30,8 +31,8 @@ data class VideoEntity(
     val lastModified: Long,
     val categoryName: String = "",
     val isFavorite: Boolean = false,
-    val fileSize: Long = 0L,
-    val isHidden: Boolean = false
+    @ColumnInfo(defaultValue = "0") val fileSize: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val isHidden: Boolean = false
 )
 
 @Entity(tableName = "usage_stats")
@@ -123,7 +124,7 @@ interface UsageDao {
     suspend fun clearAllUsage()
 }
 
-@Database(entities = [VideoEntity::class, UsageEntity::class], version = 8, exportSchema = false)
+@Database(entities = [VideoEntity::class, UsageEntity::class], version = 9, exportSchema = false)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
     abstract fun usageDao(): UsageDao
@@ -167,12 +168,19 @@ abstract class VideoDatabase : RoomDatabase() {
                     }
                 }
 
+                val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
+                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        database.execSQL("CREATE INDEX IF NOT EXISTS index_videos_categoryName ON videos(categoryName)")
+                        database.execSQL("CREATE INDEX IF NOT EXISTS index_videos_folderPath ON videos(folderPath)")
+                    }
+                }
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
                 )
-                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 INSTANCE = instance

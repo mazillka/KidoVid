@@ -19,3 +19,14 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Strip verbose/debug logging (including the string concatenation/formatting that feeds
+# it, which R8 can then dead-code-eliminate) from release builds. This app logs file
+# paths, folder names, and stack traces via Log.d/Log.e in several places, which would
+# otherwise be readable via `adb logcat` on a release build. Log.w/Log.e are kept so real
+# errors are still visible for field debugging.
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+}

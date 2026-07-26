@@ -39,13 +39,21 @@ class VideoPlayerViewModel @Inject constructor(
     private val usageManager: UsageManager
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(PlayerUiState(isPremium = settingsManager.isPremium()))
+    private val initialVideo: VideoItem? = savedStateHandle["video"]
+
+    private val _uiState = MutableStateFlow(
+        PlayerUiState(
+            isPremium = settingsManager.isPremium(),
+            currentVideo = initialVideo,
+            isFavorite = initialVideo?.isFavorite ?: false,
+            currentPosition = initialVideo?.lastPosition ?: 0L
+        )
+    )
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 
     init {
-        val initialVideo: VideoItem? = savedStateHandle["video"]
         val playlistPaths: ArrayList<String>? = savedStateHandle["playlist_paths"]
-        
+
         viewModelScope.launch {
             if (initialVideo != null) {
                 val progress = progressManager.getProgress(initialVideo.filePath)

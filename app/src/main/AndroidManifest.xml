@@ -19,6 +19,8 @@
     <application
         android:name="com.kidovid.offlinevideoplayer.App"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="${appName}"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -30,6 +32,22 @@
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.kidovid.offlinevideoplayer.data.cast.CastOptionsProvider" />
+
+        <!--
+             App implements Configuration.Provider for on-demand WorkManager initialization
+             (App.kt sets a HiltWorkerFactory), so the default WorkManagerInitializer that
+             androidx.work merges in automatically must be removed to avoid double init.
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
         <activity
             android:name="com.kidovid.offlinevideoplayer.presentation.main.MainActivity"

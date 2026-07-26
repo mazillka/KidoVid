@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -89,8 +88,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.manager.BillingManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
@@ -100,6 +97,8 @@ import com.kidovid.offlinevideoplayer.presentation.components.KidsTopBar
 import com.kidovid.offlinevideoplayer.presentation.components.ParentalLockDialog
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
 import com.kidovid.offlinevideoplayer.presentation.settings.SettingsActivity
+import com.kidovid.offlinevideoplayer.presentation.util.hideSystemBars
+import com.kidovid.offlinevideoplayer.presentation.util.showFavoriteLimitReachedToast
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
 import com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus
 import com.kidovid.offlinevideoplayer.ui.theme.DarkBackground
@@ -297,16 +296,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun hideSystemBars() {
-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        windowInsetsController.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes.layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
-    }
 }
 
 @Composable
@@ -562,11 +551,7 @@ fun MainScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         onFavoriteToggle = {
                                             onFavoriteToggle(video) {
-                                                Toast.makeText(
-                                                    context,
-                                                    R.string.premium_limit_favorites,
-                                                    Toast.LENGTH_LONG
-                                                ).show()
+                                                context.showFavoriteLimitReachedToast()
                                             }
                                             scope.launch {
                                                 snackbarHostState.currentSnackbarData?.dismiss()

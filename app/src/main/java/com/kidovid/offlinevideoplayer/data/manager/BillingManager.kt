@@ -2,6 +2,7 @@ package com.kidovid.offlinevideoplayer.data.manager
 
 import android.app.Activity
 import android.content.Context
+import android.util.Log
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -26,6 +27,10 @@ class BillingManager @Inject constructor(
     private val settingsManager: SettingsManager
 ) {
 
+    companion object {
+        private const val TAG = "BillingManager"
+    }
+
     private val _isPremiumOwned = MutableStateFlow(settingsManager.isPremium())
     val isPremiumOwned = _isPremiumOwned.asStateFlow()
 
@@ -37,6 +42,8 @@ class BillingManager @Inject constructor(
             for (purchase in purchases) {
                 handlePurchase(purchase)
             }
+        } else if (billingResult.responseCode != BillingClient.BillingResponseCode.USER_CANCELED) {
+            Log.w(TAG, "Purchase update failed: ${billingResult.responseCode} ${billingResult.debugMessage}")
         }
     }
 
@@ -55,12 +62,15 @@ class BillingManager @Inject constructor(
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                     queryProductDetails()
                     queryPurchases()
+                } else {
+                    Log.w(TAG, "Billing setup failed: ${billingResult.responseCode} ${billingResult.debugMessage}")
                 }
             }
 
             override fun onBillingServiceDisconnected() {
                 // Try to restart the connection on the next request to
                 // Google Play by calling the startConnection() method.
+                Log.w(TAG, "Billing service disconnected")
             }
         })
     }
@@ -80,6 +90,8 @@ class BillingManager @Inject constructor(
         billingClient.queryProductDetailsAsync(queryProductDetailsParams) { billingResult, queryProductDetailsResult ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 _productDetails.value = queryProductDetailsResult.productDetailsList.find { it.productId == "premium_unlock" }
+            } else {
+                Log.w(TAG, "queryProductDetails failed: ${billingResult.responseCode} ${billingResult.debugMessage}")
             }
         }
     }
@@ -97,6 +109,8 @@ class BillingManager @Inject constructor(
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 val isPremium = purchases.any { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.products.contains("premium_unlock") }
                 updatePremiumStatus(isPremium)
+            } else {
+                Log.w(TAG, "queryPurchases failed: ${billingResult.responseCode} ${billingResult.debugMessage}")
             }
         }
     }
@@ -110,6 +124,8 @@ class BillingManager @Inject constructor(
                 billingClient.acknowledgePurchase(acknowledgePurchaseParams) { billingResult ->
                     if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                         updatePremiumStatus(true)
+                    } else {
+                        Log.w(TAG, "acknowledgePurchase failed: ${billingResult.responseCode} ${billingResult.debugMessage}")
                     }
                 }
             } else {
@@ -136,6 +152,9 @@ class BillingManager @Inject constructor(
             .setProductDetailsParamsList(productDetailsParamsList)
             .build()
 
-        billingClient.launchBillingFlow(activity, billingFlowParams)
+        val result = billingClient.launchBillingFlow(activity, billingFlowParams)
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            Log.w(TAG, "launchBillingFlow failed: ${result.responseCode} ${result.debugMessage}")
+        }
     }
 }

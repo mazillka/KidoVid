@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -62,6 +63,8 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit, isVerified
     var num2 by remember { mutableIntStateOf((10..25).random()) }
     var result by remember { mutableIntStateOf(num1 + num2) }
     var input by remember { mutableStateOf("") }
+    var wrongAttempts by remember { mutableIntStateOf(0) }
+    var lockoutSecondsRemaining by remember { mutableIntStateOf(0) }
 
     fun refreshProblem() {
         num1 = (10..25).random()
@@ -69,6 +72,17 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit, isVerified
         result = num1 + num2
         input = ""
     }
+
+    // Escalating lockout after repeated wrong guesses, so a curious kid can't just
+    // brute-force a two-number addition problem by tapping through guesses quickly.
+    LaunchedEffect(lockoutSecondsRemaining) {
+        if (lockoutSecondsRemaining > 0) {
+            delay(1000)
+            lockoutSecondsRemaining -= 1
+        }
+    }
+
+    val isLockedOut = lockoutSecondsRemaining > 0
 
     val buttonSize = when {
         isTablet && isLandscape -> 80.dp
@@ -132,10 +146,11 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit, isVerified
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                stringResource(R.string.math_problem, num1, num2),
-                                fontSize = 32.sp,
+                                if (isLockedOut) stringResource(R.string.parental_gate_locked_out, lockoutSecondsRemaining)
+                                else stringResource(R.string.math_problem, num1, num2),
+                                fontSize = if (isLockedOut) 16.sp else 32.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = if (isLockedOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.height(8.dp))
                             Box(
@@ -164,21 +179,30 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit, isVerified
                                 onNumberClick = { if (input.length < 3) input += it },
                                 onClearClick = { input = "" },
                                 onOkClick = {
-                                    if (input == result.toString()) onUnlocked()
-                                    else refreshProblem()
+                                    if (input == result.toString()) {
+                                        onUnlocked()
+                                    } else {
+                                        wrongAttempts += 1
+                                        if (wrongAttempts >= 3) {
+                                            lockoutSecondsRemaining = (15 shl (wrongAttempts - 3)).coerceAtMost(120)
+                                        }
+                                        refreshProblem()
+                                    }
                                 },
                                 buttonSize = buttonSize,
-                                fontSize = fontSize
+                                fontSize = fontSize,
+                                enabled = !isLockedOut
                             )
                         }
                     }
                 } else {
                     Spacer(Modifier.height(24.dp))
                     Text(
-                        stringResource(R.string.math_problem, num1, num2),
-                        fontSize = 44.sp,
+                        if (isLockedOut) stringResource(R.string.parental_gate_locked_out, lockoutSecondsRemaining)
+                        else stringResource(R.string.math_problem, num1, num2),
+                        fontSize = if (isLockedOut) 18.sp else 44.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = if (isLockedOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.height(12.dp))
                     Box(
@@ -206,11 +230,19 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit, isVerified
                         onNumberClick = { if (input.length < 3) input += it },
                         onClearClick = { input = "" },
                         onOkClick = {
-                            if (input == result.toString()) onUnlocked()
-                            else refreshProblem()
+                            if (input == result.toString()) {
+                                onUnlocked()
+                            } else {
+                                wrongAttempts += 1
+                                if (wrongAttempts >= 3) {
+                                    lockoutSecondsRemaining = (15 shl (wrongAttempts - 3)).coerceAtMost(120)
+                                }
+                                refreshProblem()
+                            }
                         },
                         buttonSize = buttonSize,
-                        fontSize = fontSize
+                        fontSize = fontSize,
+                        enabled = !isLockedOut
                     )
                 }
             }
@@ -224,7 +256,8 @@ fun NumberPadView(
     onClearClick: () -> Unit,
     onOkClick: () -> Unit,
     buttonSize: Dp,
-    fontSize: TextUnit
+    fontSize: TextUnit,
+    enabled: Boolean = true
 ) {
     val labelOk = stringResource(R.string.button_ok)
     val labelClear = stringResource(R.string.button_cancel_short)
@@ -256,7 +289,8 @@ fun NumberPadView(
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.size(buttonSize),
-                        contentPadding = PaddingValues(0.dp)
+                        contentPadding = PaddingValues(0.dp),
+                        enabled = enabled
                     ) {
                         Text(
                             text = item,
