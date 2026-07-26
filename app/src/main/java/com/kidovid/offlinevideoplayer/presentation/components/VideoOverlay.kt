@@ -58,10 +58,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import androidx.mediarouter.app.MediaRouteButton
-import coil.compose.AsyncImage
-import coil.request.CachePolicy
-import coil.request.ImageRequest
-import coil.size.Precision
+import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.bitmapConfig
+import coil3.size.Precision
 import com.google.android.gms.cast.framework.CastButtonFactory
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem

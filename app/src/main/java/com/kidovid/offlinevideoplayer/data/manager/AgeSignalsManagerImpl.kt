@@ -3,7 +3,7 @@ package com.kidovid.offlinevideoplayer.data.manager
 import android.content.Context
 import com.google.android.play.agesignals.AgeSignalsManagerFactory
 import com.google.android.play.agesignals.AgeSignalsRequest
-import com.google.android.play.agesignals.model.AgeSignalsVerificationStatus
+import com.google.android.play.agesignals.model.SignificantChangeStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,8 +26,12 @@ class AgeSignalsManagerImpl @Inject constructor(
         try {
             val result = playAgeSignalsManager.checkAgeSignals(AgeSignalsRequest.builder().build()).await()
             
-            val status = when (result.userStatus()) {
-                AgeSignalsVerificationStatus.VERIFIED -> {
+            // Play Age Signals 0.0.4 replaced userStatus()/AgeSignalsVerificationStatus with
+            // significantChangeStatus()/SignificantChangeStatus. APPROVED is the closest analog
+            // to the old VERIFIED state; PENDING/DECLINED are treated like the old
+            // SUPERVISED/DECLARED states (still restricted); UNSPECIFIED like the old UNKNOWN.
+            val status = when (result.significantChangeStatus()) {
+                SignificantChangeStatus.APPROVED -> {
                     val lower = result.ageLower()
                     if (lower != null && lower >= 18) {
                         UserAgeStatus.VERIFIED_ADULT
@@ -35,11 +39,9 @@ class AgeSignalsManagerImpl @Inject constructor(
                         UserAgeStatus.CHILD
                     }
                 }
-                AgeSignalsVerificationStatus.SUPERVISED,
-                AgeSignalsVerificationStatus.DECLARED,
-                AgeSignalsVerificationStatus.SUPERVISED_APPROVAL_PENDING,
-                AgeSignalsVerificationStatus.SUPERVISED_APPROVAL_DENIED -> UserAgeStatus.CHILD
-                AgeSignalsVerificationStatus.UNKNOWN -> UserAgeStatus.UNKNOWN_NEED_VERIFICATION
+                SignificantChangeStatus.PENDING,
+                SignificantChangeStatus.DECLINED -> UserAgeStatus.CHILD
+                SignificantChangeStatus.UNSPECIFIED -> UserAgeStatus.UNKNOWN_NEED_VERIFICATION
                 else -> UserAgeStatus.NOT_APPLICABLE
             }
 
