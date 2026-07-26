@@ -212,9 +212,9 @@ abstract class VideoDatabase : RoomDatabase() {
                         database.execSQL("""
                             CREATE TABLE IF NOT EXISTS progress (
                                 filePath TEXT NOT NULL PRIMARY KEY,
-                                lastPosition INTEGER NOT NULL DEFAULT 0,
-                                duration INTEGER NOT NULL DEFAULT 0,
-                                previewTimestamp INTEGER NOT NULL DEFAULT 0
+                                lastPosition INTEGER NOT NULL,
+                                duration INTEGER NOT NULL,
+                                previewTimestamp INTEGER NOT NULL
                             )
                         """.trimIndent())
                         database.execSQL("""
