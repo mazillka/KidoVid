@@ -168,26 +168,26 @@ abstract class VideoDatabase : RoomDatabase() {
         fun getDatabase(context: Context): VideoDatabase {
             return INSTANCE ?: synchronized(this) {
                 val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
-                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        database.execSQL("ALTER TABLE videos ADD COLUMN categoryName TEXT NOT NULL DEFAULT ''")
+                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE videos ADD COLUMN categoryName TEXT NOT NULL DEFAULT ''")
                     }
                 }
 
                 val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
-                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        database.execSQL("ALTER TABLE videos ADD COLUMN fileSize INTEGER NOT NULL DEFAULT 0")
+                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE videos ADD COLUMN fileSize INTEGER NOT NULL DEFAULT 0")
                     }
                 }
 
                 val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
-                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        database.execSQL("ALTER TABLE videos ADD COLUMN isHidden INTEGER NOT NULL DEFAULT 0")
+                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE videos ADD COLUMN isHidden INTEGER NOT NULL DEFAULT 0")
                     }
                 }
 
                 val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
-                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        database.execSQL("""
+                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        db.execSQL("""
                             CREATE TABLE IF NOT EXISTS usage_stats (
                                 id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
                                 filePath TEXT NOT NULL, 
@@ -201,15 +201,15 @@ abstract class VideoDatabase : RoomDatabase() {
                 }
 
                 val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
-                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        database.execSQL("CREATE INDEX IF NOT EXISTS index_videos_categoryName ON videos(categoryName)")
-                        database.execSQL("CREATE INDEX IF NOT EXISTS index_videos_folderPath ON videos(folderPath)")
+                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        db.execSQL("CREATE INDEX IF NOT EXISTS index_videos_categoryName ON videos(categoryName)")
+                        db.execSQL("CREATE INDEX IF NOT EXISTS index_videos_folderPath ON videos(folderPath)")
                     }
                 }
 
                 val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
-                    override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        database.execSQL("""
+                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        db.execSQL("""
                             CREATE TABLE IF NOT EXISTS progress (
                                 filePath TEXT NOT NULL PRIMARY KEY,
                                 lastPosition INTEGER NOT NULL,
@@ -217,7 +217,7 @@ abstract class VideoDatabase : RoomDatabase() {
                                 previewTimestamp INTEGER NOT NULL
                             )
                         """.trimIndent())
-                        database.execSQL("""
+                        db.execSQL("""
                             INSERT OR IGNORE INTO progress (filePath, lastPosition, duration, previewTimestamp)
                             SELECT filePath, lastPosition, duration, previewTimestamp FROM videos
                         """.trimIndent())
