@@ -209,6 +209,44 @@ abstract class VideoDatabase : RoomDatabase() {
 
                 val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
                     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        // Versions 6-8 could create this table without SQL DEFAULT clauses,
+                        // even though the Kotlin properties had default values. Newer Room
+                        // versions validate those clauses and reject such databases when the
+                        // entity declares @ColumnInfo(defaultValue = "0"). Rebuild the table
+                        // into one canonical shape while preserving every video row.
+                        db.execSQL("""
+                            CREATE TABLE videos_new (
+                                filePath TEXT NOT NULL PRIMARY KEY,
+                                title TEXT NOT NULL,
+                                thumbnail TEXT NOT NULL,
+                                lastPosition INTEGER NOT NULL,
+                                duration INTEGER NOT NULL,
+                                previewTimestamp INTEGER NOT NULL,
+                                folderPath TEXT NOT NULL,
+                                lastModified INTEGER NOT NULL,
+                                categoryName TEXT NOT NULL,
+                                isFavorite INTEGER NOT NULL,
+                                fileSize INTEGER NOT NULL DEFAULT 0,
+                                isHidden INTEGER NOT NULL DEFAULT 0
+                            )
+                        """.trimIndent())
+                        db.execSQL("""
+                            INSERT INTO videos_new (
+                                filePath, title, thumbnail, lastPosition, duration,
+                                previewTimestamp, folderPath, lastModified, categoryName,
+                                isFavorite, fileSize, isHidden
+                            )
+                            SELECT
+                                filePath, title, thumbnail, lastPosition, duration,
+                                previewTimestamp, folderPath, lastModified, categoryName,
+                                isFavorite, fileSize, isHidden
+                            FROM videos
+                        """.trimIndent())
+                        db.execSQL("DROP TABLE videos")
+                        db.execSQL("ALTER TABLE videos_new RENAME TO videos")
+                        db.execSQL("CREATE INDEX index_videos_categoryName ON videos(categoryName)")
+                        db.execSQL("CREATE INDEX index_videos_folderPath ON videos(folderPath)")
+
                         db.execSQL("""
                             CREATE TABLE IF NOT EXISTS progress (
                                 filePath TEXT NOT NULL PRIMARY KEY,

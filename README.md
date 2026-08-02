@@ -52,6 +52,31 @@ The app has two product flavors: `dev` (applicationId suffix `.dev`, for local d
 ./gradlew testDevDebugUnitTest    # unit tests
 ```
 
+## Google Play deployment
+
+Run the **Deploy to Google Play** workflow manually from GitHub Actions. It builds a
+signed `prodRelease` app bundle and uploads it to either internal testing or the
+standard closed-testing track (`alpha`); internal testing is the default. The workflow
+does not permit open-testing or production deployments.
+
+Create a GitHub environment named `google-play` and add these secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: the upload keystore encoded as Base64.
+- `ANDROID_KEYSTORE_PASSWORD`: the keystore password.
+- `ANDROID_KEY_ALIAS`: the upload-key alias.
+- `ANDROID_KEY_PASSWORD`: the upload-key password.
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: the complete Google service-account JSON key.
+
+On Windows PowerShell, encode the keystore with:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload-keystore.jks"))
+```
+
+Enable the Google Play Android Developer API, invite the service-account email in
+Play Console under **Users and permissions**, and grant it release access to KidoVid.
+The app package must already exist in Play Console before the first automated upload.
+
 ## Controls
 
 - **Home Screen**: Browse videos by alphabetical category or use the "All" (sun icon) for a random shuffle.
