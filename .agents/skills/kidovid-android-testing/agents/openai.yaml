@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Android Testing"
+  short_description: "Add focused tests for KidoVid Android behavior"
+  default_prompt: "Use $kidovid-android-testing to add focused regression coverage for this KidoVid change."

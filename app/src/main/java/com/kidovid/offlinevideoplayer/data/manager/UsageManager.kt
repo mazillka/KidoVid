@@ -11,9 +11,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class UsageManager @Inject constructor(
-    private val usageDao: UsageDao
+class UsageManager internal constructor(
+    private val usageDao: UsageDao,
+    private val nowMillis: () -> Long
 ) {
+    @Inject
+    constructor(usageDao: UsageDao) : this(usageDao, System::currentTimeMillis)
+
     suspend fun recordUsage(video: VideoItem, categoryName: String, durationWatched: Long) = withContext(Dispatchers.IO) {
         if (durationWatched < 1000) return@withContext // Ignore sessions shorter than 1 second
 
@@ -21,7 +25,7 @@ class UsageManager @Inject constructor(
             filePath = video.filePath,
             videoTitle = video.title,
             categoryName = categoryName,
-            timestamp = System.currentTimeMillis(),
+            timestamp = nowMillis(),
             durationWatched = durationWatched
         )
         usageDao.insertUsage(usage)

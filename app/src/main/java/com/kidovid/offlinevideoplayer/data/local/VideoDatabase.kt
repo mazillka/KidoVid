@@ -165,111 +165,130 @@ abstract class VideoDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: VideoDatabase? = null
 
+        internal val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE videos ADD COLUMN categoryName TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        internal val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE videos ADD COLUMN fileSize INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        internal val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE videos ADD COLUMN isHidden INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        internal val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS usage_stats (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        filePath TEXT NOT NULL,
+                        videoTitle TEXT NOT NULL,
+                        categoryName TEXT NOT NULL,
+                        timestamp INTEGER NOT NULL,
+                        durationWatched INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        internal val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_videos_categoryName ON videos(categoryName)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_videos_folderPath ON videos(folderPath)")
+            }
+        }
+
+        internal val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                // Versions 6-8 could create this table without SQL DEFAULT clauses,
+                // even though the Kotlin properties had default values. Newer Room
+                // versions validate those clauses and reject such databases when the
+                // entity declares @ColumnInfo(defaultValue = "0"). Rebuild the table
+                // into one canonical shape while preserving every video row.
+                db.execSQL(
+                    """
+                    CREATE TABLE videos_new (
+                        filePath TEXT NOT NULL PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        thumbnail TEXT NOT NULL,
+                        lastPosition INTEGER NOT NULL,
+                        duration INTEGER NOT NULL,
+                        previewTimestamp INTEGER NOT NULL,
+                        folderPath TEXT NOT NULL,
+                        lastModified INTEGER NOT NULL,
+                        categoryName TEXT NOT NULL,
+                        isFavorite INTEGER NOT NULL,
+                        fileSize INTEGER NOT NULL DEFAULT 0,
+                        isHidden INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO videos_new (
+                        filePath, title, thumbnail, lastPosition, duration,
+                        previewTimestamp, folderPath, lastModified, categoryName,
+                        isFavorite, fileSize, isHidden
+                    )
+                    SELECT
+                        filePath, title, thumbnail, lastPosition, duration,
+                        previewTimestamp, folderPath, lastModified, categoryName,
+                        isFavorite, fileSize, isHidden
+                    FROM videos
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE videos")
+                db.execSQL("ALTER TABLE videos_new RENAME TO videos")
+                db.execSQL("CREATE INDEX index_videos_categoryName ON videos(categoryName)")
+                db.execSQL("CREATE INDEX index_videos_folderPath ON videos(folderPath)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS progress (
+                        filePath TEXT NOT NULL PRIMARY KEY,
+                        lastPosition INTEGER NOT NULL,
+                        duration INTEGER NOT NULL,
+                        previewTimestamp INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO progress (filePath, lastPosition, duration, previewTimestamp)
+                    SELECT filePath, lastPosition, duration, previewTimestamp FROM videos
+                    """.trimIndent()
+                )
+            }
+        }
+
+        internal val ALL_MIGRATIONS = arrayOf(
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+            MIGRATION_8_9,
+            MIGRATION_9_10
+        )
+
         fun getDatabase(context: Context): VideoDatabase {
             return INSTANCE ?: synchronized(this) {
-                val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
-                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        db.execSQL("ALTER TABLE videos ADD COLUMN categoryName TEXT NOT NULL DEFAULT ''")
-                    }
-                }
-
-                val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
-                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        db.execSQL("ALTER TABLE videos ADD COLUMN fileSize INTEGER NOT NULL DEFAULT 0")
-                    }
-                }
-
-                val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
-                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        db.execSQL("ALTER TABLE videos ADD COLUMN isHidden INTEGER NOT NULL DEFAULT 0")
-                    }
-                }
-
-                val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
-                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        db.execSQL("""
-                            CREATE TABLE IF NOT EXISTS usage_stats (
-                                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
-                                filePath TEXT NOT NULL, 
-                                videoTitle TEXT NOT NULL, 
-                                categoryName TEXT NOT NULL, 
-                                timestamp INTEGER NOT NULL, 
-                                durationWatched INTEGER NOT NULL
-                            )
-                        """.trimIndent())
-                    }
-                }
-
-                val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
-                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        db.execSQL("CREATE INDEX IF NOT EXISTS index_videos_categoryName ON videos(categoryName)")
-                        db.execSQL("CREATE INDEX IF NOT EXISTS index_videos_folderPath ON videos(folderPath)")
-                    }
-                }
-
-                val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
-                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        // Versions 6-8 could create this table without SQL DEFAULT clauses,
-                        // even though the Kotlin properties had default values. Newer Room
-                        // versions validate those clauses and reject such databases when the
-                        // entity declares @ColumnInfo(defaultValue = "0"). Rebuild the table
-                        // into one canonical shape while preserving every video row.
-                        db.execSQL("""
-                            CREATE TABLE videos_new (
-                                filePath TEXT NOT NULL PRIMARY KEY,
-                                title TEXT NOT NULL,
-                                thumbnail TEXT NOT NULL,
-                                lastPosition INTEGER NOT NULL,
-                                duration INTEGER NOT NULL,
-                                previewTimestamp INTEGER NOT NULL,
-                                folderPath TEXT NOT NULL,
-                                lastModified INTEGER NOT NULL,
-                                categoryName TEXT NOT NULL,
-                                isFavorite INTEGER NOT NULL,
-                                fileSize INTEGER NOT NULL DEFAULT 0,
-                                isHidden INTEGER NOT NULL DEFAULT 0
-                            )
-                        """.trimIndent())
-                        db.execSQL("""
-                            INSERT INTO videos_new (
-                                filePath, title, thumbnail, lastPosition, duration,
-                                previewTimestamp, folderPath, lastModified, categoryName,
-                                isFavorite, fileSize, isHidden
-                            )
-                            SELECT
-                                filePath, title, thumbnail, lastPosition, duration,
-                                previewTimestamp, folderPath, lastModified, categoryName,
-                                isFavorite, fileSize, isHidden
-                            FROM videos
-                        """.trimIndent())
-                        db.execSQL("DROP TABLE videos")
-                        db.execSQL("ALTER TABLE videos_new RENAME TO videos")
-                        db.execSQL("CREATE INDEX index_videos_categoryName ON videos(categoryName)")
-                        db.execSQL("CREATE INDEX index_videos_folderPath ON videos(folderPath)")
-
-                        db.execSQL("""
-                            CREATE TABLE IF NOT EXISTS progress (
-                                filePath TEXT NOT NULL PRIMARY KEY,
-                                lastPosition INTEGER NOT NULL,
-                                duration INTEGER NOT NULL,
-                                previewTimestamp INTEGER NOT NULL
-                            )
-                        """.trimIndent())
-                        db.execSQL("""
-                            INSERT OR IGNORE INTO progress (filePath, lastPosition, duration, previewTimestamp)
-                            SELECT filePath, lastPosition, duration, previewTimestamp FROM videos
-                        """.trimIndent())
-                    }
-                }
-
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     VideoDatabase::class.java,
                     "video_database"
                 )
-                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
-                .fallbackToDestructiveMigration(true)
-                .build()
+                    .addMigrations(*ALL_MIGRATIONS)
+                    .fallbackToDestructiveMigration(true)
+                    .build()
                 INSTANCE = instance
                 instance
             }

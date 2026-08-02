@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kidovid.offlinevideoplayer.R
+import com.kidovid.offlinevideoplayer.di.IoDispatcher
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.local.VideoEntity
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
@@ -13,6 +14,7 @@ import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +63,8 @@ class MainViewModel @Inject constructor(
     application: Application,
     private val videoRepository: com.kidovid.offlinevideoplayer.domain.repository.VideoRepository,
     private val settingsManager: com.kidovid.offlinevideoplayer.data.manager.SettingsManager,
-    private val ageSignalsManager: com.kidovid.offlinevideoplayer.data.manager.AgeSignalsManager
+    private val ageSignalsManager: com.kidovid.offlinevideoplayer.data.manager.AgeSignalsManager,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : AndroidViewModel(application) {
     private val context get() = getApplication<Application>()
 
@@ -163,7 +166,7 @@ class MainViewModel @Inject constructor(
     }
 
     private fun updateCacheSize() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val size = videoRepository.getThumbnailCacheSize(context)
             _uiState.update { it.copy(cacheSize = size) }
         }
@@ -197,7 +200,7 @@ class MainViewModel @Inject constructor(
     private var lastFinalCategories: List<VideoCategory> = emptyList()
 
     private fun observeDatabaseAndScan() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             combine(
                 videoRepository.observeAllVideos(),
                 _hiddenFolders
@@ -219,7 +222,7 @@ class MainViewModel @Inject constructor(
     // position on its own. Call this when returning to the grid (e.g. from the player) to
     // patch the currently displayed items with up-to-date progress without a full recompute.
     fun refreshProgress() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val paths = lastVisibleItems.map { it.filePath }
             if (paths.isEmpty()) return@launch
             val refreshed = videoRepository.getVideosByPaths(paths).associateBy { it.filePath }
@@ -247,7 +250,7 @@ class MainViewModel @Inject constructor(
     }
 
     fun toggleFavorite(video: VideoItem, onLimitReached: () -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val toggled = videoRepository.toggleFavoriteWithLimit(video, _uiState.value.isPremium)
             if (!toggled) {
                 withContext(Dispatchers.Main) {

@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,6 +102,7 @@ fun VideoCard(
 
     Column(
         modifier = modifier
+            .testTag("video_card")
             .graphicsLayer(
                 scaleX = scale, 
                 scaleY = scale,
@@ -181,6 +183,7 @@ fun VideoCard(
                 if (showFavorites) {
                     Surface(
                         modifier = Modifier
+                            .testTag("favorite_button")
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
                             .size(36.dp)
@@ -227,6 +230,7 @@ fun VideoCard(
                 if (progress > 0.05f) {
                     Box(
                         modifier = Modifier
+                            .testTag("video_progress")
                             .align(Alignment.BottomStart)
                             .fillMaxWidth()
                             .height(4.dp)

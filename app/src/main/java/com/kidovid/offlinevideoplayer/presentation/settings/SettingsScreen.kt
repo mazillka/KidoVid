@@ -499,7 +499,12 @@ fun ValueStepper(
             modifier = Modifier.size(32.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Remove, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Icon(
+                    Icons.Default.Remove,
+                    stringResource(R.string.content_desc_decrease),
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             }
         }
         
@@ -524,7 +529,12 @@ fun ValueStepper(
             modifier = Modifier.size(32.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Icon(
+                    Icons.Default.Add,
+                    stringResource(R.string.content_desc_increase),
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             }
         }
     }

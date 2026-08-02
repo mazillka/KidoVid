@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Media Playback"
+  short_description: "Build reliable KidoVid Media3 playback"
+  default_prompt: "Use $kidovid-media-playback to implement and verify this KidoVid playback change."

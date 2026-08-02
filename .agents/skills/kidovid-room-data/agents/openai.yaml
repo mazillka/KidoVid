@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Room Data"
+  short_description: "Change KidoVid Room and repository data safely"
+  default_prompt: "Use $kidovid-room-data to implement and verify this KidoVid persistence change."

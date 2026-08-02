@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Startup Crash"
+  short_description: "Diagnose and fix KidoVid startup crashes"
+  default_prompt: "Use $kidovid-startup-crash to diagnose this startup crash and implement a data-safe fix."

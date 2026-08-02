@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.UsageManager
+import com.kidovid.offlinevideoplayer.di.IoDispatcher
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.domain.repository.VideoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +42,8 @@ class VideoPlayerViewModel @Inject constructor(
     private val videoRepository: VideoRepository,
     private val settingsManager: SettingsManager,
     private val progressManager: ProgressManager,
-    private val usageManager: UsageManager
+    private val usageManager: UsageManager,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     private val initialVideo: VideoItem? = savedStateHandle["video"]
@@ -94,13 +97,13 @@ class VideoPlayerViewModel @Inject constructor(
 
     fun savePlaybackProgress(position: Long, duration: Long) {
         val video = _uiState.value.currentVideo ?: return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             progressManager.saveProgress(video.filePath, position, duration)
         }
     }
 
     fun toggleFavorite(video: VideoItem, onLimitReached: () -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val toggled = videoRepository.toggleFavoriteWithLimit(video, settingsManager.isPremium())
             if (!toggled) {
                 withContext(Dispatchers.Main) {
@@ -120,7 +123,7 @@ class VideoPlayerViewModel @Inject constructor(
     }
 
     fun recordUsage(video: VideoItem, durationWatched: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             usageManager.recordUsage(video, video.categoryName, durationWatched)
         }
     }

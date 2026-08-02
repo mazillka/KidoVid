@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Compose UI"
+  short_description: "Build safe, polished KidoVid Compose screens"
+  default_prompt: "Use $kidovid-compose-ui to implement and verify this KidoVid Compose UI change."

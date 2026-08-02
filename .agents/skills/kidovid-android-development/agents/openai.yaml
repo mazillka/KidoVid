@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Android Development"
+  short_description: "Build and change the KidoVid Android app"
+  default_prompt: "Use $kidovid-android-development to implement and verify a change in the KidoVid Android app."

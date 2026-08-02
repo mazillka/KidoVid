@@ -9,10 +9,12 @@ import com.kidovid.offlinevideoplayer.data.local.VideoUsageStats
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
 import com.kidovid.offlinevideoplayer.data.manager.UsageManager
+import com.kidovid.offlinevideoplayer.di.IoDispatcher
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,7 +50,8 @@ class SettingsViewModel @Inject constructor(
     private val settingsManager: SettingsManager,
     private val usageManager: UsageManager,
     private val timeLimitManager: TimeLimitManager,
-    private val videoRepository: com.kidovid.offlinevideoplayer.domain.repository.VideoRepository
+    private val videoRepository: com.kidovid.offlinevideoplayer.domain.repository.VideoRepository,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : AndroidViewModel(application) {
 
     private val context get() = getApplication<Application>()
@@ -80,7 +83,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun loadAllVideos() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             videoRepository.observeAllVideos().collect { items ->
                 _uiState.update { it.copy(allVideos = items) }
             }
@@ -92,7 +95,7 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(folders = settingsManager.getRootFolders()) }
         
         // Trigger immediate scan for the new folder
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             videoRepository.scanCategories(context, settingsManager.getRootFolders(), settingsManager.isPremium())
                 .collect {}
         }
@@ -115,7 +118,7 @@ class SettingsViewModel @Inject constructor(
         
         // If user just got premium, trigger a scan to unlock restricted videos
         if (isPremium && !oldPremium) {
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(ioDispatcher) {
                 videoRepository.scanCategories(context, settingsManager.getRootFolders(), true)
                     .collect {}
             }
@@ -184,7 +187,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun toggleVideoHidden(video: VideoItem) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             videoRepository.updateHidden(video.filePath, !video.isHidden)
         }
     }
@@ -205,14 +208,14 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun cleanupCache() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             videoRepository.cleanupUnusedThumbnails(context)
             updateCacheSize()
         }
     }
 
     fun updateCacheSize() {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val size = videoRepository.getThumbnailCacheSize(context)
             _uiState.update { it.copy(cacheSize = size) }
         }

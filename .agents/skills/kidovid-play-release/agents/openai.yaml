@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Play Release"
+  short_description: "Ship KidoVid safely to Play testing"
+  default_prompt: "Use $kidovid-play-release to prepare and verify a KidoVid internal or closed-testing release."
