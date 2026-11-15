@@ -1,6 +1,9 @@
 name: Deploy to Google Play
 
 on:
+  push:
+    tags:
+      - "v*" # tag pushes deploy to the internal track as completed
   workflow_dispatch:
     inputs:
       target:
@@ -24,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: google-play-${{ inputs.target }}
+  group: google-play-${{ inputs.target || 'internal' }}
   cancel-in-progress: false
 
 jobs:
@@ -87,7 +90,7 @@ jobs:
         id: play-track
         shell: bash
         env:
-          DEPLOY_TARGET: ${{ inputs.target }}
+          DEPLOY_TARGET: ${{ inputs.target || 'internal' }}
         run: |
           case "$DEPLOY_TARGET" in
             internal) echo "name=internal" >> "$GITHUB_OUTPUT" ;;
@@ -102,6 +105,6 @@ jobs:
           packageName: com.kidovid.offlinevideoplayer
           releaseFiles: app/build/outputs/bundle/prodRelease/*.aab
           tracks: ${{ steps.play-track.outputs.name }}
-          status: ${{ inputs.status }}
+          status: ${{ inputs.status || 'completed' }}
           releaseName: KidoVid ${{ github.run_number }}
           mappingFile: app/build/outputs/mapping/prodRelease/mapping.txt

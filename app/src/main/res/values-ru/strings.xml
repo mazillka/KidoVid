@@ -52,6 +52,7 @@
     <string name="category_learning">Обучение</string>
     <string name="category_explore">Исследование</string>
     <string name="content_desc_settings">Настройки</string>
+    <string name="content_desc_refresh">Обновить</string>
     <string name="content_desc_favorite">Избранное</string>
     <string name="label_more_videos">Больше видео</string>
     <string name="content_desc_back">Назад</string>

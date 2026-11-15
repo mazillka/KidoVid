@@ -52,6 +52,7 @@
     <string name="category_learning">Навчання</string>
     <string name="category_explore">Дослідження</string>
     <string name="content_desc_settings">Налаштування</string>
+    <string name="content_desc_refresh">Оновити</string>
     <string name="content_desc_favorite">Улюблене</string>
     <string name="label_more_videos">Більше відео</string>
     <string name="content_desc_back">Назад</string>

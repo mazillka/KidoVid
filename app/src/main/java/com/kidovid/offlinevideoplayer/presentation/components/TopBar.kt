@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WbSunny
@@ -47,6 +48,7 @@ fun KidsTopBar(
     selectedCategory: VideoCategory?,
     onCategorySelected: (VideoCategory?) -> Unit,
     onSettingsClicked: () -> Unit,
+    onRefreshClicked: () -> Unit = {},
     isTablet: Boolean = false
 ) {
     val context = LocalContext.current
@@ -89,11 +91,31 @@ fun KidsTopBar(
                 )
             }
             
-            // 3. Settings
+            // 3. Refresh (rescans folders, regenerating missing thumbnails)
+            item {
+                val buttonSize = if (isTablet) 56.dp else 64.dp
+                Surface(
+                    onClick = onRefreshClicked,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f),
+                    modifier = Modifier.size(buttonSize)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.content_desc_refresh),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(if (isTablet) 28.dp else 32.dp)
+                        )
+                    }
+                }
+            }
+
+            // 4. Settings
             item {
                 val settingsSize = if (isTablet) 56.dp else 64.dp
                 val iconSize = if (isTablet) 28.dp else 32.dp
-                
+
                 Surface(
                     onClick = onSettingsClicked,
                     shape = CircleShape,

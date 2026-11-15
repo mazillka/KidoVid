@@ -52,6 +52,7 @@
     <string name="category_learning">Aprendizaje</string>
     <string name="category_explore">Explorar</string>
     <string name="content_desc_settings">Configuración</string>
+    <string name="content_desc_refresh">Actualizar</string>
     <string name="content_desc_favorite">Favorito</string>
     <string name="label_more_videos">Más videos</string>
     <string name="content_desc_back">Atrás</string>

@@ -335,6 +335,8 @@ class MainViewModel @Inject constructor(
 
     private var scanJob: Job? = null
 
+    fun rescan() = refreshScan(showLoading = true)
+
     private fun refreshScan(showLoading: Boolean = false) {
         scanJob?.cancel()
         scanJob = viewModelScope.launch {

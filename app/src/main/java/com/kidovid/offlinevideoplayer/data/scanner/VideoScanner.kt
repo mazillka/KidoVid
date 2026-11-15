@@ -133,7 +133,9 @@ class VideoScanner(
                             val lastModified = if (fileObj is DocumentFile) fileObj.lastModified() else (fileObj as File).lastModified()
                             
                             val existingEntity = existingPaths[path]
-                            if (cached != null && existingEntity?.lastModified == lastModified) {
+                            // Thumbnails live in cacheDir, which the OS / "Clear cache" can wipe; regenerate if the file is gone.
+                            val thumbOk = cached != null && (cached.thumbnail.isEmpty() || File(cached.thumbnail).exists())
+                            if (cached != null && thumbOk && existingEntity?.lastModified == lastModified) {
                                 Triple(cached, categoryName, null as VideoEntity?)
                             } else {
                                 val (item, entity) = createVideoItem(context, fileObj, isRandom, categoryName, existingEntity)

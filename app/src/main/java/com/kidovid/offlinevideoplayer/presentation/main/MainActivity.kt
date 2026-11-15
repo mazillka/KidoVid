@@ -259,6 +259,7 @@ class MainActivity : AppCompatActivity() {
                         },
                         onCategorySelected = { viewModel.selectCategory(it) },
                         onShowLock = { viewModel.setShowLock(it) },
+                        onRefresh = { viewModel.rescan() },
                         onClearLoading = { viewModel.clearLoading() },
                         onSplashFinished = { viewModel.onSplashFinished() },
                         onFavoriteToggle = { video, onLimitReached -> 
@@ -380,6 +381,7 @@ fun MainScreen(
     onShowSettings: () -> Unit,
     onCategorySelected: (VideoCategory?) -> Unit,
     onShowLock: (Boolean) -> Unit,
+    onRefresh: () -> Unit = {},
     onClearLoading: () -> Unit,
     onSplashFinished: () -> Unit,
     onFavoriteToggle: (VideoItem, () -> Unit) -> Unit
@@ -437,6 +439,7 @@ fun MainScreen(
                             selectedCategory = state.selectedCategory,
                             onCategorySelected = onCategorySelected,
                             onSettingsClicked = { onShowLock(true) },
+                            onRefreshClicked = onRefresh,
                             isTablet = isTablet
                         )
                     }
@@ -507,6 +510,7 @@ fun MainScreen(
                                             selectedCategory = state.selectedCategory,
                                             onCategorySelected = onCategorySelected,
                                             onSettingsClicked = { onShowLock(true) },
+                                            onRefreshClicked = onRefresh,
                                             isTablet = isTablet
                                         )
                                     }
