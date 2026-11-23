@@ -22,7 +22,7 @@
     <string name="subtitle_portrait">(портрет)</string>
     <string name="subtitle_landscape">(альбом)</string>
     <string name="time_format">%1$d:%2$02d</string>
-    <string name="math_problem">%1$d + %2$d = ?</string>
+    <string name="math_problem">%1$d × %2$d = ?</string>
     <string name="section_premium_features">Функції Premium</string>
     <string name="premium_feature_unlimited_videos">Необмежена бібліотека відео (безкоштовно: 10 відео)</string>
     <string name="premium_feature_unlimited_favorites">Необмежена кількість улюблених відео (безкоштовно: 3 улюблених)</string>
@@ -118,4 +118,12 @@
     <string name="stats_by_category">За категоріями</string>
     <string name="stats_most_played">Найпопулярніші</string>
     <string name="checking_purchases">Перевірка попередніх покупок...</string>
+    <string name="section_category_images">Зображення категорій</string>
+    <string name="button_choose_image">Обрати</string>
+    <string name="button_change_image">Змінити</string>
+    <string name="label_regenerate_thumbnails">Створити мініатюри заново</string>
+    <string name="label_regenerating_thumbnails">Створення мініатюр…</string>
+    <string name="subtitle_regenerate_thumbnails">Видалити та створити всі прев\'ю заново</string>
+    <string name="regenerating_thumbnails_started">Створення мініатюр…</string>
+    <string name="button_show_more">Показати більше</string>
 </resources>

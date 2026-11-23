@@ -92,6 +92,12 @@ interface VideoDao {
     @Query("SELECT * FROM videos")
     suspend fun getAllVideos(): List<VideoEntity>
 
+    @Query("SELECT filePath FROM videos")
+    suspend fun getAllPaths(): List<String>
+
+    @Query("SELECT thumbnail FROM videos")
+    suspend fun getAllThumbnails(): List<String>
+
     @Query("SELECT * FROM videos")
     fun observeAllVideos(): Flow<List<VideoEntity>>
 

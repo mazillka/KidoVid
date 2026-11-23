@@ -54,6 +54,7 @@ data class MainUiState(
     val showLockSetting: Boolean = true,
     val dailyTimeLimit: Int = 0,
     val hiddenFolders: Set<String> = emptySet(),
+    val categoryImages: Map<String, String> = emptyMap(),
     val userAgeStatus: com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus = com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus.NOT_APPLICABLE,
 )
 
@@ -83,7 +84,8 @@ class MainViewModel @Inject constructor(
             showCast = settingsManager.isShowCastEnabled(),
             showLockSetting = settingsManager.isShowLockEnabled(),
             dailyTimeLimit = settingsManager.getDailyTimeLimit(),
-            hiddenFolders = settingsManager.getHiddenFolders()
+            hiddenFolders = settingsManager.getHiddenFolders(),
+            categoryImages = settingsManager.getCategoryImages()
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -152,7 +154,8 @@ class MainViewModel @Inject constructor(
             showCast = settingsManager.isShowCastEnabled(),
             showLockSetting = settingsManager.isShowLockEnabled(),
             dailyTimeLimit = settingsManager.getDailyTimeLimit(),
-            hiddenFolders = hiddenFolders
+            hiddenFolders = hiddenFolders,
+            categoryImages = settingsManager.getCategoryImages()
         ) }
 
         // If user just got premium, trigger a scan to unlock all videos

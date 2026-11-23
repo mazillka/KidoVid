@@ -58,6 +58,7 @@ class MainViewModelTest {
         every { settingsManager.isShowLockEnabled() } returns true
         every { settingsManager.getDailyTimeLimit() } returns 0
         every { settingsManager.getHiddenFolders() } answers { hiddenFolders }
+        every { settingsManager.getCategoryImages() } returns emptyMap()
         every { videoRepository.observeAllVideos() } returns flowOf(emptyList())
         every { videoRepository.scanCategories(any(), any(), any()) } returns emptyFlow()
         coEvery { videoRepository.getThumbnailCacheSize(any()) } returns 0L

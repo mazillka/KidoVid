@@ -22,7 +22,7 @@
     <string name="subtitle_portrait">(Portrait)</string>
     <string name="subtitle_landscape">(Landscape)</string>
     <string name="time_format">%1$d:%2$02d</string>
-    <string name="math_problem">%1$d + %2$d = ?</string>
+    <string name="math_problem">%1$d × %2$d = ?</string>
     <string name="section_premium_features">Premium Features</string>
     <string name="premium_feature_unlimited_videos">Unlimited video library (non-premium: 10 videos)</string>
     <string name="premium_feature_unlimited_favorites">Unlimited favorite videos (non-premium: 3 favorites)</string>
@@ -118,4 +118,12 @@
     <string name="stats_by_category">By Category</string>
     <string name="stats_most_played">Most Played</string>
     <string name="checking_purchases">Checking for previous purchases...</string>
+    <string name="section_category_images">Category Images</string>
+    <string name="button_choose_image">Choose</string>
+    <string name="button_change_image">Change</string>
+    <string name="label_regenerate_thumbnails">Re-create Thumbnails</string>
+    <string name="label_regenerating_thumbnails">Re-creating thumbnails…</string>
+    <string name="subtitle_regenerate_thumbnails">Delete and regenerate every video preview</string>
+    <string name="regenerating_thumbnails_started">Re-creating thumbnails…</string>
+    <string name="button_show_more">Show more</string>
 </resources>

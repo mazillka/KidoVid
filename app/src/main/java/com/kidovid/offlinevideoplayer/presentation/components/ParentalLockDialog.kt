@@ -59,22 +59,22 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit, isVerified
     
     if (isVerifiedAdult) return
 
-    var num1 by remember { mutableIntStateOf((10..25).random()) }
-    var num2 by remember { mutableIntStateOf((10..25).random()) }
-    var result by remember { mutableIntStateOf(num1 + num2) }
+    var num1 by remember { mutableIntStateOf((12..29).random()) }
+    var num2 by remember { mutableIntStateOf((3..9).random()) }
+    var result by remember { mutableIntStateOf(num1 * num2) }
     var input by remember { mutableStateOf("") }
     var wrongAttempts by remember { mutableIntStateOf(0) }
     var lockoutSecondsRemaining by remember { mutableIntStateOf(0) }
 
     fun refreshProblem() {
-        num1 = (10..25).random()
-        num2 = (10..25).random()
-        result = num1 + num2
+        num1 = (12..29).random()
+        num2 = (3..9).random()
+        result = num1 * num2
         input = ""
     }
 
     // Escalating lockout after repeated wrong guesses, so a curious kid can't just
-    // brute-force a two-number addition problem by tapping through guesses quickly.
+    // brute-force a multiplication problem by tapping through guesses quickly.
     LaunchedEffect(lockoutSecondsRemaining) {
         if (lockoutSecondsRemaining > 0) {
             delay(1000)

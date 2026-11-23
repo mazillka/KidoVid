@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +75,7 @@ fun VideoCard(
     onFavoriteToggle: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val isFavorite = video.isFavorite
     
@@ -207,7 +209,7 @@ fun VideoCard(
                         val totalSeconds = video.duration / 1000
                         val minutes = totalSeconds / 60
                         val seconds = totalSeconds % 60
-                        context.getString(R.string.time_format, minutes, seconds)
+                        resources.getString(R.string.time_format, minutes, seconds)
                     }
 
                     Surface(

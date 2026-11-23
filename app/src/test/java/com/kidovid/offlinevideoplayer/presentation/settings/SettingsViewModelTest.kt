@@ -57,6 +57,7 @@ class SettingsViewModelTest {
         every { settingsManager.isShowLockEnabled() } returns true
         every { settingsManager.getDailyTimeLimit() } returns 30
         every { settingsManager.getHiddenFolders() } answers { hiddenFolders }
+        every { settingsManager.getCategoryImages() } returns emptyMap()
         every { settingsManager.addHiddenFolder(any()) } answers {
             hiddenFolders = hiddenFolders + firstArg<String>()
         }
@@ -108,6 +109,30 @@ class SettingsViewModelTest {
         assertEquals(6, state.gridColumnsLandscape)
         verify { settingsManager.setThemeMode(ThemeMode.DARK) }
         verify { settingsManager.setSleepTimer(15) }
+    }
+
+    @Test
+    fun `regenerateThumbnails forces a rescan then cleans up old files`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.regenerateThumbnails()
+        advanceUntilIdle()
+
+        verify { videoRepository.scanCategories(any(), setOf("folder"), any(), true) }
+        coVerify { videoRepository.cleanupUnusedThumbnails(any()) }
+        assertFalse(viewModel.uiState.value.isRegeneratingThumbnails)
+    }
+
+    @Test
+    fun `setCategoryImage persists and updates state`() = runTest(dispatcher) {
+        every { settingsManager.setCategoryImage(any(), any()) } returns Unit
+        every { settingsManager.getCategoryImages() } returns mapOf("Cartoons" to "content://img")
+        val viewModel = viewModel()
+
+        viewModel.setCategoryImage("Cartoons", "content://img")
+
+        verify { settingsManager.setCategoryImage("Cartoons", "content://img") }
+        assertEquals("content://img", viewModel.uiState.value.categoryImages["Cartoons"])
     }
 
     @Test

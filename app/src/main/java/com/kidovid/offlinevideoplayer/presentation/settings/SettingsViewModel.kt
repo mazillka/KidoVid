@@ -41,7 +41,9 @@ data class SettingsUiState(
     val cacheSize: Long = 0L,
     val topVideos: List<VideoUsageStats> = emptyList(),
     val categoryStats: List<CategoryUsageStats> = emptyList(),
-    val allVideos: List<VideoItem> = emptyList()
+    val allVideos: List<VideoItem> = emptyList(),
+    val categoryImages: Map<String, String> = emptyMap(),
+    val isRegeneratingThumbnails: Boolean = false
 )
 
 @HiltViewModel
@@ -71,7 +73,8 @@ class SettingsViewModel @Inject constructor(
             showCast = settingsManager.isShowCastEnabled(),
             showLockSetting = settingsManager.isShowLockEnabled(),
             dailyTimeLimit = settingsManager.getDailyTimeLimit(),
-            hiddenFolders = settingsManager.getHiddenFolders()
+            hiddenFolders = settingsManager.getHiddenFolders(),
+            categoryImages = settingsManager.getCategoryImages()
         )
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -204,6 +207,26 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             usageManager.clearUsage()
             refreshUsageStats()
+        }
+    }
+
+    fun setCategoryImage(categoryName: String, uri: String?) {
+        settingsManager.setCategoryImage(categoryName, uri)
+        _uiState.update { it.copy(categoryImages = settingsManager.getCategoryImages()) }
+    }
+
+    fun regenerateThumbnails() {
+        if (_uiState.value.isRegeneratingThumbnails) return
+        _uiState.update { it.copy(isRegeneratingThumbnails = true) }
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                videoRepository.scanCategories(context, settingsManager.getRootFolders(), settingsManager.isPremium(), forceRegenerate = true)
+                    .collect {}
+                videoRepository.cleanupUnusedThumbnails(context)
+            } finally {
+                _uiState.update { it.copy(isRegeneratingThumbnails = false) }
+                updateCacheSize()
+            }
         }
     }
 

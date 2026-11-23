@@ -88,6 +88,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -193,6 +194,7 @@ class VideoPlayerActivity : AppCompatActivity() {
 
             KidsFriendlyVideoPlayerTheme(themeMode = ThemeMode.OLED) {
                 val context = LocalContext.current
+                val resources = LocalResources.current
                 val lifecycleOwner = LocalLifecycleOwner.current
                 val configuration = LocalConfiguration.current
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -226,7 +228,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                 }
 
                 BackHandler(enabled = isLocked) {
-                    Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
                 }
 
                 val exoPlayer = remember {
@@ -432,7 +434,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                                     onLockClick = { 
                                         viewModel.setLocked(!isLocked)
                                         if (!isLocked) {
-                                            Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, resources.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
                                         }
                                     },
                                     showFavorites = showFavoritesSetting,
@@ -503,7 +505,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                                         onLockClick = { 
                                             viewModel.setLocked(!isLocked)
                                             if (!isLocked) {
-                                                Toast.makeText(context, context.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, resources.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()
                                             }
                                         },
                                         showFavorites = showFavoritesSetting,

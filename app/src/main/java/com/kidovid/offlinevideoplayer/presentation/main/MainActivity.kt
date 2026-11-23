@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -130,6 +131,7 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val context = LocalContext.current
+            val resources = LocalResources.current
             val state by viewModel.uiState.collectAsState()
             val isPremiumOwned by billingManager.isPremiumOwned.collectAsState()
             val isTimeLimitReached by timeLimitManager.isTimeLimitReached.collectAsState()
@@ -174,7 +176,7 @@ class MainActivity : AppCompatActivity() {
                                 withContext(Dispatchers.Main) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.sleep_timer_warning),
+                                        resources.getString(R.string.sleep_timer_warning),
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }
@@ -392,6 +394,7 @@ fun MainScreen(
     val columns = if (isLandscape) state.gridColumnsLandscape else state.gridColumnsPortrait
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -440,6 +443,7 @@ fun MainScreen(
                             onCategorySelected = onCategorySelected,
                             onSettingsClicked = { onShowLock(true) },
                             onRefreshClicked = onRefresh,
+                            categoryImages = state.categoryImages,
                             isTablet = isTablet
                         )
                     }
@@ -511,6 +515,7 @@ fun MainScreen(
                                             onCategorySelected = onCategorySelected,
                                             onSettingsClicked = { onShowLock(true) },
                                             onRefreshClicked = onRefresh,
+                                            categoryImages = state.categoryImages,
                                             isTablet = isTablet
                                         )
                                     }
@@ -557,7 +562,7 @@ fun MainScreen(
                                             scope.launch {
                                                 snackbarHostState.currentSnackbarData?.dismiss()
                                                 snackbarHostState.showSnackbar(
-                                                    if (!video.isFavorite) context.getString(R.string.added_to_favorite) else context.getString(
+                                                    if (!video.isFavorite) resources.getString(R.string.added_to_favorite) else resources.getString(
                                                         R.string.removed_from_favorite
                                                     ),
                                                     duration = SnackbarDuration.Short

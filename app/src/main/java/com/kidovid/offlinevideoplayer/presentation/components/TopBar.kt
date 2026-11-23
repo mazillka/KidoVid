@@ -32,7 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -49,6 +52,7 @@ fun KidsTopBar(
     onCategorySelected: (VideoCategory?) -> Unit,
     onSettingsClicked: () -> Unit,
     onRefreshClicked: () -> Unit = {},
+    categoryImages: Map<String, String> = emptyMap(),
     isTablet: Boolean = false
 ) {
     val context = LocalContext.current
@@ -85,6 +89,7 @@ fun KidsTopBar(
                 CategoryChip(
                     text = category.name,
                     icon = getCategoryIcon(category.name, context),
+                    imageUri = categoryImages[category.name],
                     isSelected = selectedCategory == category,
                     onClick = { onCategorySelected(category) },
                     isTablet = isTablet
@@ -142,7 +147,8 @@ fun CategoryChip(
     icon: ImageVector,
     isSelected: Boolean,
     onClick: () -> Unit,
-    isTablet: Boolean = false
+    isTablet: Boolean = false,
+    imageUri: String? = null
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -163,7 +169,14 @@ fun CategoryChip(
             ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
+            if (imageUri != null) {
+                AsyncImage(
+                    model = imageUri,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(if (isTablet) 28.dp else 36.dp).clip(CircleShape)
+                )
+            } else Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(if (isTablet) 24.dp else 32.dp),

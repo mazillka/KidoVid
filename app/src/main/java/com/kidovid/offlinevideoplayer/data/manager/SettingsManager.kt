@@ -39,4 +39,8 @@ interface SettingsManager {
     fun getHiddenFolders(): Set<String>
     fun addHiddenFolder(uri: String)
     fun removeHiddenFolder(uri: String)
+
+    /** Category name -> image URI. */
+    fun getCategoryImages(): Map<String, String>
+    fun setCategoryImage(categoryName: String, uri: String?)
 }

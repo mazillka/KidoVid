@@ -24,7 +24,7 @@ interface VideoRepository {
     suspend fun getVideosByPaths(paths: List<String>): List<VideoItem>
     
     // Scanner functions
-    fun scanCategories(context: Context, folders: Set<String>, isPremium: Boolean): Flow<ScanUpdate>
+    fun scanCategories(context: Context, folders: Set<String>, isPremium: Boolean, forceRegenerate: Boolean = false): Flow<ScanUpdate>
     suspend fun getThumbnailCacheSize(context: Context): Long
     suspend fun cleanupUnusedThumbnails(context: Context)
 }

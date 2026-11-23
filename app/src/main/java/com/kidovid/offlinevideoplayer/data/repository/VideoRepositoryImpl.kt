@@ -140,9 +140,10 @@ class VideoRepositoryImpl @Inject constructor(
     override fun scanCategories(
         context: Context,
         folders: Set<String>,
-        isPremium: Boolean
+        isPremium: Boolean,
+        forceRegenerate: Boolean
     ): Flow<ScanUpdate> {
-        return videoScanner.scanCategories(context, folders, isPremium)
+        return videoScanner.scanCategories(context, folders, isPremium, forceRegenerate)
     }
 
     override suspend fun getThumbnailCacheSize(context: Context): Long {

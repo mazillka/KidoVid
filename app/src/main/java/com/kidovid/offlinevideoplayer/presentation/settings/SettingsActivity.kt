@@ -12,6 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.manager.BillingManager
@@ -46,6 +49,22 @@ class SettingsActivity : ComponentActivity() {
                         viewModel.addFolder(treeUri.toString())
                     } catch (e: Exception) {
                         Log.e("SettingsActivity", "Failed to add folder", e)
+                    }
+                }
+            }
+
+            var pendingCategory by remember { mutableStateOf<String?>(null) }
+            val imagePickerLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument()
+            ) { uri: Uri? ->
+                val category = pendingCategory
+                pendingCategory = null
+                if (uri != null && category != null) {
+                    try {
+                        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        viewModel.setCategoryImage(category, uri.toString())
+                    } catch (e: Exception) {
+                        Log.e("SettingsActivity", "Failed to set category image", e)
                     }
                 }
             }
@@ -91,7 +110,16 @@ class SettingsActivity : ComponentActivity() {
                     onClearCache = { 
                         viewModel.cleanupCache()
                         Toast.makeText(this, R.string.cache_cleared, Toast.LENGTH_SHORT).show()
-                    }
+                    },
+                    onRegenerateThumbnails = {
+                        viewModel.regenerateThumbnails()
+                        Toast.makeText(this, R.string.regenerating_thumbnails_started, Toast.LENGTH_SHORT).show()
+                    },
+                    onPickCategoryImage = {
+                        pendingCategory = it
+                        imagePickerLauncher.launch(arrayOf("image/*"))
+                    },
+                    onClearCategoryImage = { viewModel.setCategoryImage(it, null) }
                 )
             }
         }

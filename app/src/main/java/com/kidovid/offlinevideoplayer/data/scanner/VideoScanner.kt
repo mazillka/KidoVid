@@ -41,7 +41,12 @@ class VideoScanner(
 
     private val supportedExtensions = setOf("mp4", "mkv", "avi", "mov", "webm", "m4v", "3gp", "ts", "flv", "wmv")
 
-    fun scanCategories(context: Context, rootUris: Set<String>, isPremium: Boolean): Flow<ScanUpdate> = flow {
+    fun scanCategories(
+        context: Context,
+        rootUris: Set<String>,
+        isPremium: Boolean,
+        forceRegenerate: Boolean = false
+    ): Flow<ScanUpdate> = flow {
         var totalVideosFound = 0
 
         Log.d("VideoScanner", "Starting scan for ${rootUris.size} root folders (Premium: $isPremium)")
@@ -81,9 +86,6 @@ class VideoScanner(
         val totalToProcess = allFilesToProcess.size
         
         // Phase 2: Deduplication and Cache building
-        val allExistingVideos = videoDao.getAllVideos()
-        val existingPaths = allExistingVideos.associateBy { it.filePath }
-
         val uniqueFilesToProcess = mutableListOf<Pair<Any, String>>()
         val seenSignatures = mutableSetOf<String>()
 
@@ -104,14 +106,14 @@ class VideoScanner(
         }.toSet()
 
         // Cleanup stale entries
-        val pathsToDelete = allExistingVideos.filter { it.filePath !in allPathsSet }.map { it.filePath }
+        val pathsToDelete = videoDao.getAllPaths().filter { it !in allPathsSet }
         if (pathsToDelete.isNotEmpty()) {
             for (chunk in pathsToDelete.chunked(DB_CHUNK_SIZE)) {
                 videoDao.deleteVideosByPaths(chunk)
             }
         }
 
-        val dbCache = buildDbCache(videoDao, allPathsSet.toList())
+        val existingEntities = loadExisting(videoDao, allPathsSet.toList())
 
         // Phase 3: Processing
         val isRandom = settingsManager.isRandomPreviewsEnabled()
@@ -129,17 +131,16 @@ class VideoScanner(
                     async {
                         try {
                             val path = if (fileObj is DocumentFile) fileObj.uri.toString() else (fileObj as File).absolutePath
-                            val cached = dbCache[path]
+                            val existingEntity = existingEntities[path]
                             val lastModified = if (fileObj is DocumentFile) fileObj.lastModified() else (fileObj as File).lastModified()
                             
-                            val existingEntity = existingPaths[path]
                             // Thumbnails live in cacheDir, which the OS / "Clear cache" can wipe; regenerate if the file is gone.
-                            val thumbOk = cached != null && (cached.thumbnail.isEmpty() || File(cached.thumbnail).exists())
-                            if (cached != null && thumbOk && existingEntity?.lastModified == lastModified) {
-                                Triple(cached, categoryName, null as VideoEntity?)
+                            val thumbOk = existingEntity != null && (existingEntity.thumbnail.isEmpty() || File(existingEntity.thumbnail).exists())
+                            if (!forceRegenerate && thumbOk && existingEntity?.lastModified == lastModified) {
+                                categoryName to (null as VideoEntity?)
                             } else {
-                                val (item, entity) = createVideoItem(context, fileObj, isRandom, categoryName, existingEntity)
-                                Triple(item, categoryName, entity)
+                                val (_, entity) = createVideoItem(context, fileObj, isRandom, categoryName, existingEntity, forceRegenerate)
+                                categoryName to entity
                             }
                         } catch (e: Exception) {
                             Log.e("VideoScanner", "Error processing file", e)
@@ -158,7 +159,7 @@ class VideoScanner(
                 // Enforce limit INSIDE batch loop too
                 if (!isPremium && totalVideosFound >= VIDEO_WITHOUT_PREMIUM) break
 
-                val (videoItem, categoryName, newEntity) = result
+                val (categoryName, newEntity) = result
                 currentFolderName = categoryName
                 totalVideosFound++
 
@@ -178,28 +179,12 @@ class VideoScanner(
         emit(ScanUpdate.Progress(totalToProcess, totalToProcess, ""))
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun buildDbCache(videoDao: VideoDao, paths: List<String>): Map<String, VideoItem> {
-        if (paths.isEmpty()) return emptyMap()
-        val cache = HashMap<String, VideoItem>(paths.size)
+    private suspend fun loadExisting(videoDao: VideoDao, paths: List<String>): Map<String, VideoEntity> {
+        val result = HashMap<String, VideoEntity>(paths.size)
         for (chunk in paths.chunked(DB_CHUNK_SIZE)) {
-            val entities = videoDao.getVideosByPaths(chunk)
-            for (entity in entities) {
-                cache[entity.filePath] = VideoItem(
-                    filePath = entity.filePath,
-                    title = entity.title,
-                    thumbnail = entity.thumbnail,
-                    lastPosition = entity.lastPosition,
-                    duration = entity.duration,
-                    previewTimestamp = entity.previewTimestamp,
-                    isFavorite = entity.isFavorite,
-                    fileSize = entity.fileSize,
-                    isHidden = entity.isHidden,
-                    folderPath = entity.folderPath,
-                    categoryName = entity.categoryName
-                )
-            }
+            for (entity in videoDao.getVideosByPaths(chunk)) result[entity.filePath] = entity
         }
-        return cache
+        return result
     }
 
     private fun createVideoItem(
@@ -207,7 +192,8 @@ class VideoScanner(
         fileObj: Any,
         isRandom: Boolean,
         categoryName: String,
-        existingEntity: VideoEntity? = null
+        existingEntity: VideoEntity? = null,
+        uniqueThumbName: Boolean = false
     ): Pair<VideoItem, VideoEntity> {
         val preservedFavorite = existingEntity?.isFavorite ?: false
         val preservedHidden = existingEntity?.isHidden ?: false
@@ -215,7 +201,7 @@ class VideoScanner(
 
         return if (fileObj is DocumentFile) {
             val path = fileObj.uri.toString()
-            val (duration, thumbPath) = extractDurationAndThumbnail(context, fileObj.uri, path, isRandom)
+            val (duration, thumbPath) = extractDurationAndThumbnail(context, fileObj.uri, path, isRandom, uniqueThumbName)
             val parentUri = fileObj.parentFile?.uri?.toString() ?: ""
             val item = VideoItem(
                 filePath = path,
@@ -247,7 +233,7 @@ class VideoScanner(
             item to entity
         } else {
             val file = fileObj as File
-            val (duration, thumbPath) = extractDurationAndThumbnail(context, Uri.fromFile(file), file.absolutePath, isRandom)
+            val (duration, thumbPath) = extractDurationAndThumbnail(context, Uri.fromFile(file), file.absolutePath, isRandom, uniqueThumbName)
             val parentPath = file.parent ?: ""
             val item = VideoItem(
                 filePath = file.absolutePath,
@@ -341,7 +327,7 @@ class VideoScanner(
         }
     }
 
-    private fun extractDurationAndThumbnail(context: Context, uri: Uri, path: String, isRandom: Boolean): Pair<Long, String?> {
+    private fun extractDurationAndThumbnail(context: Context, uri: Uri, path: String, isRandom: Boolean, uniqueName: Boolean = false): Pair<Long, String?> {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, uri)
@@ -378,7 +364,8 @@ class VideoScanner(
                     Bitmap.createScaledBitmap(it, w, h, true).also { s -> if (s !== it) it.recycle() }
                 } else it
 
-                val suffix = if (isRandom) "_${System.currentTimeMillis()}" else ""
+                // Unique name busts Coil's cache, which is keyed by file path.
+                val suffix = if (isRandom || uniqueName) "_${System.currentTimeMillis()}" else ""
                 val thumbFile = File(context.cacheDir, "thumb_${path.hashCode()}$suffix.webp")
                 thumbFile.outputStream().use { out ->
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -419,7 +406,7 @@ class VideoScanner(
     }
 
     suspend fun cleanupUnusedThumbnails(context: Context) {
-        val activeThumbnails = videoDao.getAllVideos().map { it.thumbnail }.toSet()
+        val activeThumbnails = videoDao.getAllThumbnails().toSet()
         context.cacheDir.listFiles { file -> 
             file.name.startsWith("thumb_") && (file.name.endsWith(".jpg") || file.name.endsWith(".webp"))
         }?.forEach { file ->

@@ -25,6 +25,7 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_TODAY_TIME_USED = "today_time_used"
     private val KEY_LAST_USAGE_DATE = "last_usage_date"
     private val KEY_HIDDEN_FOLDERS = "hidden_folders"
+    private val KEY_CATEGORY_IMAGES = "category_images"
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -177,5 +178,16 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
         val folders = getHiddenFolders().toMutableSet()
         folders.remove(uri)
         getPrefs().edit { putStringSet(KEY_HIDDEN_FOLDERS, folders) }
+    }
+
+    override fun getCategoryImages(): Map<String, String> {
+        val json = org.json.JSONObject(getPrefs().getString(KEY_CATEGORY_IMAGES, null) ?: "{}")
+        return json.keys().asSequence().associateWith { json.getString(it) }
+    }
+
+    override fun setCategoryImage(categoryName: String, uri: String?) {
+        val json = org.json.JSONObject(getPrefs().getString(KEY_CATEGORY_IMAGES, null) ?: "{}")
+        if (uri == null) json.remove(categoryName) else json.put(categoryName, uri)
+        getPrefs().edit { putString(KEY_CATEGORY_IMAGES, json.toString()) }
     }
 }

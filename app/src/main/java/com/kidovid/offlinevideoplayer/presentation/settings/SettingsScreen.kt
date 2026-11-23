@@ -90,7 +90,10 @@ fun SettingsScreen(
     onToggleFolderHidden: (String) -> Unit,
     onToggleVideoHidden: (VideoItem) -> Unit,
     onClearUsageStats: () -> Unit,
-    onClearCache: () -> Unit
+    onClearCache: () -> Unit,
+    onRegenerateThumbnails: () -> Unit,
+    onPickCategoryImage: (String) -> Unit,
+    onClearCategoryImage: (String) -> Unit
 ) {
     val context = LocalContext.current
 
@@ -263,6 +266,47 @@ fun SettingsScreen(
                 )
             }
 
+            // 5b. Category images
+            SettingsGroup(title = stringResource(R.string.section_category_images)) {
+                val categoryNames = remember(state.allVideos) {
+                    state.allVideos.map { it.categoryName }.filter { it.isNotBlank() }.distinct().sorted()
+                }
+                if (categoryNames.isEmpty()) {
+                    Text(
+                        stringResource(R.string.no_folders_added),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                }
+                categoryNames.forEach { name ->
+                    val image = state.categoryImages[name]
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
+                        if (image != null) {
+                            IconButton(onClick = { onClearCategoryImage(name) }) {
+                                Icon(Icons.Default.Delete, stringResource(R.string.content_desc_remove), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        Surface(
+                            onClick = { onPickCategoryImage(name) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                stringResource(if (image == null) R.string.button_choose_image else R.string.button_change_image),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+
             // 6. Statistics & Storage
             SettingsGroup(title = stringResource(R.string.section_statistics)) {
                 UsageStatisticsSection(
@@ -275,6 +319,24 @@ fun SettingsScreen(
             // 7. Cache
             SettingsGroup(title = stringResource(R.string.section_cache)) {
                 StorageOptimizationOption(state.cacheSize, onClearCache)
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    onClick = { if (!state.isRegeneratingThumbnails) onRegenerateThumbnails() },
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text(
+                            stringResource(if (state.isRegeneratingThumbnails) R.string.label_regenerating_thumbnails else R.string.label_regenerate_thumbnails),
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            stringResource(R.string.subtitle_regenerate_thumbnails),
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(48.dp))
@@ -553,6 +615,8 @@ fun VisibilityManagementSection(
     }
 
     var showAllVideos by remember { mutableStateOf(false) }
+    // Not a LazyColumn (we're inside a verticalScroll), so cap what is composed at once.
+    var visibleVideos by remember { mutableStateOf(50) }
 
     Column {
         Text(
@@ -640,7 +704,9 @@ fun VisibilityManagementSection(
 
         if (showAllVideos) {
             Spacer(Modifier.height(12.dp))
+            var budget = visibleVideos
             folders.forEach { (folderUri, videos) ->
+                if (budget <= 0) return@forEach
                 val folderName = remember(folderUri) {
                     if (folderUri.startsWith("content://")) {
                         DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: folderUri
@@ -657,7 +723,9 @@ fun VisibilityManagementSection(
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
                 
-                videos.forEach { video ->
+                val shown = videos.take(budget)
+                budget -= shown.size
+                shown.forEach { video ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -680,6 +748,14 @@ fun VisibilityManagementSection(
                         )
                     }
                 }
+            }
+            if (allVideos.size > visibleVideos) {
+                Text(
+                    stringResource(R.string.button_show_more),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(8.dp).clickable { visibleVideos += 50 }
+                )
             }
         }
     }
