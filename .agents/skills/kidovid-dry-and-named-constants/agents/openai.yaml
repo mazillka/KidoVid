@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid DRY and Named Constants"
+  short_description: "Avoid duplicated code and magic numbers"
+  default_prompt: "Use $kidovid-dry-and-named-constants to remove duplication and magic numbers from this KidoVid change."
