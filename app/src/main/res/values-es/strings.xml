@@ -20,8 +20,8 @@
     <string name="subtitle_landscape">(Horizontal)</string>
     <string name="time_format">%1$d:%2$02d</string>
     <string name="math_problem">%1$d × %2$d = ?</string>
-    <string name="premium_feature_unlimited_videos">Biblioteca de videos ilimitada (sin premium: 10 videos)</string>
-    <string name="premium_feature_unlimited_favorites">Videos favoritos ilimitados (sin premium: 3 favoritos)</string>
+    <string name="premium_feature_unlimited_videos">Biblioteca de videos ilimitada (límite gratuito: %1$d)</string>
+    <string name="premium_feature_unlimited_favorites">Videos favoritos ilimitados (límite gratuito: %1$d)</string>
     <string name="premium_feature_sleep_timer">Acceso al Temporizador de Sueño</string>
     <string name="premium_feature_themes">Temas Premium Exclusivos</string>
     <string name="button_unlock_premium">Desbloquear Funciones Premium</string>

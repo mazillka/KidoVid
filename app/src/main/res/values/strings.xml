@@ -20,8 +20,8 @@
     <string name="subtitle_landscape">(Landscape)</string>
     <string name="time_format">%1$d:%2$02d</string>
     <string name="math_problem">%1$d × %2$d = ?</string>
-    <string name="premium_feature_unlimited_videos">Unlimited video library (non-premium: 10 videos)</string>
-    <string name="premium_feature_unlimited_favorites">Unlimited favorite videos (non-premium: 3 favorites)</string>
+    <string name="premium_feature_unlimited_videos">Unlimited video library (free limit: %1$d)</string>
+    <string name="premium_feature_unlimited_favorites">Unlimited favorite videos (free limit: %1$d)</string>
     <string name="premium_feature_sleep_timer">Access to Sleep Timer</string>
     <string name="premium_feature_themes">Exclusive Premium Themes</string>
     <string name="button_unlock_premium">Unlock Premium Features</string>

@@ -45,6 +45,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,11 +65,16 @@ import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.CategoryUsageStats
 import com.kidovid.offlinevideoplayer.data.local.VideoUsageStats
+import com.kidovid.offlinevideoplayer.domain.model.FREE_FAVORITE_LIMIT
+import com.kidovid.offlinevideoplayer.domain.model.FREE_VIDEO_LIMIT
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.ui.theme.PremiumGold
 import com.kidovid.offlinevideoplayer.ui.theme.PremiumGoldDark
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import java.io.File
+
+/** How many videos the "Manage videos" list adds each time. It is not lazy, so it is shown in pages. */
+private const val MANAGE_VIDEOS_PAGE_SIZE = 50
 
 @Composable
 fun SettingsScreen(
@@ -148,11 +154,9 @@ fun SettingsScreen(
 
             // 3. Parental Controls
             SettingsGroup(title = stringResource(R.string.section_parental_controls)) {
-                PremiumFeatureRow(
+                SettingRow(
                     label = stringResource(R.string.label_daily_limit),
-                    subtitle = stringResource(R.string.subtitle_daily_limit),
-                    isPremium = state.isPremium,
-                    onLockedClick = { onPremiumChanged(true) }
+                    subtitle = stringResource(R.string.subtitle_daily_limit)
                 ) {
                     ValueStepper(
                         value = state.dailyTimeLimit,
@@ -443,16 +447,18 @@ fun PremiumSection(
                 
                 Spacer(Modifier.height(16.dp))
                 Column(horizontalAlignment = Alignment.Start, modifier = Modifier.fillMaxWidth()) {
+                    // Each entry is a string and the free-tier limit it mentions (if any).
                     listOf(
-                        R.string.premium_feature_unlimited_videos,
-                        R.string.premium_feature_unlimited_favorites,
-                        R.string.premium_feature_sleep_timer,
-                        R.string.premium_feature_themes
-                    ).forEach { featureId ->
+                        R.string.premium_feature_unlimited_videos to FREE_VIDEO_LIMIT,
+                        R.string.premium_feature_unlimited_favorites to FREE_FAVORITE_LIMIT,
+                        R.string.premium_feature_sleep_timer to null,
+                        R.string.premium_feature_themes to null
+                    ).forEach { (featureId, freeLimit) ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                             Icon(Icons.Default.Done, null, tint = Color(0xFF2E7D32), modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(stringResource(featureId), fontSize = 14.sp, color = PremiumGoldDark.copy(alpha = 0.8f), fontWeight = FontWeight.Medium)
+                            val text = if (freeLimit != null) stringResource(featureId, freeLimit) else stringResource(featureId)
+                            Text(text, fontSize = 14.sp, color = PremiumGoldDark.copy(alpha = 0.8f), fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -627,7 +633,7 @@ fun VisibilityManagementSection(
 
     var showAllVideos by remember { mutableStateOf(false) }
     // Not a LazyColumn (we're inside a verticalScroll), so cap what is composed at once.
-    var visibleVideos by remember { mutableStateOf(50) }
+    var visibleVideos by remember { mutableIntStateOf(MANAGE_VIDEOS_PAGE_SIZE) }
 
     Column {
         Text(
@@ -765,7 +771,7 @@ fun VisibilityManagementSection(
                     stringResource(R.string.button_show_more),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(8.dp).clickable { visibleVideos += 50 }
+                    modifier = Modifier.padding(8.dp).clickable { visibleVideos += MANAGE_VIDEOS_PAGE_SIZE }
                 )
             }
         }
