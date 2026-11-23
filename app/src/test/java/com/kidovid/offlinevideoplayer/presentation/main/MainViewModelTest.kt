@@ -7,6 +7,8 @@ import com.kidovid.offlinevideoplayer.data.manager.AgeSignalsManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
+import com.kidovid.offlinevideoplayer.domain.model.FREE_FAVORITE_LIMIT
+import com.kidovid.offlinevideoplayer.domain.model.FREE_VIDEO_LIMIT
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.domain.repository.VideoRepository
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
@@ -106,16 +108,26 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `free users see at most three videos in favorite category`() {
+    fun `free users see at most the free favorite limit in the favorite category`() {
         val viewModel = viewModel()
-        val favorites = (1..5).map { video("favorite-$it", favorite = true) }
+        val total = FREE_FAVORITE_LIMIT + 2
+        val favorites = (1..total).map { video("favorite-$it", favorite = true) }
 
         applyVideos(viewModel, favorites)
 
         val favoriteCategory = viewModel.uiState.value.categories.first()
         assertEquals("Favorite", favoriteCategory.name)
-        assertEquals(3, favoriteCategory.videos.size)
-        assertEquals(5, viewModel.uiState.value.allVideos.size)
+        assertEquals(FREE_FAVORITE_LIMIT, favoriteCategory.videos.size)
+        assertEquals(total, viewModel.uiState.value.allVideos.size)
+    }
+
+    @Test
+    fun `free users see only the free video limit even if more are stored`() {
+        val viewModel = viewModel()
+
+        applyVideos(viewModel, (1..FREE_VIDEO_LIMIT + 5).map { video("video-$it") })
+
+        assertEquals(FREE_VIDEO_LIMIT, viewModel.uiState.value.allVideos.size)
     }
 
     @Test

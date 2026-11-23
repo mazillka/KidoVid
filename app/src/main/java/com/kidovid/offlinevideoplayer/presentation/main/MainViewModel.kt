@@ -8,9 +8,10 @@ import com.kidovid.offlinevideoplayer.di.IoDispatcher
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.local.VideoEntity
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
-import com.kidovid.offlinevideoplayer.data.scanner.FREE_VIDEO_LIMIT
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
+import com.kidovid.offlinevideoplayer.domain.model.FREE_FAVORITE_LIMIT
+import com.kidovid.offlinevideoplayer.domain.model.FREE_VIDEO_LIMIT
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
@@ -297,7 +298,7 @@ class MainViewModel @Inject constructor(
             visibleItems = allItems.filter { !it.isHidden && !hiddenFolders.contains(it.folderPath) }
 
             val favorites = if (showFavorites) visibleItems.filter { it.isFavorite } else emptyList()
-            val favoritesToDisplay = if (!isPremium) favorites.take(3) else favorites
+            val favoritesToDisplay = if (!isPremium) favorites.take(FREE_FAVORITE_LIMIT) else favorites
 
             val favoriteCategory = if (showFavorites && favoritesToDisplay.isNotEmpty()) {
                 VideoCategory(
