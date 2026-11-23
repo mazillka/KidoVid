@@ -4,7 +4,7 @@ Guidance for AI coding agents (Claude Code, Codex, and others) working in this r
 
 **Releases:** use the `kidovid-release-notes` skill to write human-friendly notes for Play and GitHub.
 
-**Code style:** write code a human can read and maintain. Follow the `kidovid-readable-code` skill on every change, and run `kidovid-pre-commit-verify` before committing.
+**Code style:** write code a human can read and maintain. Follow the `kidovid-readable-code` and `kidovid-dry-and-named-constants` skills (no duplicated rules, no magic numbers) on every change, run `kidovid-pre-commit-verify` before committing, and use `kidovid-split-commits` to commit large changes as small logical commits.
 
 ## Project
 

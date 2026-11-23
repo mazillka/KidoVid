@@ -23,10 +23,11 @@ Run the full local check. CI runs the same commands:
 
 ## Code style
 
-Write code a human can read and maintain: small focused functions, intention-revealing names, logic out of composables, comments that explain *why*, and no duplicated rules. The `kidovid-readable-code` skill in [.agents/skills](.agents/skills) spells this out.
+Write code a human can read and maintain: small focused functions, intention-revealing names, named constants instead of magic numbers, logic out of composables, comments that explain *why*, and no duplicated rules. The `kidovid-readable-code` skill in [.agents/skills](.agents/skills) spells this out.
 
 ## Commits and pull requests
 
+- Make small logical commits: one reason per commit, each one building (the `kidovid-split-commits` skill describes how).
 - Keep each change focused, with a short imperative subject (for example, "Fix removed folders staying in the library").
 - Describe what changed and how you tested it. Add screenshots for UI changes.
 - Branch from `main`. CI must pass before merging.

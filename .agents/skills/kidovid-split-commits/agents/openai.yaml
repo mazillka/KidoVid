@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Split Commits"
+  short_description: "Split changes into small logical commits"
+  default_prompt: "Use $kidovid-split-commits to plan and create small logical commits for the current changes."
