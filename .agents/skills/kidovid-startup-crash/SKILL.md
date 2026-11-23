@@ -11,7 +11,7 @@ Find the earliest failing startup boundary and implement a reproducible, data-sa
 
 1. Inspect the worktree and preserve unrelated changes.
 2. Obtain the exact exception and its first application-owned stack frame from existing logs or a connected device. Determine whether the failure affects fresh installs, upgrades, or both. Do not infer a cause from the last visible screen alone.
-3. Use `search_graph` to locate the failing class or method, `trace_path` to follow initialization, and `get_code_snippet` for targeted source. Use text search for exception strings, manifest entries, Gradle config, and SQL.
+3. Locate the failing class or method, follow initialization through its callers, and read only the targeted source. Use text search for exception strings, manifest entries, Gradle config, and SQL.
 4. Classify the earliest failing boundary:
    - `Application`, manifest, Hilt, WorkManager, or content-provider initialization
    - Room open, schema validation, or migration

@@ -9,8 +9,8 @@ Keep persistence contracts consistent from Room schema through repository models
 
 ## Trace the data contract
 
-1. Inspect the worktree and read `CLAUDE.md`.
-2. Use `search_graph` to find the entity, DAO method, repository contract and implementation, then use `trace_path` to identify all consumers before changing a signature or semantic.
+1. Inspect the worktree and read `AGENTS.md`.
+2. Find the entity, DAO method, repository contract and implementation, then identify all consumers (call-graph tooling if available, otherwise grep) before changing a signature or semantic.
 3. Check both directions of every mapper between Room entities and `VideoItem` or other domain models.
 4. Identify whether the change affects fresh installs, upgraded databases, existing rows, sorting, filtering, or reactive `Flow` consumers.
 
@@ -29,7 +29,7 @@ Keep persistence contracts consistent from Room schema through repository models
 2. Increment the Room database version and add an explicit migration from every supported predecessor.
 3. Make migration SQL reproduce Room's expected schema exactly, including index names and default expressions.
 4. Preserve compatible rows and supply deterministic values for new fields. Do not use destructive migration or clearing app data as an implementation shortcut.
-5. Route malformed historical schemas, upgrade-only startup failures, or launch-time Room exceptions through `$kidovid-startup-crash`.
+5. Route malformed historical schemas, upgrade-only startup failures, or launch-time Room exceptions through the `kidovid-startup-crash` skill.
 
 ## Verify
 

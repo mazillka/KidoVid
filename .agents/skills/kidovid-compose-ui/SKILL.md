@@ -9,8 +9,8 @@ Create clear, responsive UI without moving business rules out of their existing 
 
 ## Trace UI ownership
 
-1. Inspect the worktree and read `CLAUDE.md`.
-2. Find the target composable with `search_graph`, then trace callbacks and state to its Activity or ViewModel. Use `get_code_snippet` only after identifying the exact symbol.
+1. Inspect the worktree and read `AGENTS.md`.
+2. Find the target composable, then trace callbacks and state to its Activity or ViewModel. Read only the relevant symbol, not whole files.
 3. Separate rendering concerns from state transitions. Keep durable state and business rules in ViewModels, repositories, or managers; keep ephemeral display state close to the composable.
 4. Read the existing theme and neighboring components before introducing new colors, shapes, dimensions, or interaction patterns.
 
@@ -28,7 +28,7 @@ Create clear, responsive UI without moving business rules out of their existing 
 ## Verify
 
 1. Check loading, empty, error or blocked, free-tier, premium, and large-content states relevant to the change.
-2. Add a focused ViewModel test through `$kidovid-android-testing` when UI behavior depends on state transformation.
+2. Add a focused ViewModel test through the `kidovid-android-testing` skill when UI behavior depends on state transformation.
 3. Run:
 
    ```powershell

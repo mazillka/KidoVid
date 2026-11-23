@@ -10,7 +10,7 @@ Write small deterministic tests around observable behavior and the regression bo
 ## Choose the test seam
 
 1. Inspect the changed behavior and existing tests under `app/src/test`.
-2. Use `search_graph` to locate the production symbol and current tests, then trace dependencies before designing mocks.
+2. Locate the production symbol and its current tests (symbol search if available, otherwise grep), then trace dependencies before designing mocks.
 3. Prefer the narrowest stable seam:
    - pure mapping or policy test
    - manager or repository test with mocked boundary dependencies

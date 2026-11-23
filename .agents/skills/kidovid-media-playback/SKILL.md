@@ -9,8 +9,8 @@ Preserve reliable playback, progress, and lifecycle behavior across local files,
 
 ## Trace the playback path
 
-1. Inspect the worktree and read `CLAUDE.md`.
-2. Use `search_graph` to find the player Activity, ViewModel, progress path, and relevant manager methods. Trace callers and consumers before changing intent extras or player state.
+1. Inspect the worktree and read `AGENTS.md`.
+2. Find the player Activity, ViewModel, progress path, and relevant manager methods. Trace callers and consumers (call-graph tooling if available, otherwise grep) before changing intent extras or player state.
 3. Follow the complete path from `VideoItem` and `playlist_paths` intent extras through `SavedStateHandle`, `PlayerUiState`, Media3 setup, progress persistence, and next-video selection.
 4. Determine whether the issue belongs to UI controls, ViewModel state, ExoPlayer lifecycle, URI access, repository data, casting, or Activity navigation before editing.
 
