@@ -239,7 +239,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.SkipPrevious,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.content_desc_previous),
                                 tint = Color.White,
                                 modifier = Modifier.size(48.dp)
                             )
@@ -252,7 +252,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = null,
+                            contentDescription = stringResource(if (isPlaying) R.string.content_desc_pause else R.string.content_desc_play),
                             tint = Color.White,
                             modifier = Modifier.size(48.dp)
                         )
@@ -265,7 +265,7 @@ fun AnimatedVisibilityScope.VideoOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.SkipNext,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.content_desc_next),
                                 tint = Color.White,
                                 modifier = Modifier.size(48.dp)
                             )

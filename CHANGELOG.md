@@ -2,6 +2,19 @@
 
 All notable changes are listed here, newest first. Versions use the build number (`versionCode`), matching the Git tag `v<number>`.
 
+## [Unreleased]
+
+### Added
+- Settings shows the app version at the bottom.
+- Screen readers now announce the player's previous, play/pause and next buttons, and the lock icon on Premium features.
+- Play listing text in four languages (`docs/play-listing.md`), a feature graphic, and five captioned 1080 × 1920 promo screenshots.
+- Release tags set the app's version code automatically, and release notes are uploaded to Google Play from `distribution/whatsnew/`.
+- CI also builds the release variant, and Dependabot proposes weekly dependency and GitHub Actions updates.
+- `THIRD_PARTY_NOTICES.md` lists the libraries bundled in the app and their licenses.
+
+### Changed
+- Removed unused resources and cleaned most lint warnings (75 down to 12).
+
 ## [20] - 2026-11-23
 
 ### Added

@@ -39,10 +39,10 @@ class ParentalLockDialogTest {
     fun correctMathAnswerUnlocksTheDialog() {
         var unlocked = 0
         setDialog { unlocked++ }
-        val equationNode = composeRule.onNode(hasText("+", substring = true)).fetchSemanticsNode()
+        val equationNode = composeRule.onNode(hasText("×", substring = true)).fetchSemanticsNode()
         val equation = equationNode.config[SemanticsProperties.Text].joinToString("") { it.text }
         val numbers = Regex("\\d+").findAll(equation).map { it.value.toInt() }.toList()
-        val answer = (numbers[0] + numbers[1]).toString()
+        val answer = (numbers[0] * numbers[1]).toString()
 
         answer.forEach { composeRule.onNodeWithText(it.toString()).performClick() }
         composeRule.onNodeWithText("OK").performClick()

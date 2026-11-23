@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">KidoVid</string>
     <string name="sleep_timer_warning">Таймер сну: застосунок закриється через 1 хвилину</string>
     <string name="category_favorite">Улюблене</string>
     <string name="no_folders_added">Папки не додано. Перейдіть у налаштування, щоб додати папки з відео.</string>
@@ -13,30 +12,23 @@
     <string name="button_ok">ОК</string>
     <string name="button_cancel_short">С</string>
     <string name="settings_title">Налаштування</string>
-    <string name="button_done">Готово</string>
     <string name="section_video_folders">Папки з відео</string>
     <string name="section_appearance">Вигляд</string>
     <string name="label_columns_portrait">Колонки (портрет)</string>
     <string name="label_columns_landscape">Колонки (альбом)</string>
-    <string name="label_columns">Колонки</string>
     <string name="subtitle_portrait">(портрет)</string>
     <string name="subtitle_landscape">(альбом)</string>
     <string name="time_format">%1$d:%2$02d</string>
     <string name="math_problem">%1$d × %2$d = ?</string>
-    <string name="section_premium_features">Функції Premium</string>
     <string name="premium_feature_unlimited_videos">Необмежена бібліотека відео (безкоштовно: 10 відео)</string>
     <string name="premium_feature_unlimited_favorites">Необмежена кількість улюблених відео (безкоштовно: 3 улюблених)</string>
     <string name="premium_feature_sleep_timer">Доступ до таймера сну</string>
     <string name="premium_feature_themes">Ексклюзивні теми Premium</string>
     <string name="button_unlock_premium">Відкрити функції Premium</string>
     <string name="button_restore_purchase">Відновити покупку</string>
-    <string name="button_premium_unlocked">Premium активовано</string>
     <string name="label_sleep_timer">Таймер сну</string>
     <string name="subtitle_sleep_timer">Автоматичне закриття застосунку</string>
     <string name="sleep_timer_off">Вимк.</string>
-    <string name="sleep_timer_minutes">%1$dхв</string>
-    <string name="content_desc_locked">Заблоковано</string>
-    <string name="premium_feature_toast">Таймер сну — це функція Premium</string>
     <string name="label_theme">Тема</string>
     <string name="premium_theme_toast">Теми Premium доступні лише для користувачів Premium</string>
     <string name="unknown_folder">Невідома папка</string>
@@ -56,10 +48,7 @@
     <string name="content_desc_favorite">Улюблене</string>
     <string name="label_more_videos">Більше відео</string>
     <string name="content_desc_back">Назад</string>
-    <string name="label_lock">Заблокувати</string>
-    <string name="label_unlock">Розблокувати</string>
     <string name="content_desc_lock">Заблокувати екран</string>
-    <string name="content_desc_unlock">Розблокувати екран</string>
     <string name="toast_screen_locked">Екран заблоковано</string>
     <string name="theme_dark">Темна</string>
     <string name="theme_light">Світла</string>
@@ -76,9 +65,7 @@
     <string name="btn_select_folder">Вибрати папку з відео</string>
     <string name="parsing_progress">Обробка: %1$d / %2$d</string>
     <string name="label_show_results">Пропустити</string>
-    <string name="section_storage">Пам\'ять</string>
     <string name="label_clear_cache">Очистити кеш мініатюр</string>
-    <string name="subtitle_clear_cache">Видалити мініатюри для відсутніх відео</string>
     <string name="label_cache_usage">Використання пам\'яті: %1$s</string>
     <string name="cache_cleared">Кеш мініатюр очищено</string>
     <string name="unit_hours">г</string>
@@ -98,26 +85,17 @@
     <string name="section_visibility">Керування видимістю</string>
     <string name="section_cache">Керування кешем</string>
     <string name="label_folder_visibility">Видимість категорій</string>
-    <string name="label_hidden_folders">Приховані категорії</string>
-    <string name="label_hidden_videos">Приховані окремі відео</string>
-    <string name="no_hidden_videos">Немає прихованих відео</string>
-    <string name="label_unhide">Показати</string>
-    <string name="tip_hide_videos">Ви можете приховати окремі відео нижче</string>
     <string name="label_manage_videos">Керування окремими відео</string>
     <string name="section_statistics">Статистика використання</string>
-    <string name="label_top_videos">Найбільш переглядані відео</string>
-    <string name="label_category_stats">Час перегляду за категоріями</string>
     <string name="label_no_stats">Даних про використання ще немає. Перегляньте якісь відео!</string>
     <string name="label_clear_stats">Очистити статистику</string>
-    <string name="label_total_watch_time">Всього: %1$s</string>
-    <string name="label_play_count">%1$d переглядів</string>
     <string name="section_parental_controls">Батьківський контроль</string>
     <string name="premium_active">PREMIUM АКТИВНО</string>
     <string name="thank_you_premium">Дякуємо за підтримку KidoVid!</string>
     <string name="get_premium_access">ОТРИМАТИ ДОСТУП PREMIUM</string>
     <string name="stats_by_category">За категоріями</string>
     <string name="stats_most_played">Найпопулярніші</string>
-    <string name="checking_purchases">Перевірка попередніх покупок...</string>
+    <string name="checking_purchases">Перевірка попередніх покупок…</string>
     <string name="section_category_images">Зображення категорій</string>
     <string name="button_choose_image">Обрати</string>
     <string name="button_change_image">Змінити</string>
@@ -126,4 +104,10 @@
     <string name="subtitle_regenerate_thumbnails">Видалити та створити всі прев\'ю заново</string>
     <string name="regenerating_thumbnails_started">Створення мініатюр…</string>
     <string name="button_show_more">Показати більше</string>
+    <string name="app_version">Версія %1$s</string>
+    <string name="content_desc_previous">Попереднє відео</string>
+    <string name="content_desc_next">Наступне відео</string>
+    <string name="content_desc_play">Відтворити</string>
+    <string name="content_desc_pause">Пауза</string>
+    <string name="content_desc_premium_feature">Преміум-функція</string>
 </resources>

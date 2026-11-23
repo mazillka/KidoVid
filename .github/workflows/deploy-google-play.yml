@@ -78,13 +78,24 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
 
+      - name: Resolve version code from tag
+        id: version
+        shell: bash
+        run: |
+          # Tag pushes use the tag number (v21 -> 21); manual runs keep the code in build.gradle.kts.
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" =~ ^v([0-9]+)$ ]]; then
+            echo "args=-PappVersionCode=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Test and build signed release bundle
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload-keystore.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew testDevDebugUnitTest bundleProdRelease --stacktrace
+        run: ./gradlew testDevDebugUnitTest bundleProdRelease ${{ steps.version.outputs.args }} --stacktrace
 
       - name: Resolve Google Play track
         id: play-track
@@ -108,3 +119,4 @@ jobs:
           status: ${{ inputs.status || 'completed' }}
           releaseName: KidoVid ${{ github.run_number }}
           mappingFile: app/build/outputs/mapping/prodRelease/mapping.txt
+          whatsNewDirectory: distribution/whatsnew

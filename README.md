@@ -86,4 +86,4 @@ Continuous integration runs the same checks on every push and pull request to `m
 
 ## License
 
-Proprietary software. Copyright © 2026. All rights reserved. This is not open-source software. See [LICENSE](LICENSE) for the terms.
+Proprietary software. Copyright © 2026. All rights reserved. This is not open-source software. See [LICENSE](LICENSE) for the terms, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the licenses of the libraries it uses.

@@ -4,31 +4,30 @@ Releases are automated with GitHub Actions. Pushing a version tag builds one sig
 
 ## Release checklist
 
-1. Make sure `main` is green (the **Android CI** workflow).
-2. Bump `appVersionCode` (and the version name if needed) in `app/build.gradle.kts`. The code must be higher than every build already uploaded to Play.
-3. Write release notes (see the `kidovid-release-notes` skill).
-4. Commit and push to `main`.
-5. Tag the commit as `v<versionCode>` and push the tag:
+1. Make sure `main` is green (the **Android CI** workflow, which also builds the release variant).
+2. Write the release notes in `distribution/whatsnew/` (`whatsnew-en-US`, `whatsnew-es-419`, `whatsnew-uk`, `whatsnew-ru-RU`, 500 characters each). See the `kidovid-release-notes` skill. Move the finished entries in `CHANGELOG.md` under the new version.
+3. Commit and push to `main`.
+4. Tag the commit with the **next build number** and push the tag:
 
    ```bash
    git tag v21
    git push origin v21
    ```
 
-The tag name **must** match the version code, otherwise the GitHub Release job fails on purpose.
+The tag number becomes the app's `versionCode` (and appears in the version name), so there is nothing to edit in `app/build.gradle.kts`. It must be higher than every build already uploaded to Play. A tag that is not `v<number>` fails the release on purpose.
 
 ## What runs on a tag
 
 | Workflow | File | Result |
 |---|---|---|
-| Deploy to Google Play | `deploy-google-play.yml` | Builds and signs `prodRelease`, uploads the `.aab` and `mapping.txt` to the **internal** track. |
+| Deploy to Google Play | `deploy-google-play.yml` | Builds and signs `prodRelease`, uploads the `.aab`, `mapping.txt` and the "What's new" text from `distribution/whatsnew/` to the **internal** track. |
 | GitHub Release | `release.yml` | Builds signed APK and AAB, creates a GitHub Release with generated notes and the files attached. |
 
 Both reuse the secrets in the GitHub environment `google-play`.
 
 ## Manual deploy
 
-Run **Deploy to Google Play** from the Actions tab (workflow dispatch). Choose the track, `internal` or `closed` (mapped to Google Play's `alpha`), and the status, `completed` or `draft`. The workflow never publishes to production or open testing.
+Run **Deploy to Google Play** from the Actions tab (workflow dispatch). A manual run uses the default `versionCode` in `app/build.gradle.kts`, so prefer tags. Choose the track, `internal` or `closed` (mapped to Google Play's `alpha`), and the status, `completed` or `draft`. The workflow never publishes to production or open testing.
 
 ## Required secrets
 
@@ -65,6 +64,6 @@ The pipeline only reaches internal testing. To release to everyone, promote the 
 ## Troubleshooting
 
 - **`Unexpected token ... is not valid JSON` at upload:** `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` does not contain the key file contents. Set it again from the downloaded `.json` file.
-- **Version code already used:** bump `appVersionCode` and tag a new version. A pushed tag is never reused.
+- **Version code already used:** tag a higher number (for example `v22`). A pushed tag is never reused.
 - **"No debug symbols" warning in Play Console:** harmless. The only native library comes from AndroidX and ships without symbols.
 - **Permission errors right after inviting the service account:** wait a while and rerun the failed job.

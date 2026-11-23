@@ -2,6 +2,7 @@ package com.kidovid.offlinevideoplayer.presentation.settings
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
+import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.CategoryUsageStats
 import com.kidovid.offlinevideoplayer.data.local.VideoUsageStats
@@ -339,6 +341,15 @@ fun SettingsScreen(
                 }
             }
 
+            // 8. About
+            Text(
+                text = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+            )
+
             Spacer(Modifier.height(48.dp))
         }
     }
@@ -538,7 +549,7 @@ fun PremiumFeatureRow(
         if (isPremium) {
             content()
         } else {
-            Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
+            Icon(Icons.Default.Lock, stringResource(R.string.content_desc_premium_feature), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
         }
     }
 }
@@ -636,7 +647,7 @@ fun VisibilityManagementSection(
             folders.keys.forEach { folderUri ->
                 val folderName = remember(folderUri) {
                     if (folderUri.startsWith("content://")) {
-                        DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: folderUri
+                        DocumentFile.fromTreeUri(context, folderUri.toUri())?.name ?: folderUri
                     } else {
                         File(folderUri).name
                     }
@@ -709,7 +720,7 @@ fun VisibilityManagementSection(
                 if (budget <= 0) return@forEach
                 val folderName = remember(folderUri) {
                     if (folderUri.startsWith("content://")) {
-                        DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: folderUri
+                        DocumentFile.fromTreeUri(context, folderUri.toUri())?.name ?: folderUri
                     } else {
                         File(folderUri).name
                     }
@@ -923,7 +934,7 @@ fun VideoFoldersSection(
         folders.forEach { folderUri ->
             val folderName = remember(folderUri) {
                 if (folderUri.startsWith("content://")) {
-                    DocumentFile.fromTreeUri(context, Uri.parse(folderUri))?.name ?: unknownFolderLabel
+                    DocumentFile.fromTreeUri(context, folderUri.toUri())?.name ?: unknownFolderLabel
                 } else {
                     File(folderUri).name
                 }

@@ -1,0 +1,5 @@
+# Baseline profile: tells ART to pre-compile the app's own code at install time
+# for faster startup and smoother first scroll. Hand-written wildcard rules covering
+# all KidoVid classes (H = hot, S = startup, P = post-startup).
+HSPLcom/kidovid/offlinevideoplayer/**->**(**)**
+Lcom/kidovid/offlinevideoplayer/**;

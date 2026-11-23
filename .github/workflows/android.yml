@@ -37,6 +37,10 @@ jobs:
       - name: Unit tests, Android Lint and debug build
         run: ./gradlew testDevDebugUnitTest lintDevDebug assembleDevDebug --stacktrace
 
+      # Catches R8/minify and lintVital problems before a release tag does.
+      - name: Release build (unsigned)
+        run: ./gradlew assembleProdRelease --stacktrace
+
       - name: Upload test and lint reports
         if: failure()
         uses: actions/upload-artifact@v7

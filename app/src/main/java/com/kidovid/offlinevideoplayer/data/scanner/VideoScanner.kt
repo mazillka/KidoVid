@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
+import androidx.core.net.toUri
 import android.os.Build
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
@@ -70,7 +73,7 @@ class VideoScanner(
             yield()
             try {
                 if (uriString.startsWith("content://")) {
-                    val rootDoc = DocumentFile.fromTreeUri(context, Uri.parse(uriString))
+                    val rootDoc = DocumentFile.fromTreeUri(context, uriString.toUri())
                     if (rootDoc != null && rootDoc.exists() && rootDoc.isDirectory) {
                         val rootCategoryName = rootDoc.name ?: otherCategoryName
                         collectFilesFromDocument(context, rootDoc, allFilesToProcess, rootCategoryName, otherCategoryName)
@@ -365,7 +368,7 @@ class VideoScanner(
                 val scaled = if (it.width > 480 || it.height > 270) {
                     val aspectRatio = it.width.toFloat() / it.height
                     val (w, h) = if (aspectRatio > 1) 480 to (480 / aspectRatio).toInt() else (270 * aspectRatio).toInt() to 270
-                    Bitmap.createScaledBitmap(it, w, h, true).also { s -> if (s !== it) it.recycle() }
+                    it.scale(w, h).also { s -> if (s !== it) it.recycle() }
                 } else it
 
                 // Unique name busts Coil's cache, which is keyed by file path.
@@ -397,7 +400,7 @@ class VideoScanner(
         var totalBrightness = 0L
         for (i in 1..5) {
             for (j in 1..5) {
-                val pixel = bitmap.getPixel(width * i / 6, height * j / 6)
+                val pixel = bitmap[width * i / 6, height * j / 6]
                 totalBrightness += (((pixel shr 16) and 0xFF) + ((pixel shr 8) and 0xFF) + (pixel and 0xFF)) / 3
             }
         }

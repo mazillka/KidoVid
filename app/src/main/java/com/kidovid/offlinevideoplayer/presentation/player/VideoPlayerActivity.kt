@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -257,7 +258,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                 LaunchedEffect(currentVideo.filePath) {
                     try {
                         val uri = if (currentVideo.filePath.startsWith("content://")) {
-                            Uri.parse(currentVideo.filePath)
+                            currentVideo.filePath.toUri()
                         } else {
                             Uri.fromFile(File(currentVideo.filePath))
                         }

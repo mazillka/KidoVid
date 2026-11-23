@@ -8,7 +8,8 @@ plugins {
 
 val appName = "KidoVid"
 val packageName = "com.kidovid.offlinevideoplayer"
-val appVersionCode = 20
+// Release workflows pass -PappVersionCode=<tag number>; local builds use the default.
+val appVersionCode = providers.gradleProperty("appVersionCode").map(String::toInt).getOrElse(20)
 val appVersionName = "2026.8.3-($appVersionCode)"
 val releaseKeystorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
 val releaseKeystorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull

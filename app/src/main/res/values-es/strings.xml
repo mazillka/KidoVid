@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">KidoVid</string>
     <string name="sleep_timer_warning">Temporizador de sueño: la app se cerrará en 1 minuto</string>
     <string name="category_favorite">Favoritos</string>
     <string name="no_folders_added">No se han añadido carpetas. Ve a configuración para añadir carpetas de videos.</string>
@@ -13,30 +12,23 @@
     <string name="button_ok">Aceptar</string>
     <string name="button_cancel_short">C</string>
     <string name="settings_title">Configuración</string>
-    <string name="button_done">Listo</string>
     <string name="section_video_folders">Carpetas de Videos</string>
     <string name="section_appearance">Apariencia</string>
     <string name="label_columns_portrait">Columnas (Vertical)</string>
     <string name="label_columns_landscape">Columnas (Horizontal)</string>
-    <string name="label_columns">Columnas</string>
     <string name="subtitle_portrait">(Vertical)</string>
     <string name="subtitle_landscape">(Horizontal)</string>
     <string name="time_format">%1$d:%2$02d</string>
     <string name="math_problem">%1$d × %2$d = ?</string>
-    <string name="section_premium_features">Funciones Premium</string>
     <string name="premium_feature_unlimited_videos">Biblioteca de videos ilimitada (sin premium: 10 videos)</string>
     <string name="premium_feature_unlimited_favorites">Videos favoritos ilimitados (sin premium: 3 favoritos)</string>
     <string name="premium_feature_sleep_timer">Acceso al Temporizador de Sueño</string>
     <string name="premium_feature_themes">Temas Premium Exclusivos</string>
     <string name="button_unlock_premium">Desbloquear Funciones Premium</string>
     <string name="button_restore_purchase">Restaurar Compra</string>
-    <string name="button_premium_unlocked">Premium Desbloqueado</string>
     <string name="label_sleep_timer">Temporizador de Sueño</string>
     <string name="subtitle_sleep_timer">Cerrar la app automáticamente</string>
     <string name="sleep_timer_off">Desactivado</string>
-    <string name="sleep_timer_minutes">%1$dm</string>
-    <string name="content_desc_locked">Bloqueado</string>
-    <string name="premium_feature_toast">El temporizador de sueño es una función Premium</string>
     <string name="label_theme">Tema</string>
     <string name="premium_theme_toast">Los temas Premium son solo para usuarios Premium</string>
     <string name="unknown_folder">Carpeta Desconocida</string>
@@ -56,10 +48,7 @@
     <string name="content_desc_favorite">Favorito</string>
     <string name="label_more_videos">Más videos</string>
     <string name="content_desc_back">Atrás</string>
-    <string name="label_lock">Bloquear</string>
-    <string name="label_unlock">Desbloquear</string>
     <string name="content_desc_lock">Bloquear pantalla</string>
-    <string name="content_desc_unlock">Desbloquear pantalla</string>
     <string name="toast_screen_locked">La pantalla está bloqueada</string>
     <string name="theme_dark">Oscuro</string>
     <string name="theme_light">Claro</string>
@@ -76,9 +65,7 @@
     <string name="btn_select_folder">Seleccionar Carpeta de Videos</string>
     <string name="parsing_progress">Procesando: %1$d / %2$d</string>
     <string name="label_show_results">Omitir</string>
-    <string name="section_storage">Almacenamiento</string>
     <string name="label_clear_cache">Borrar Caché de Miniaturas</string>
-    <string name="subtitle_clear_cache">Eliminar miniaturas de videos que faltan</string>
     <string name="label_cache_usage">Uso de memoria: %1$s</string>
     <string name="cache_cleared">Caché de miniaturas borrada</string>
     <string name="unit_hours">h</string>
@@ -98,26 +85,17 @@
     <string name="section_visibility">Control de Visibilidad</string>
     <string name="section_cache">Gestión de Caché</string>
     <string name="label_folder_visibility">Visibilidad de Categorías</string>
-    <string name="label_hidden_folders">Categorías Ocultas</string>
-    <string name="label_hidden_videos">Videos Individuales Ocultos</string>
-    <string name="no_hidden_videos">No hay videos ocultos</string>
-    <string name="label_unhide">Mostrar</string>
-    <string name="tip_hide_videos">Puedes ocultar videos individuales a continuación</string>
     <string name="label_manage_videos">Gestionar Videos Individuales</string>
     <string name="section_statistics">Estadísticas de Uso</string>
-    <string name="label_top_videos">Videos Más Vistos</string>
-    <string name="label_category_stats">Tiempo de Visualización por Categoría</string>
     <string name="label_no_stats">Aún no hay datos de uso. ¡Mira algunos videos!</string>
     <string name="label_clear_stats">Borrar Estadísticas</string>
-    <string name="label_total_watch_time">Total: %1$s</string>
-    <string name="label_play_count">%1$d reproducciones</string>
     <string name="section_parental_controls">Control Parental</string>
     <string name="premium_active">PREMIUM ACTIVO</string>
     <string name="thank_you_premium">¡Gracias por apoyar a KidoVid!</string>
     <string name="get_premium_access">OBTENER ACCESO PREMIUM</string>
     <string name="stats_by_category">Por Categoría</string>
     <string name="stats_most_played">Más Reproducidos</string>
-    <string name="checking_purchases">Comprobando compras anteriores...</string>
+    <string name="checking_purchases">Comprobando compras anteriores…</string>
     <string name="section_category_images">Imágenes de categorías</string>
     <string name="button_choose_image">Elegir</string>
     <string name="button_change_image">Cambiar</string>
@@ -126,4 +104,10 @@
     <string name="subtitle_regenerate_thumbnails">Borrar y regenerar todas las vistas previas</string>
     <string name="regenerating_thumbnails_started">Recreando miniaturas…</string>
     <string name="button_show_more">Mostrar más</string>
+    <string name="app_version">Versión %1$s</string>
+    <string name="content_desc_previous">Video anterior</string>
+    <string name="content_desc_next">Video siguiente</string>
+    <string name="content_desc_play">Reproducir</string>
+    <string name="content_desc_pause">Pausar</string>
+    <string name="content_desc_premium_feature">Función Premium</string>
 </resources>

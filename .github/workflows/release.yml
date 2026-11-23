@@ -3,7 +3,7 @@ name: GitHub Release
 on:
   push:
     tags:
-      - "v*" # tag name must be v<versionCode>, e.g. v19
+      - "v*" # the tag number becomes the versionCode, e.g. v21
 
 # Publishes signed prod artifacts to GitHub Releases. Google Play upload is a separate
 # workflow (deploy-google-play.yml) that also runs on version tags.
@@ -24,14 +24,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check tag matches versionCode
+      - name: Resolve version code from tag
         shell: bash
         run: |
-          version_code=$(sed -n 's/^val appVersionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
-          if [[ "$GITHUB_REF_NAME" != "v$version_code" ]]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionCode $version_code (expected v$version_code)"
+          code="${GITHUB_REF_NAME#v}"
+          if [[ ! "$code" =~ ^[0-9]+$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME must look like v<number>, for example v21"
             exit 1
           fi
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
@@ -73,7 +74,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew testDevDebugUnitTest assembleProdRelease bundleProdRelease --stacktrace
+        run: ./gradlew testDevDebugUnitTest assembleProdRelease bundleProdRelease -PappVersionCode="$VERSION_CODE" --stacktrace
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3

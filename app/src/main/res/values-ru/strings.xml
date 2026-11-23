@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">KidoVid</string>
     <string name="sleep_timer_warning">Таймер сна: приложение закроется через 1 минуту</string>
     <string name="category_favorite">Избранное</string>
     <string name="no_folders_added">Папки не добавлены. Перейдите в настройки, чтобы добавить папки с видео.</string>
@@ -13,30 +12,23 @@
     <string name="button_ok">ОК</string>
     <string name="button_cancel_short">О</string>
     <string name="settings_title">Настройки</string>
-    <string name="button_done">Готово</string>
     <string name="section_video_folders">Папки с видео</string>
     <string name="section_appearance">Внешний вид</string>
     <string name="label_columns_portrait">Колонки (портрет)</string>
     <string name="label_columns_landscape">Колонки (альбом)</string>
-    <string name="label_columns">Колонки</string>
     <string name="subtitle_portrait">(портрет)</string>
     <string name="subtitle_landscape">(альбом)</string>
     <string name="time_format">%1$d:%2$02d</string>
     <string name="math_problem">%1$d × %2$d = ?</string>
-    <string name="section_premium_features">Функции Premium</string>
     <string name="premium_feature_unlimited_videos">Неограниченная библиотека видео (бесплатно: 10 видео)</string>
     <string name="premium_feature_unlimited_favorites">Неограниченное количество избранных видео (бесплатно: 3 избранных)</string>
     <string name="premium_feature_sleep_timer">Доступ к таймеру сна</string>
     <string name="premium_feature_themes">Эксклюзивные темы Premium</string>
     <string name="button_unlock_premium">Открыть функции Premium</string>
     <string name="button_restore_purchase">Восстановить покупку</string>
-    <string name="button_premium_unlocked">Premium активирован</string>
     <string name="label_sleep_timer">Таймер сна</string>
     <string name="subtitle_sleep_timer">Автоматическое закрытие приложения</string>
     <string name="sleep_timer_off">Выкл.</string>
-    <string name="sleep_timer_minutes">%1$dм</string>
-    <string name="content_desc_locked">Заблокировано</string>
-    <string name="premium_feature_toast">Таймер сна — это функция Premium</string>
     <string name="label_theme">Тема</string>
     <string name="premium_theme_toast">Темы Premium доступны только пользователям Premium</string>
     <string name="unknown_folder">Неизвестная папка</string>
@@ -56,10 +48,7 @@
     <string name="content_desc_favorite">Избранное</string>
     <string name="label_more_videos">Больше видео</string>
     <string name="content_desc_back">Назад</string>
-    <string name="label_lock">Заблокировать</string>
-    <string name="label_unlock">Разблокировать</string>
     <string name="content_desc_lock">Заблокировать экран</string>
-    <string name="content_desc_unlock">Разблокировать экран</string>
     <string name="toast_screen_locked">Экран заблокирован</string>
     <string name="theme_dark">Тёмная</string>
     <string name="theme_light">Светлая</string>
@@ -76,9 +65,7 @@
     <string name="btn_select_folder">Выбрать папку с видео</string>
     <string name="parsing_progress">Обработка: %1$d / %2$d</string>
     <string name="label_show_results">Пропустить</string>
-    <string name="section_storage">Хранилище</string>
     <string name="label_clear_cache">Очистить кеш миниатюр</string>
-    <string name="subtitle_clear_cache">Удалить миниатюры для отсутствующих видео</string>
     <string name="label_cache_usage">Использование памяти: %1$s</string>
     <string name="cache_cleared">Кеш миниатюр очищен</string>
     <string name="unit_hours">ч</string>
@@ -98,26 +85,17 @@
     <string name="section_visibility">Управление видимостью</string>
     <string name="section_cache">Управление кешем</string>
     <string name="label_folder_visibility">Видимость категорий</string>
-    <string name="label_hidden_folders">Скрытые категории</string>
-    <string name="label_hidden_videos">Скрытые отдельные видео</string>
-    <string name="no_hidden_videos">Нет скрытых видео</string>
-    <string name="label_unhide">Показать</string>
-    <string name="tip_hide_videos">Вы можете скрыть отдельные видео ниже</string>
     <string name="label_manage_videos">Управление отдельными видео</string>
     <string name="section_statistics">Статистика использования</string>
-    <string name="label_top_videos">Самые просматриваемые видео</string>
-    <string name="label_category_stats">Время просмотра по категориям</string>
     <string name="label_no_stats">Данных об использовании пока нет. Посмотрите какие-нибудь видео!</string>
     <string name="label_clear_stats">Очистить статистику</string>
-    <string name="label_total_watch_time">Всего: %1$s</string>
-    <string name="label_play_count">%1$d просмотров</string>
     <string name="section_parental_controls">Родительский контроль</string>
     <string name="premium_active">PREMIUM АКТИВЕН</string>
     <string name="thank_you_premium">Спасибо за поддержку KidoVid!</string>
     <string name="get_premium_access">ПОЛУЧИТЬ ДОСТУП PREMIUM</string>
     <string name="stats_by_category">По категориям</string>
     <string name="stats_most_played">Самые популярные</string>
-    <string name="checking_purchases">Проверка предыдущих покупок...</string>
+    <string name="checking_purchases">Проверка предыдущих покупок…</string>
     <string name="section_category_images">Изображения категорий</string>
     <string name="button_choose_image">Выбрать</string>
     <string name="button_change_image">Изменить</string>
@@ -126,4 +104,10 @@
     <string name="subtitle_regenerate_thumbnails">Удалить и создать все превью заново</string>
     <string name="regenerating_thumbnails_started">Создание миниатюр…</string>
     <string name="button_show_more">Показать ещё</string>
+    <string name="app_version">Версия %1$s</string>
+    <string name="content_desc_previous">Предыдущее видео</string>
+    <string name="content_desc_next">Следующее видео</string>
+    <string name="content_desc_play">Воспроизвести</string>
+    <string name="content_desc_pause">Пауза</string>
+    <string name="content_desc_premium_feature">Премиум-функция</string>
 </resources>
