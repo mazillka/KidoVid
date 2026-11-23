@@ -74,9 +74,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -201,7 +201,9 @@ class VideoPlayerActivity : AppCompatActivity() {
                 val isTablet = configuration.smallestScreenWidthDp >= 600
                 val isPremium = state.isPremium
 
-                var sessionStartTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                val watchTime = remember { WatchTimeTracker() }
+                // Listeners/observers outlive recompositions, so read the *current* video.
+                val latestVideo by rememberUpdatedState(currentVideo)
 
                 val portraitListState = rememberLazyListState()
                 val landscapeListState = rememberLazyListState()
@@ -269,10 +271,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                 }
 
                 val playVideo: (VideoItem) -> Unit = { video ->
-                    val now = System.currentTimeMillis()
-                    val watchDuration = now - sessionStartTime
-                    viewModel.recordUsage(currentVideo, watchDuration)
-                    sessionStartTime = now
+                    viewModel.recordUsage(currentVideo, watchTime.takeWatchedMs())
 
                     val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
                     viewModel.savePlaybackProgress(posToSave, exoPlayer.duration)
@@ -292,6 +291,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                 DisposableEffect(exoPlayer) {
                     val listener = object : Player.Listener {
                         override fun onIsPlayingChanged(playing: Boolean) {
+                            watchTime.onPlayingChanged(playing)
                             viewModel.setPlaying(playing)
                             if (!playing && exoPlayer.playbackState != Player.STATE_ENDED) {
                                 viewModel.setShowOverlay(true)
@@ -302,6 +302,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                             if (state == Player.STATE_READY) {
                                 viewModel.updatePosition(exoPlayer.currentPosition, exoPlayer.duration)
                             } else if (state == Player.STATE_ENDED) {
+                                viewModel.recordUsage(latestVideo, watchTime.takeWatchedMs())
                                 playNext()
                                 viewModel.savePlaybackProgress(0L, exoPlayer.duration)
                                 viewModel.setShowOverlay(true)
@@ -347,17 +348,11 @@ class VideoPlayerActivity : AppCompatActivity() {
                     val observer = LifecycleEventObserver { _, event ->
                         when (event) {
                             Lifecycle.Event.ON_PAUSE -> {
-                                val now = System.currentTimeMillis()
-                                val watchDuration = now - sessionStartTime
-                                viewModel.recordUsage(currentVideo, watchDuration)
-                                sessionStartTime = now
+                                viewModel.recordUsage(latestVideo, watchTime.takeWatchedMs())
 
                                 val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition
                                 viewModel.savePlaybackProgress(posToSave, exoPlayer.duration)
                                 exoPlayer.pause()
-                            }
-                            Lifecycle.Event.ON_RESUME -> {
-                                sessionStartTime = System.currentTimeMillis()
                             }
                             else -> {}
                         }

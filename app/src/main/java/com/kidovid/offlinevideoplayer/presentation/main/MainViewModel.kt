@@ -8,6 +8,7 @@ import com.kidovid.offlinevideoplayer.di.IoDispatcher
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.local.VideoEntity
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
+import com.kidovid.offlinevideoplayer.data.scanner.FREE_VIDEO_LIMIT
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
@@ -139,6 +140,7 @@ class MainViewModel @Inject constructor(
         
         val oldPremium = _uiState.value.isPremium
         val newPremium = settingsManager.isPremium()
+        val foldersChanged = _uiState.value.folders != settingsManager.getRootFolders()
 
         _uiState.update { it.copy(
             themeMode = settingsManager.getThemeMode(),
@@ -159,7 +161,8 @@ class MainViewModel @Inject constructor(
         ) }
 
         // If user just got premium, trigger a scan to unlock all videos
-        if (newPremium && !oldPremium) {
+        // Folders can be added/removed in Settings; resync the library so removed folders disappear.
+        if ((newPremium && !oldPremium) || foldersChanged) {
             refreshScan(showLoading = true)
         }
     }
@@ -263,7 +266,9 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    private fun updateUiWithVideos(allItems: List<VideoItem>) {
+    private fun updateUiWithVideos(dbItems: List<VideoItem>) {
+        // Videos indexed while premium stay in the DB after it lapses; enforce the free cap here too.
+        val allItems = if (_uiState.value.isPremium) dbItems else dbItems.take(FREE_VIDEO_LIMIT)
         val isPremium = _uiState.value.isPremium
         val hiddenFolders = settingsManager.getHiddenFolders()
         val showFavorites = _uiState.value.showFavorites
@@ -329,7 +334,7 @@ class MainViewModel @Inject constructor(
                 categories = finalCategories,
                 allVideos = visibleItems,
                 selectedCategory = newSelected,
-                isLoading = if (!initialLoadDone && allItems.isNotEmpty()) false else current.isLoading,
+                isLoading = if (!initialLoadDone && dbItems.isNotEmpty()) false else current.isLoading,
                 isInitialLoad = false,
                 hiddenFolders = hiddenFolders
             )
@@ -345,6 +350,7 @@ class MainViewModel @Inject constructor(
         scanJob = viewModelScope.launch {
             val folders = _uiState.value.folders
             if (folders.isEmpty()) {
+                videoRepository.scanCategories(context, folders, _uiState.value.isPremium).collect {}
                 _uiState.update { 
                     val favoriteCategoryName = context.getString(R.string.category_favorite)
                     it.copy(

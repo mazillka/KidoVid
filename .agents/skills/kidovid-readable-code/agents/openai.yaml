@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Readable Code"
+  short_description: "Keep KidoVid code easy for humans to read and maintain"
+  default_prompt: "Use $kidovid-readable-code to review and simplify this KidoVid change for readability and maintainability."

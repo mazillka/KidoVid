@@ -35,6 +35,10 @@ interface SettingsManager {
     fun setTodayTimeUsed(millis: Long)
     fun getLastUsageDate(): String
     fun setLastUsageDate(date: String)
+    /** Wall-clock and elapsed-realtime snapshots used to detect clock tampering. */
+    fun getLastSeenWallMillis(): Long
+    fun getLastSeenElapsedMillis(): Long
+    fun setLastSeen(wallMillis: Long, elapsedMillis: Long)
 
     fun getHiddenFolders(): Set<String>
     fun addHiddenFolder(uri: String)

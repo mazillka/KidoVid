@@ -24,6 +24,8 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_DAILY_TIME_LIMIT = "daily_time_limit"
     private val KEY_TODAY_TIME_USED = "today_time_used"
     private val KEY_LAST_USAGE_DATE = "last_usage_date"
+    private val KEY_LAST_SEEN_WALL = "last_seen_wall"
+    private val KEY_LAST_SEEN_ELAPSED = "last_seen_elapsed"
     private val KEY_HIDDEN_FOLDERS = "hidden_folders"
     private val KEY_CATEGORY_IMAGES = "category_images"
 
@@ -162,6 +164,17 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
 
     override fun setLastUsageDate(date: String) {
         getPrefs().edit { putString(KEY_LAST_USAGE_DATE, date) }
+    }
+
+    override fun getLastSeenWallMillis(): Long = getPrefs().getLong(KEY_LAST_SEEN_WALL, 0L)
+
+    override fun getLastSeenElapsedMillis(): Long = getPrefs().getLong(KEY_LAST_SEEN_ELAPSED, 0L)
+
+    override fun setLastSeen(wallMillis: Long, elapsedMillis: Long) {
+        getPrefs().edit {
+            putLong(KEY_LAST_SEEN_WALL, wallMillis)
+            putLong(KEY_LAST_SEEN_ELAPSED, elapsedMillis)
+        }
     }
 
     override fun getHiddenFolders(): Set<String> {

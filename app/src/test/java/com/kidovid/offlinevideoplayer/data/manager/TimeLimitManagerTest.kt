@@ -96,10 +96,55 @@ class TimeLimitManagerTest {
         verify(exactly = 0) { settingsManager.setTodayTimeUsed(any()) }
     }
 
+    private var elapsed = 1_000L
+
     private fun manager() = TimeLimitManager(
         settingsManager = settingsManager,
         nowMillis = { now },
         todayProvider = { today },
-        dispatcher = dispatcher
+        dispatcher = dispatcher,
+        elapsedMillis = { elapsed }
     )
+
+    private fun givenLastSeen(wall: Long, elapsedAtThatTime: Long) {
+        every { settingsManager.getLastSeenWallMillis() } returns wall
+        every { settingsManager.getLastSeenElapsedMillis() } returns elapsedAtThatTime
+    }
+
+    @Test
+    fun `moving the clock backwards to a previous date does not reset usage`() {
+        every { settingsManager.getLastUsageDate() } returns "2026-08-03"
+        givenLastSeen(wall = 100_000L, elapsedAtThatTime = 100_000L)
+        now = 50_000L
+        elapsed = 101_000L
+
+        manager().startTracking()
+
+        verify(exactly = 0) { settingsManager.setTodayTimeUsed(0L) }
+    }
+
+    @Test
+    fun `moving the clock forward a day without real time passing does not reset usage`() {
+        every { settingsManager.getLastUsageDate() } returns "2026-08-01"
+        givenLastSeen(wall = 100_000L, elapsedAtThatTime = 100_000L)
+        now = 100_000L + 24 * 60 * 60 * 1000L
+        elapsed = 101_000L
+
+        manager().startTracking()
+
+        verify(exactly = 0) { settingsManager.setTodayTimeUsed(0L) }
+    }
+
+    @Test
+    fun `a real day passing resets usage`() {
+        every { settingsManager.getLastUsageDate() } returns "2026-08-01"
+        givenLastSeen(wall = 100_000L, elapsedAtThatTime = 100_000L)
+        val oneDay = 24 * 60 * 60 * 1000L
+        now = 100_000L + oneDay
+        elapsed = 100_000L + oneDay
+
+        manager().startTracking()
+
+        verify { settingsManager.setTodayTimeUsed(0L) }
+    }
 }

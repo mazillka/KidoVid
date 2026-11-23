@@ -54,7 +54,7 @@ class VideoRepositoryImplTest {
 
     @Test
     fun `free user cannot add a favorite after reaching the limit`() = runTest {
-        coEvery { videoDao.getFavoriteCount() } returns 3
+        coEvery { videoDao.favoriteIfUnderLimit(any(), any()) } returns 0
 
         val toggled = repository.toggleFavoriteWithLimit(item(isFavorite = false), false, 3)
 

@@ -29,11 +29,13 @@ sealed class ScanUpdate {
     data class CategoryFound(val category: VideoCategory) : ScanUpdate()
 }
 
+/** Max videos shown/indexed without premium. */
+const val FREE_VIDEO_LIMIT = 10
+
 class VideoScanner(
     private val videoDao: VideoDao,
     private val settingsManager: SettingsManager
 ) {
-    private val VIDEO_WITHOUT_PREMIUM = 10
 
     private val PARALLEL_WORKERS = 4
     private val THUMBNAIL_QUALITY = 60
@@ -52,6 +54,8 @@ class VideoScanner(
         Log.d("VideoScanner", "Starting scan for ${rootUris.size} root folders (Premium: $isPremium)")
 
         if (rootUris.isEmpty()) {
+            // Last folder removed: drop everything that was indexed from it.
+            for (chunk in videoDao.getAllPaths().chunked(DB_CHUNK_SIZE)) videoDao.deleteVideosByPaths(chunk)
             emit(ScanUpdate.Progress(0, 0, ""))
             return@flow
         }
@@ -124,7 +128,7 @@ class VideoScanner(
             yield()
             
             // Check non-premium limit AT START OF BATCH
-            if (!isPremium && totalVideosFound >= VIDEO_WITHOUT_PREMIUM) break
+            if (!isPremium && totalVideosFound >= FREE_VIDEO_LIMIT) break
 
             val results = coroutineScope {
                 batch.map { (fileObj, categoryName) ->
@@ -157,7 +161,7 @@ class VideoScanner(
                 if (result == null) continue
                 
                 // Enforce limit INSIDE batch loop too
-                if (!isPremium && totalVideosFound >= VIDEO_WITHOUT_PREMIUM) break
+                if (!isPremium && totalVideosFound >= FREE_VIDEO_LIMIT) break
 
                 val (categoryName, newEntity) = result
                 currentFolderName = categoryName

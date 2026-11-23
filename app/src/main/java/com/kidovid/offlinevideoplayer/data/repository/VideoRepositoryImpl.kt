@@ -93,8 +93,8 @@ class VideoRepositoryImpl @Inject constructor(
     }
 
     override suspend fun toggleFavoriteWithLimit(video: VideoItem, isPremium: Boolean, freeLimit: Int): Boolean {
-        if (!video.isFavorite && !isPremium && videoDao.getFavoriteCount() >= freeLimit) {
-            return false
+        if (!video.isFavorite && !isPremium) {
+            return videoDao.favoriteIfUnderLimit(video.filePath, freeLimit) > 0
         }
         videoDao.updateFavorite(video.filePath, !video.isFavorite)
         return true
