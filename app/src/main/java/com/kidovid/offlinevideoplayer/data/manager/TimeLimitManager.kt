@@ -16,6 +16,8 @@ import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 
 @Singleton
 class TimeLimitManager internal constructor(
@@ -64,7 +66,7 @@ class TimeLimitManager internal constructor(
         trackingJob?.cancel()
         trackingJob = scope.launch {
             while (true) {
-                delay(60000) // Check every minute
+                delay(LIMIT_CHECK_INTERVAL)
                 checkLimit()
             }
         }
@@ -95,7 +97,7 @@ class TimeLimitManager internal constructor(
             return
         }
 
-        val limitMillis = limitMinutes * 60 * 1000L
+        val limitMillis = limitMinutes.minutes.inWholeMilliseconds
         val currentSessionUsed = if (startTime > 0) nowMillis() - startTime else 0L
         val totalUsed = settingsManager.getTodayTimeUsed() + currentSessionUsed
 
@@ -129,7 +131,8 @@ class TimeLimitManager internal constructor(
     }
 
     private companion object {
-        const val DAY_MILLIS = 24 * 60 * 60 * 1000L
-        const val CLOCK_TOLERANCE_MILLIS = 5 * 60 * 1000L
+        val LIMIT_CHECK_INTERVAL = 1.minutes
+        val DAY_MILLIS = 1.days.inWholeMilliseconds
+        val CLOCK_TOLERANCE_MILLIS = 5.minutes.inWholeMilliseconds
     }
 }

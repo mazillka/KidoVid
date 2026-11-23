@@ -111,6 +111,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
+
+/** How long before the sleep timer ends the app warns that it is about to close. */
+private val SLEEP_WARNING_LEAD_MILLIS = 1.minutes.inWholeMilliseconds
+
+/** How long the animated splash screen stays visible. */
+private const val SPLASH_DURATION_MILLIS = 2_500L
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -158,7 +165,7 @@ class MainActivity : AppCompatActivity() {
 
                     val sleepTimerEndTime = androidx.compose.runtime.saveable.rememberSaveable(state.sleepTimer) {
                         if (state.sleepTimer > 0)
-                            System.currentTimeMillis() + state.sleepTimer * 60 * 1000L
+                            System.currentTimeMillis() + state.sleepTimer.minutes.inWholeMilliseconds
                         else 0L
                     }
 
@@ -170,7 +177,7 @@ class MainActivity : AppCompatActivity() {
                                 return@LaunchedEffect
                             }
 
-                            val warningThreshold = 60_000L // 1 minute warning
+                            val warningThreshold = SLEEP_WARNING_LEAD_MILLIS
                             if (remaining > warningThreshold) {
                                 delay(remaining - warningThreshold)
                                 withContext(Dispatchers.Main) {
@@ -704,7 +711,7 @@ fun AnimatedSplashScreen(onAnimationFinished: () -> Unit) {
     )
 
     LaunchedEffect(Unit) {
-        delay(2500) // Show for 2.5 seconds
+        delay(SPLASH_DURATION_MILLIS)
         onAnimationFinished()
     }
 

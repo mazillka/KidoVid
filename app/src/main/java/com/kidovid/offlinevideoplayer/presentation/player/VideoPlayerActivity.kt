@@ -131,6 +131,19 @@ import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
 
+// Playback buffering: videos are local files, so playback can start almost immediately,
+// while the larger min/max buffers absorb slow storage (USB, external SD, SAF).
+private const val MIN_BUFFER_MS = 15_000
+private const val MAX_BUFFER_MS = 30_000
+private const val START_PLAYBACK_BUFFER_MS = 500
+private const val REBUFFER_PLAYBACK_BUFFER_MS = 1_000
+
+/** How often the watched position is saved while a video plays. */
+private const val PROGRESS_SAVE_INTERVAL_MS = 10_000L
+
+/** How long the player controls stay visible without interaction. */
+private const val OVERLAY_AUTO_HIDE_MS = 5_000L
+
 @AndroidEntryPoint
 class VideoPlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
@@ -242,10 +255,10 @@ class VideoPlayerActivity : AppCompatActivity() {
                     // without visibly stuttering mid-playback.
                     val loadControl = DefaultLoadControl.Builder()
                         .setBufferDurationsMs(
-                            /* minBufferMs          */ 15_000,
-                            /* maxBufferMs          */ 30_000,
-                            /* bufferForPlaybackMs  */ 500,
-                            /* bufferForPlaybackAfterRebufferMs */ 1_000
+                            /* minBufferMs          */ MIN_BUFFER_MS,
+                            /* maxBufferMs          */ MAX_BUFFER_MS,
+                            /* bufferForPlaybackMs  */ START_PLAYBACK_BUFFER_MS,
+                            /* bufferForPlaybackAfterRebufferMs */ REBUFFER_PLAYBACK_BUFFER_MS
                         )
                         .setPrioritizeTimeOverSizeThresholds(true)
                         .build()
@@ -318,7 +331,7 @@ class VideoPlayerActivity : AppCompatActivity() {
 
                 LaunchedEffect(exoPlayer, currentVideo.filePath) {
                     while (true) {
-                        delay(10000)
+                        delay(PROGRESS_SAVE_INTERVAL_MS)
                         if (exoPlayer.duration > 0) {
                             val pos = exoPlayer.currentPosition
                             val dur = exoPlayer.duration
@@ -332,7 +345,7 @@ class VideoPlayerActivity : AppCompatActivity() {
 
                 LaunchedEffect(showOverlay, isPlaying, isInteracting) {
                     if (showOverlay && isPlaying && !isInteracting) {
-                        delay(5000)
+                        delay(OVERLAY_AUTO_HIDE_MS)
                         viewModel.setShowOverlay(false)
                     }
                 }
