@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Release Notes"
+  short_description: "Write human-friendly KidoVid release notes"
+  default_prompt: "Use $kidovid-release-notes to write release notes for the next KidoVid release."

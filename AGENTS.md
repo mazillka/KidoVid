@@ -2,6 +2,8 @@
 
 Guidance for AI coding agents (Claude Code, Codex, and others) working in this repository. Task-specific playbooks live in `.agents/skills/` (mirrored for Claude Code in `.claude/skills/`; keep both in sync).
 
+**Releases:** use the `kidovid-release-notes` skill to write human-friendly notes for Play and GitHub.
+
 **Code style:** write code a human can read and maintain. Follow the `kidovid-readable-code` skill on every change, and run `kidovid-pre-commit-verify` before committing.
 
 ## Project
