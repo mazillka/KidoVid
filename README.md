@@ -86,4 +86,4 @@ Continuous integration runs the same checks on every push and pull request to `m
 
 ## License
 
-No license file is included in this repository yet, so all rights are reserved by default. Add a `LICENSE` file to state the terms you want.
+Proprietary software. Copyright © 2026. All rights reserved. This is not open-source software. See [LICENSE](LICENSE) for the terms.
