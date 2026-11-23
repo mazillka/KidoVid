@@ -1,0 +1,4 @@
+interface:
+  display_name: "KidoVid Pre-Commit Verify"
+  short_description: "Run tests, lint, and build before committing KidoVid changes"
+  default_prompt: "Use $kidovid-pre-commit-verify to run the full verification gate for this KidoVid change."
