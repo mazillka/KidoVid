@@ -32,8 +32,9 @@ A lightweight, safe, and easy-to-use Android video player designed for children.
 
 | | Free | Premium |
 |---|---|---|
-| Videos in library | 10 | Unlimited |
-| Favorites | 3 | Unlimited |
+| Videos in library | 50 | Unlimited |
+| Favorites | 10 | Unlimited |
+| Daily screen-time limit | Yes | Yes |
 | Sleep timer | – | Yes |
 | Themes (Dark, Light, OLED) | – | Yes |
 

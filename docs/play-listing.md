@@ -53,7 +53,7 @@ EASY TO SET UP
 3. Hand the device to your child.
 
 FREE AND PREMIUM
-Free: up to 10 videos and 3 favorites.
+Free: up to 50 videos and 10 favorites, plus the daily time limit.
 Premium (one-time purchase, no subscription): unlimited videos and favorites, sleep timer, and Dark, Light and OLED themes.
 
 Works offline. Supports casting with Google Cast.
@@ -101,7 +101,7 @@ FÁCIL DE CONFIGURAR
 3. Entrega el dispositivo a tu hijo.
 
 GRATIS Y PREMIUM
-Gratis: hasta 10 videos y 3 favoritos.
+Gratis: hasta 50 videos y 10 favoritos, además del límite diario de tiempo.
 Premium (compra única, sin suscripción): videos y favoritos ilimitados, temporizador de sueño y temas Oscuro, Claro y OLED.
 
 Funciona sin conexión. Compatible con transmisión mediante Google Cast.
@@ -149,7 +149,7 @@ KidoVid — це простий і яскравий відеоплеєр, ств
 3. Дайте пристрій дитині.
 
 БЕЗКОШТОВНО І PREMIUM
-Безкоштовно: до 10 відео та 3 улюблених.
+Безкоштовно: до 50 відео та 10 улюблених, а також денний ліміт часу.
 Premium (одноразова покупка, без підписки): необмежена кількість відео й улюблених, таймер сну та теми «Темна», «Світла» й OLED.
 
 Працює без інтернету. Підтримує трансляцію через Google Cast.
@@ -197,7 +197,7 @@ KidoVid — простой и яркий видеоплеер, созданны�
 3. Отдайте устройство ребёнку.
 
 БЕСПЛАТНО И PREMIUM
-Бесплатно: до 10 видео и 3 избранных.
+Бесплатно: до 50 видео и 10 избранных, а также дневной лимит времени.
 Premium (разовая покупка, без подписки): неограниченное количество видео и избранного, таймер сна и темы «Тёмная», «Светлая» и OLED.
 
 Работает без интернета. Поддерживает трансляцию через Google Cast.
