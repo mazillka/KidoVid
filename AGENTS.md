@@ -22,6 +22,9 @@ Windows: use `gradlew.bat`. CI (`.github/workflows/android.yml`) runs on JDK 21 
 ./gradlew.bat :app:assembleDevRelease     # release APK, dev flavor (minified, R8)
 ./gradlew.bat :app:assembleProdRelease    # release APK, prod flavor (Play Store build)
 
+# Static analysis (findings already in app/detekt-baseline.xml are ignored)
+./gradlew.bat :app:detekt
+
 # Unit tests (JVM, no emulator needed)
 ./gradlew.bat :app:testDevDebugUnitTest
 ./gradlew.bat :app:testDevDebugUnitTest --tests "com.kidovid.offlinevideoplayer.presentation.player.VideoPlayerViewModelTest"
@@ -33,7 +36,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"   # PowerShell pat
 
 There are two product flavors (dimension `"version"`): `prod` and `dev` (`dev` adds `.dev` to the applicationId and sets `BuildConfig.IS_TEST_MODE = true`). Most local iteration should target the `dev` flavor so it can be installed alongside a Play Store `prod` build.
 
-No lint/ktlint/detekt config beyond Android Lint; `lintVital<Variant>` runs automatically as part of `assemble<Variant>Release` and will fail the build on lint errors (not just warnings).
+Static analysis: `:app:detekt` (default rules plus `app/detekt-baseline.xml` for existing findings) and Android Lint; `lintVital<Variant>` runs automatically as part of `assemble<Variant>Release` and will fail the build on lint errors (not just warnings).
 
 ## Architecture
 

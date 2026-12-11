@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.symbol.processor)
     alias(libs.plugins.hilt.android)
+    alias(libs.plugins.detekt)
     id("kotlin-parcelize")
 }
 
@@ -30,6 +31,13 @@ base {
 // Room writes a schema JSON per database version here so migrations can be tested against it.
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Static analysis. Existing findings are recorded in detekt-baseline.xml, so only new problems fail the build.
+detekt {
+    buildUponDefaultConfig = true
+    baseline = file("detekt-baseline.xml")
+    source.setFrom("src/main/java", "src/test/java")
 }
 
 android {

@@ -12,7 +12,7 @@ Release builds run `lintVital` and fail on lint *errors*, so check lint locally 
 Run in one Gradle invocation from the repo root:
 
 ```powershell
-.\gradlew.bat :app:testDevDebugUnitTest :app:lintDevDebug :app:assembleDevDebug -q
+.\gradlew.bat :app:detekt :app:testDevDebugUnitTest :app:lintDevDebug :app:assembleDevDebug -q
 ```
 
 Then run the repo checks (the same ones CI runs in `repo-checks.yml`):

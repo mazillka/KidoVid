@@ -1,0 +1,163 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:MainScreen.kt:@Composable fun MainScreen</ID>
+    <ID>CyclomaticComplexMethod:ParentalLockDialog.kt:@Composable fun ParentalLockDialog</ID>
+    <ID>CyclomaticComplexMethod:ParentalLockDialog.kt:@Composable private fun ProblemAndAnswer</ID>
+    <ID>CyclomaticComplexMethod:SettingsVisibilitySection.kt:@Composable fun VisibilityManagementSection</ID>
+    <ID>CyclomaticComplexMethod:TopBar.kt:@Composable fun CategoryChip</ID>
+    <ID>CyclomaticComplexMethod:TopBar.kt:fun getCategoryIcon: ImageVector</ID>
+    <ID>CyclomaticComplexMethod:VideoOverlay.kt:@OptIn(UnstableApi::class, ExperimentalFoundationApi::class) @Composable fun AnimatedVisibilityScope.VideoOverlay</ID>
+    <ID>CyclomaticComplexMethod:VideoPlayerActivity.kt:VideoPlayerActivity$@OptIn(UnstableApi::class) @Suppress("DEPRECATION", "UNCHECKED_CAST") override fun onCreate</ID>
+    <ID>FunctionNaming:MainComponents.kt:@Composable fun AnimatedSplashScreen</ID>
+    <ID>FunctionNaming:MainComponents.kt:@Composable fun TimeLimitScreen</ID>
+    <ID>FunctionNaming:MainComponents.kt:@Composable fun VerticalScrollbar</ID>
+    <ID>FunctionNaming:MainScreen.kt:@Composable fun MainScreen</ID>
+    <ID>FunctionNaming:MainScreen.kt:@Preview(showBackground = true, name = "Main Activity Preview") @Composable fun MainActivityPreview</ID>
+    <ID>FunctionNaming:ParentPinDialog.kt:@Composable fun ParentPinDialog</ID>
+    <ID>FunctionNaming:ParentalLockDialog.kt:@Composable fun NumberPadView</ID>
+    <ID>FunctionNaming:ParentalLockDialog.kt:@Composable fun ParentalLockDialog</ID>
+    <ID>FunctionNaming:ParentalLockDialog.kt:@Composable private fun ProblemAndAnswer</ID>
+    <ID>FunctionNaming:ParentalLockDialog.kt:@Preview(showBackground = true, name = "NumberPad - Phone") @Composable fun NumberPadPhonePreview</ID>
+    <ID>FunctionNaming:ParentalLockDialog.kt:@Preview(showBackground = true, name = "Parental Lock - Tablet", widthDp = 1280, heightDp = 800) @Composable fun ParentalLockTabletPreview</ID>
+    <ID>FunctionNaming:SettingsComponents.kt:@Composable fun SettingRow</ID>
+    <ID>FunctionNaming:SettingsComponents.kt:@Composable fun SettingsGroup</ID>
+    <ID>FunctionNaming:SettingsComponents.kt:@Composable fun SwitchSettingRow</ID>
+    <ID>FunctionNaming:SettingsComponents.kt:@Composable fun ThemeSelectionRow</ID>
+    <ID>FunctionNaming:SettingsComponents.kt:@Composable fun ValueStepper</ID>
+    <ID>FunctionNaming:SettingsLibrarySections.kt:@Composable fun StorageOptimizationOption</ID>
+    <ID>FunctionNaming:SettingsLibrarySections.kt:@Composable fun UsageStatisticsSection</ID>
+    <ID>FunctionNaming:SettingsLibrarySections.kt:@Composable fun VideoFoldersSection</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
+    <ID>FunctionNaming:SettingsVisibilitySection.kt:@Composable fun VisibilityManagementSection</ID>
+    <ID>FunctionNaming:Theme.kt:@Composable fun KidsFriendlyVideoPlayerTheme</ID>
+    <ID>FunctionNaming:TopBar.kt:@Composable fun CategoryChip</ID>
+    <ID>FunctionNaming:TopBar.kt:@Composable fun KidsTopBar</ID>
+    <ID>FunctionNaming:VideoCard.kt:@Composable fun VideoCard</ID>
+    <ID>FunctionNaming:VideoOverlay.kt:@OptIn(UnstableApi::class) @Composable fun LandscapePlaylistItem</ID>
+    <ID>FunctionNaming:VideoOverlay.kt:@OptIn(UnstableApi::class, ExperimentalFoundationApi::class) @Composable fun AnimatedVisibilityScope.VideoOverlay</ID>
+    <ID>FunctionNaming:VideoPlayerActivity.kt:@Preview(showBackground = true, name = "Landscape Video Player Preview", widthDp = 800, heightDp = 400) @Composable fun VideoPlayerLandscapePreview</ID>
+    <ID>LongMethod:MainActivity.kt:MainActivity$override fun onCreate</ID>
+    <ID>LongMethod:MainScreen.kt:@Composable fun MainScreen</ID>
+    <ID>LongMethod:ParentalLockDialog.kt:@Composable fun ParentalLockDialog</ID>
+    <ID>LongMethod:SettingsActivity.kt:SettingsActivity$override fun onCreate</ID>
+    <ID>LongMethod:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
+    <ID>LongMethod:SettingsVisibilitySection.kt:@Composable fun VisibilityManagementSection</ID>
+    <ID>LongMethod:TopBar.kt:@Composable fun KidsTopBar</ID>
+    <ID>LongMethod:VideoCard.kt:@Composable fun VideoCard</ID>
+    <ID>LongMethod:VideoOverlay.kt:@OptIn(UnstableApi::class) @Composable fun LandscapePlaylistItem</ID>
+    <ID>LongMethod:VideoOverlay.kt:@OptIn(UnstableApi::class, ExperimentalFoundationApi::class) @Composable fun AnimatedVisibilityScope.VideoOverlay</ID>
+    <ID>LongMethod:VideoPlayerActivity.kt:VideoPlayerActivity$@OptIn(UnstableApi::class) @Suppress("DEPRECATION", "UNCHECKED_CAST") override fun onCreate</ID>
+    <ID>MagicNumber:App.kt:App$0.15</ID>
+    <ID>MagicNumber:App.kt:App$100L</ID>
+    <ID>MagicNumber:App.kt:App$1024</ID>
+    <ID>MagicNumber:App.kt:App$3</ID>
+    <ID>MagicNumber:SettingsComponents.kt:0.8f</ID>
+    <ID>MagicNumber:SettingsVisibilitySection.kt:0.6f</ID>
+    <ID>MagicNumber:SettingsVisibilitySection.kt:0.7f</ID>
+    <ID>MagicNumber:UsageManager.kt:UsageManager$1000</ID>
+    <ID>MagicNumber:VideoCard.kt:0.05f</ID>
+    <ID>MagicNumber:VideoCard.kt:0xFFFFD700</ID>
+    <ID>MagicNumber:VideoCard.kt:16f</ID>
+    <ID>MagicNumber:VideoCard.kt:9f</ID>
+    <ID>MagicNumber:VideoOverlay.kt:0xFFFFD700</ID>
+    <ID>MagicNumber:VideoOverlay.kt:16f</ID>
+    <ID>MagicNumber:VideoOverlay.kt:9f</ID>
+    <ID>MagicNumber:VideoPlayerActivity.kt:VideoPlayerActivity$0.01f</ID>
+    <ID>MaxLineLength:FakeSharedPreferences.kt:FakeSharedPreferences$override fun registerOnSharedPreferenceChangeListener</ID>
+    <ID>MaxLineLength:FakeSharedPreferences.kt:FakeSharedPreferences$override fun unregisterOnSharedPreferenceChangeListener</ID>
+    <ID>MaxLineLength:MainScreen.kt:if</ID>
+    <ID>MaxLineLength:MainViewModel.kt:MainUiState$val userAgeStatus: com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus = com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus.NOT_APPLICABLE</ID>
+    <ID>MaxLineLength:MainViewModel.kt:MainViewModel$if</ID>
+    <ID>MaxLineLength:ParentalLockDialog.kt:ProblemAndAnswer(problem, input, lockoutSeconds, isLandscape = false, askForPin = parentPinHash != null)</ID>
+    <ID>MaxLineLength:ParentalLockDialog.kt:ProblemAndAnswer(problem, input, lockoutSeconds, isLandscape = true, askForPin = parentPinHash != null)</ID>
+    <ID>MaxLineLength:SettingsComponents.kt:Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)</ID>
+    <ID>MaxLineLength:SettingsComponents.kt:Text(stringResource(R.string.label_theme), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)</ID>
+    <ID>MaxLineLength:SettingsComponents.kt:Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))</ID>
+    <ID>MaxLineLength:SettingsComponents.kt:color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface</ID>
+    <ID>MaxLineLength:SettingsComponents.kt:color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Icon(Icons.Default.Add, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Icon(Icons.Default.Delete, stringResource(R.string.content_desc_remove), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Row</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text("${stat.playCount} plays • ${formatDuration(context, stat.totalDuration)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text(folderName, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text(formatDuration(context, stat.totalDuration), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text(stat.categoryName, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text(stat.videoTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text(stringResource(R.string.button_add_folder), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text(stringResource(R.string.label_cache_usage, formattedSize), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text(stringResource(R.string.label_clear_cache), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text(stringResource(R.string.stats_by_category), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:SettingsLibrarySections.kt:Text(stringResource(R.string.stats_most_played), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt:Icon(Icons.Default.Delete, stringResource(R.string.content_desc_remove), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))</ID>
+    <ID>MaxLineLength:SettingsScreen.kt:Text(name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt:Text(stringResource(if (state.hasParentPin) R.string.button_remove_pin else R.string.button_set_pin))</ID>
+    <ID>MaxLineLength:SettingsScreen.kt:TextButton</ID>
+    <ID>MaxLineLength:SettingsScreen.kt:stringResource(if (image == null) R.string.button_choose_image else R.string.button_change_image)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt:stringResource(if (state.isRegeneratingThumbnails) R.string.label_regenerating_thumbnails else R.string.label_regenerate_thumbnails)</ID>
+    <ID>MaxLineLength:SettingsVisibilitySection.kt:color = if (video.isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface</ID>
+    <ID>MaxLineLength:TopBar.kt:lowerName.contains("cartoon") || lowerName.contains("show") || lowerName.contains("movie") -&gt; Icons.Rounded.Movie</ID>
+    <ID>MaxLineLength:TopBar.kt:lowerName.contains("explore") || lowerName.contains("world") || lowerName.contains("nature") -&gt; Icons.Rounded.Explore</ID>
+    <ID>MaxLineLength:TopBar.kt:lowerName.contains("learn") || lowerName.contains("abc") || lowerName.contains("school") -&gt; Icons.Rounded.Lightbulb</ID>
+    <ID>MaxLineLength:UiExtensions.kt:window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES</ID>
+    <ID>MaxLineLength:UsageManager.kt:UsageManager$suspend</ID>
+    <ID>MaxLineLength:VideoDatabase.kt:UsageDao$@Query("SELECT categoryName, SUM(durationWatched) as totalDuration FROM usage_stats GROUP BY categoryName ORDER BY totalDuration DESC")</ID>
+    <ID>MaxLineLength:VideoDatabase.kt:UsageDao$@Query("SELECT filePath, videoTitle, categoryName, SUM(durationWatched) as totalDuration, COUNT(*) as playCount FROM usage_stats GROUP BY filePath ORDER BY totalDuration DESC LIMIT :limit")</ID>
+    <ID>MaxLineLength:VideoOverlay.kt:contentDescription = stringResource(if (isPlaying) R.string.content_desc_pause else R.string.content_desc_play)</ID>
+    <ID>MaxLineLength:VideoPlayerActivity.kt:VideoPlayerActivity$Toast.makeText(context, resources.getString(R.string.toast_screen_locked), Toast.LENGTH_SHORT).show()</ID>
+    <ID>MaxLineLength:VideoPlayerActivity.kt:VideoPlayerActivity$animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioLowBouncy)</ID>
+    <ID>MaxLineLength:VideoPlayerActivity.kt:VideoPlayerActivity$enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeIn()</ID>
+    <ID>MaxLineLength:VideoPlayerActivity.kt:VideoPlayerActivity$exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut()</ID>
+    <ID>MaxLineLength:VideoPlayerActivity.kt:VideoPlayerActivity$val posToSave = if (exoPlayer.playbackState == Player.STATE_ENDED) 0L else exoPlayer.currentPosition</ID>
+    <ID>MaxLineLength:VideoPlayerActivity.kt:VideoPlayerActivity$window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES</ID>
+    <ID>MaxLineLength:VideoPlayerViewModel.kt:VideoPlayerViewModel$_uiState.update { it.copy(currentVideo = updatedVideo, isFavorite = updatedVideo.isFavorite, currentPosition = updatedVideo.lastPosition) }</ID>
+    <ID>MaxLineLength:VideoRepositoryImplQueriesTest.kt:VideoRepositoryImplQueriesTest$repository.insertVideo(VideoItem(filePath = "new", title = "New", thumbnail = "", duration = 1L, folderPath = "f", categoryName = "c"))</ID>
+    <ID>MaxLineLength:VideoScanner.kt:VideoScanner$if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP</ID>
+    <ID>MaxLineLength:VideoScanner.kt:VideoScanner$private</ID>
+    <ID>MaxLineLength:VideoScanner.kt:VideoScanner$retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, THUMBNAIL_MAX_WIDTH_PX, THUMBNAIL_MAX_HEIGHT_PX)</ID>
+    <ID>MaxLineLength:VideoScanner.kt:VideoScanner$val (duration, thumbnailPath) = extractDurationAndThumbnail(context, file.uri, file.path, isRandom, uniqueThumbName)</ID>
+    <ID>MaxLineLength:VideoScanner.kt:VideoScanner$val file = File(context.cacheDir, "$THUMBNAIL_FILE_PREFIX${videoPath.hashCode()}$suffix$THUMBNAIL_FILE_EXTENSION")</ID>
+    <ID>MaxLineLength:VideoScannerScanTest.kt:VideoScannerScanTest$entity(file, lastModified = file.lastModified() - 1, isFavorite = true, isHidden = true, lastPosition = 1_234L)</ID>
+    <ID>ReturnCount:ParentPin.kt:ParentPin$fun matches: Boolean</ID>
+    <ID>ReturnCount:ParentPin.kt:ParentPin$private fun fromHex: ByteArray?</ID>
+    <ID>ReturnCount:TimeLimitManager.kt:TimeLimitManager$private fun dayChangeIsTrusted: Boolean</ID>
+    <ID>ReturnCount:VideoScanner.kt:VideoScanner$private fun pickFrame: Bitmap?</ID>
+    <ID>SwallowedException:VideoScanner.kt:VideoScanner$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AgeSignalsManagerImpl.kt:AgeSignalsManagerImpl$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MainActivity.kt:MainActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SettingsActivity.kt:SettingsActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPlayerActivity.kt:VideoPlayerActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoScanner.kt:VideoScanner$e: Exception</ID>
+    <ID>TooManyFunctions:MainViewModel.kt:MainViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:SettingsManager.kt:SettingsManager : TimeLimitStore</ID>
+    <ID>TooManyFunctions:SettingsManagerImpl.kt:SettingsManagerImpl : SettingsManager</ID>
+    <ID>TooManyFunctions:SettingsViewModel.kt:SettingsViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:VideoDatabase.kt:VideoDao</ID>
+    <ID>TooManyFunctions:VideoRepository.kt:VideoRepository</ID>
+    <ID>TooManyFunctions:VideoRepositoryImpl.kt:VideoRepositoryImpl : VideoRepository</ID>
+    <ID>TooManyFunctions:VideoScanner.kt:VideoScanner</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_AUTOPLAY_NEXT = "autoplay_next"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_CATEGORY_IMAGES = "category_images"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_DAILY_TIME_LIMIT = "daily_time_limit"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_GRID_COLUMNS_LANDSCAPE = "grid_columns_landscape"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_GRID_COLUMNS_PORTRAIT = "grid_columns_portrait"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_HIDDEN_FOLDERS = "hidden_folders"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_LAST_SEEN_ELAPSED = "last_seen_elapsed"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_LAST_SEEN_WALL = "last_seen_wall"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_LAST_USAGE_DATE = "last_usage_date"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_PARENT_PIN_HASH = "parent_pin_hash"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_RANDOM_PREVIEWS = "random_previews"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_ROOT_FOLDERS = "root_folders"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_SHOW_CAST = "show_cast"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_SHOW_FAVORITES = "show_favorites"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_SHOW_LOCK = "show_lock"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_SHOW_PLAYER_ARROWS = "show_player_arrows"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_SLEEP_TIMER = "sleep_timer_minutes"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_STICKY_TOP_BAR = "sticky_top_bar"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_THEME_MODE = "theme_mode"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val KEY_TODAY_TIME_USED = "today_time_used"</ID>
+    <ID>VariableNaming:SettingsManagerImpl.kt:SettingsManagerImpl$private val PREFS_NAME = "settings_prefs"</ID>
+  </CurrentIssues>
+</SmellBaseline>

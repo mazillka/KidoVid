@@ -34,8 +34,8 @@ jobs:
         run: chmod +x gradlew
 
       # Same gate as the kidovid-pre-commit-verify skill.
-      - name: Unit tests, Android Lint and debug build
-        run: ./gradlew testDevDebugUnitTest lintDevDebug assembleDevDebug --stacktrace
+      - name: Static analysis, unit tests, Android Lint and debug build
+        run: ./gradlew detekt testDevDebugUnitTest lintDevDebug assembleDevDebug --stacktrace
 
       # Catches R8/minify and lintVital problems before a release tag does.
       - name: Release build (unsigned)

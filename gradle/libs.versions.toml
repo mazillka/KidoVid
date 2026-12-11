@@ -14,6 +14,7 @@ material = "1.14.0"
 room = "2.8.5"
 work = "2.12.0"
 ksp = "2.3.15"
+detekt = "2.0.0-alpha.8"
 hilt = "2.61"
 hiltWork = "1.4.0"
 playAgeSignals = "0.0.6"
@@ -79,4 +80,5 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-symbol-processor = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
