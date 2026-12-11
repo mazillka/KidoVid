@@ -43,6 +43,7 @@ class VideoPlayerViewModelTest {
         settingsManager,
         progressManager,
         usageManager,
+        PlaybackQueue(),
         testDispatcher
     )
 
@@ -223,4 +224,17 @@ class VideoPlayerViewModelTest {
         folderPath = "folder",
         categoryName = "Learning"
     )
+
+    @Test
+    fun `a fresh start takes the video and playlist from the playback queue`() = runTest(testDispatcher) {
+        val queue = PlaybackQueue().apply { set(second, listOf(first, second)) }
+        coEvery { videoRepository.getVideosByPaths(any()) } returns listOf(first, second)
+        val viewModel = VideoPlayerViewModel(
+            SavedStateHandle(), videoRepository, settingsManager, progressManager, usageManager, queue, testDispatcher
+        )
+        advanceUntilIdle()
+
+        assertEquals(second.filePath, viewModel.uiState.value.currentVideo?.filePath)
+        assertEquals(listOf(first.filePath, second.filePath), viewModel.uiState.value.playlist.map { it.filePath })
+    }
 }

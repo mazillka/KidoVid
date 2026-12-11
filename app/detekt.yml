@@ -1,0 +1,12 @@
+# Adjustments on top of detekt's defaults (buildUponDefaultConfig = true).
+naming:
+  FunctionNaming:
+    # Composable functions are named like types (UpperCamelCase) by convention.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+style:
+  MagicNumber:
+    ignoreAnnotated: ['Composable', 'Preview']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true

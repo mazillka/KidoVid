@@ -22,7 +22,11 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kidovid.offlinevideoplayer.R
-import com.kidovid.offlinevideoplayer.presentation.settings.SettingsActivity
+import com.kidovid.offlinevideoplayer.presentation.navigation.AppNavHost
+import com.kidovid.offlinevideoplayer.presentation.player.PlaybackQueue
+import com.google.android.gms.cast.framework.CastContext
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.kidovid.offlinevideoplayer.presentation.util.hideSystemBars
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
@@ -39,12 +43,13 @@ import androidx.compose.runtime.setValue
 /** How long before the sleep timer ends the app warns that it is about to close. */
 private val SLEEP_WARNING_LEAD_MILLIS = 1.minutes.inWholeMilliseconds
 
-/** How long the animated splash screen stays visible. */
-
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var timeLimitManager: TimeLimitManager
+
+    @Inject
+    lateinit var playbackQueue: PlaybackQueue
 
     private val viewModel: MainViewModel by viewModels()
 
@@ -52,145 +57,35 @@ class MainActivity : AppCompatActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
+        // Initialize CastContext to avoid a crash on first use of the player's MediaRouteButton.
+        try {
+            CastContext.getSharedInstance(this)
+        } catch (e: Exception) {
+            Log.e("MainActivity", "CastContext initialization failed", e)
+        }
+
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
 
         setContent {
-            val context = LocalContext.current
-            val resources = LocalResources.current
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val isTimeLimitReached by timeLimitManager.isTimeLimitReached.collectAsStateWithLifecycle()
 
-            val currentTheme = state.themeMode
-            
-            KidsFriendlyVideoPlayerTheme(themeMode = currentTheme) {
+            splashScreen.setKeepOnScreenCondition { false }
+
+            KidsFriendlyVideoPlayerTheme(themeMode = state.themeMode) {
                 if (isTimeLimitReached) {
                     TimeLimitScreen()
                 } else {
-                    var hasPermission by remember {
-                        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            Manifest.permission.READ_MEDIA_VIDEO
-                        } else {
-                            Manifest.permission.READ_EXTERNAL_STORAGE
-                        }
-                        androidx.compose.runtime.mutableStateOf(
-                            ContextCompat.checkSelfPermission(
-                                context,
-                                permission
-                            ) == PackageManager.PERMISSION_GRANTED
-                        )
-                    }
-
-                    val sleepTimerEndTime = androidx.compose.runtime.saveable.rememberSaveable(state.sleepTimer) {
-                        if (state.sleepTimer > 0)
-                            System.currentTimeMillis() + state.sleepTimer.minutes.inWholeMilliseconds
-                        else 0L
-                    }
-
-                    LaunchedEffect(sleepTimerEndTime) {
-                        if (sleepTimerEndTime > 0L) {
-                            val remaining = sleepTimerEndTime - System.currentTimeMillis()
-                            if (remaining <= 0L) {
-                                finish()
-                                return@LaunchedEffect
-                            }
-
-                            val warningThreshold = SLEEP_WARNING_LEAD_MILLIS
-                            if (remaining > warningThreshold) {
-                                delay(remaining - warningThreshold)
-                                withContext(Dispatchers.Main) {
-                                    Toast.makeText(
-                                        context,
-                                        resources.getString(R.string.sleep_timer_warning),
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                }
-                                delay(warningThreshold)
-                            } else {
-                                delay(remaining)
-                            }
-                            finish()
-                        }
-                    }
-
-                    val folderPickerLauncher = rememberLauncherForActivityResult(
-                        ActivityResultContracts.OpenDocumentTree()
-                    ) { uri: Uri? ->
-                        uri?.let { treeUri ->
-                            try {
-                                context.contentResolver.takePersistableUriPermission(
-                                    treeUri,
-                                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                )
-                                viewModel.addFolder(treeUri.toString())
-                            } catch (e: Exception) {
-                                Log.e("KidsVideoPlayer", "Failed to add folder", e)
-                            }
-                        }
-                    }
-
-                    val permissionLauncher = rememberLauncherForActivityResult(
-                        ActivityResultContracts.RequestPermission()
-                    ) { isGranted ->
-                        hasPermission = isGranted
-                        viewModel.setPermissionGranted(isGranted)
-                        try {
-                            folderPickerLauncher.launch(null)
-                        } catch (e: Exception) {
-                            Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
-                            Toast.makeText(context, R.string.file_picker_not_found, Toast.LENGTH_LONG)
-                                .show()
-                        }
-                    }
-
-                    LaunchedEffect(hasPermission) {
-                        viewModel.setPermissionGranted(hasPermission)
-                    }
-
-                    splashScreen.setKeepOnScreenCondition { false }
-
-                    MainScreen(
-                        state = state,
-                        hasPermission = hasPermission,
-                        onPermissionLaunch = {
-                            val permission =
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    Manifest.permission.READ_MEDIA_VIDEO
-                                } else {
-                                    Manifest.permission.READ_EXTERNAL_STORAGE
-                                }
-                            permissionLauncher.launch(permission)
-                        },
-                        onFolderPickerLaunch = {
-                            try {
-                                folderPickerLauncher.launch(null)
-                            } catch (e: Exception) {
-                                Log.e("KidsVideoPlayer", "Failed to launch folder picker", e)
-                                Toast.makeText(
-                                    context,
-                                    R.string.file_picker_not_found,
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        },
-                        onShowSettings = {
-                            startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
-                        },
-                        onCategorySelected = { viewModel.selectCategory(it) },
-                        onShowLock = { viewModel.setShowLock(it) },
-                        onRefresh = { viewModel.rescan() },
-                        onClearLoading = { viewModel.clearLoading() },
-                        onSplashFinished = { viewModel.onSplashFinished() },
-                        onFavoriteToggle = { viewModel.toggleFavorite(it) }
+                    SleepTimerEffect(minutes = state.sleepTimer, onTimerEnded = { finish() })
+                    AppNavHost(
+                        mainViewModel = viewModel,
+                        playbackQueue = playbackQueue,
+                        timeLimitManager = timeLimitManager
                     )
                 }
             }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        viewModel.refreshProgress()
     }
 
     override fun onStart() {
@@ -209,5 +104,27 @@ class MainActivity : AppCompatActivity() {
             hideSystemBars()
         }
     }
+}
 
+/** Closes the app after [minutes] of use, with a warning a minute before. Does nothing when the timer is off. */
+@Composable
+private fun SleepTimerEffect(minutes: Int, onTimerEnded: () -> Unit) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val endTime = rememberSaveable(minutes) {
+        if (minutes > 0) System.currentTimeMillis() + minutes.minutes.inWholeMilliseconds else 0L
+    }
+
+    LaunchedEffect(endTime) {
+        if (endTime <= 0L) return@LaunchedEffect
+        val remaining = endTime - System.currentTimeMillis()
+        if (remaining > SLEEP_WARNING_LEAD_MILLIS) {
+            delay(remaining - SLEEP_WARNING_LEAD_MILLIS)
+            Toast.makeText(context, resources.getString(R.string.sleep_timer_warning), Toast.LENGTH_LONG).show()
+            delay(SLEEP_WARNING_LEAD_MILLIS)
+        } else if (remaining > 0L) {
+            delay(remaining)
+        }
+        onTimerEnded()
+    }
 }

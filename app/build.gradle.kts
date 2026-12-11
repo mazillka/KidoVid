@@ -42,6 +42,7 @@ baselineProfile {
 // Static analysis. Existing findings are recorded in detekt-baseline.xml, so only new problems fail the build.
 detekt {
     buildUponDefaultConfig = true
+    config.setFrom("detekt.yml")
     baseline = file("detekt-baseline.xml")
     source.setFrom("src/main/java", "src/test/java")
 }
@@ -148,6 +149,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.navigation.compose)
     baselineProfile(project(":baselineprofile"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.work.runtime.ktx)

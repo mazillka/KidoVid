@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kidovid.offlinevideoplayer.R
+import com.kidovid.offlinevideoplayer.presentation.util.focusHighlight
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 
 @Composable
@@ -103,7 +104,7 @@ fun KidsTopBar(
                     onClick = onRefreshClicked,
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f),
-                    modifier = Modifier.size(buttonSize)
+                    modifier = Modifier.focusHighlight(CircleShape).size(buttonSize)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -125,7 +126,7 @@ fun KidsTopBar(
                     onClick = onSettingsClicked,
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f),
-                    modifier = Modifier.size(settingsSize)
+                    modifier = Modifier.focusHighlight(CircleShape).size(settingsSize)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -155,9 +156,11 @@ fun CategoryChip(
     
     val cornerRadius = if (isTablet) 12.dp else 16.dp
     
+    val chipShape = RoundedCornerShape(if (isLandscape) 12.dp else cornerRadius)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(if (isLandscape) 12.dp else cornerRadius),
+        modifier = Modifier.focusHighlight(chipShape),
+        shape = chipShape,
         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
         tonalElevation = if (isSelected) 8.dp else 2.dp,
         shadowElevation = if (isSelected) 4.dp else 1.dp

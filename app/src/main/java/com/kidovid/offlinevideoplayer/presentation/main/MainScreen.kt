@@ -80,6 +80,7 @@ fun MainScreen(
     onRefresh: () -> Unit = {},
     onClearLoading: () -> Unit,
     onSplashFinished: () -> Unit,
+    onPlayVideo: (VideoItem, List<VideoItem>) -> Unit,
     onFavoriteToggle: (VideoItem) -> Unit
 ) {
     val configuration = LocalConfiguration.current
@@ -245,7 +246,7 @@ fun MainScreen(
                                 ) { video ->
                                     VideoCard(
                                         video = video,
-                                        getPlaylist = getPlaylist,
+                                        onClick = { onPlayVideo(video, getPlaylist()) },
                                         showFavorites = state.showFavorites,
                                         modifier = Modifier.fillMaxWidth(),
                                         onFavoriteToggle = {
@@ -416,6 +417,7 @@ fun MainActivityPreview() {
         onShowLock = {},
         onClearLoading = {},
         onSplashFinished = {},
+        onPlayVideo = { _, _ -> },
         onFavoriteToggle = {}
     )
 }

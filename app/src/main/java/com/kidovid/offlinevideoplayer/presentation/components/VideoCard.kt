@@ -56,9 +56,9 @@ import coil3.request.bitmapConfig
 import coil3.size.Precision
 import coil3.size.Size
 import com.kidovid.offlinevideoplayer.R
+import com.kidovid.offlinevideoplayer.presentation.util.focusHighlight
 import com.kidovid.offlinevideoplayer.data.local.VideoDatabase
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
-import com.kidovid.offlinevideoplayer.presentation.player.VideoPlayerActivity
 import com.kidovid.offlinevideoplayer.ui.theme.KidsRed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,10 +67,9 @@ import kotlinx.coroutines.withContext
 @Composable
 fun VideoCard(
     video: VideoItem,
-    getPlaylist: () -> List<VideoItem>,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showFavorites: Boolean = true,
-    onClickOverride: (() -> Unit)? = null,
     onFavoriteToggle: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -109,23 +108,11 @@ fun VideoCard(
                 scaleY = scale,
                 rotationZ = rotation
             )
+            .focusHighlight(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null
-            ) {
-                if (onClickOverride != null) {
-                    onClickOverride()
-                } else {
-                    val intent = Intent(context, VideoPlayerActivity::class.java).apply {
-                        putExtra("video", video)
-                        val playlist = getPlaylist()
-                        if (playlist.isNotEmpty()) {
-                            putStringArrayListExtra("playlist_paths", ArrayList(playlist.map { it.filePath }))
-                        }
-                    }
-                    context.startActivity(intent)
-                }
-            }
+            ) { onClick() }
     ) {
         Card(
             modifier = Modifier

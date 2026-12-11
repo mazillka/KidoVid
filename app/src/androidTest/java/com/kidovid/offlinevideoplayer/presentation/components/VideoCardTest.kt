@@ -62,9 +62,8 @@ class VideoCardTest {
             KidsFriendlyVideoPlayerTheme {
                 VideoCard(
                     video = video,
-                    getPlaylist = { listOf(video) },
                     showFavorites = showFavorites,
-                    onClickOverride = onClick,
+                    onClick = onClick,
                     onFavoriteToggle = onFavorite
                 )
             }

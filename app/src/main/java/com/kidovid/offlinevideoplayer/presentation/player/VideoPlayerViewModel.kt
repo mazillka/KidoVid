@@ -42,10 +42,12 @@ class VideoPlayerViewModel @Inject constructor(
     private val settingsManager: SettingsManager,
     private val progressManager: ProgressManager,
     private val usageManager: UsageManager,
+    private val playbackQueue: PlaybackQueue,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
-    private val initialVideo: VideoItem? = savedStateHandle["video"]
+    // Saved state wins (the screen is being restored); otherwise this is a fresh start from the queue.
+    private val initialVideo: VideoItem? = savedStateHandle["video"] ?: playbackQueue.video
 
     private val _uiState = MutableStateFlow(
         PlayerUiState(
@@ -63,6 +65,7 @@ class VideoPlayerViewModel @Inject constructor(
 
     init {
         val playlistPaths: ArrayList<String>? = savedStateHandle["playlist_paths"]
+            ?: ArrayList(playbackQueue.playlistPaths).also { savedStateHandle["playlist_paths"] = it }
 
         viewModelScope.launch {
             if (initialVideo != null) {
