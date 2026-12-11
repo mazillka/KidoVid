@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "KidoVid"
 include(":app")
+include(":baselineprofile")

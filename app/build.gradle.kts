@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.symbol.processor)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.baselineprofile)
     id("kotlin-parcelize")
 }
 
@@ -31,6 +32,11 @@ base {
 // Room writes a schema JSON per database version here so migrations can be tested against it.
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Measured startup profile, regenerated with: ./gradlew :app:generateBaselineProfile (needs a device or emulator).
+baselineProfile {
+    mergeIntoMain = true
 }
 
 // Static analysis. Existing findings are recorded in detekt-baseline.xml, so only new problems fail the build.
@@ -141,6 +147,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.androidx.compose.bom))
