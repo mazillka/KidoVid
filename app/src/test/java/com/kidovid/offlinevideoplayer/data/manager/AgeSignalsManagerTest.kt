@@ -1,89 +1,122 @@
 package com.kidovid.offlinevideoplayer.data.manager
 
-import com.google.android.play.agesignals.AgeSignalsManager as PlayAgeSignalsManager
+import android.content.Context
+import com.google.android.gms.tasks.Task
+import com.google.android.play.agesignals.AgeSignalsManagerFactory
 import com.google.android.play.agesignals.AgeSignalsResult
 import com.google.android.play.agesignals.model.SignificantChangeStatus
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
+import com.google.android.play.agesignals.AgeSignalsManager as PlayAgeSignalsManager
 
-@OptIn(ExperimentalCoroutinesApi::class)
+/** Runs the real [AgeSignalsManagerImpl]; only the Play SDK underneath it is faked. */
 class AgeSignalsManagerTest {
 
-    @Test
-    fun `mapping APPROVED with age 18 should return VERIFIED_ADULT`() {
-        val result = mockk<AgeSignalsResult>()
-        every { result.significantChangeStatus() } returns SignificantChangeStatus.APPROVED
-        every { result.ageLower() } returns 18
-        every { result.ageUpper() } returns null
+    private val task = mockk<Task<AgeSignalsResult>>()
+    private lateinit var manager: AgeSignalsManagerImpl
 
-        val status = mapStatus(result)
-        assertEquals(UserAgeStatus.VERIFIED_ADULT, status)
+    @Before
+    fun setUp() {
+        mockkStatic(AgeSignalsManagerFactory::class)
+        mockkStatic("kotlinx.coroutines.tasks.TasksKt")
+        val playManager = mockk<PlayAgeSignalsManager>()
+        every { playManager.checkAgeSignals(any()) } returns task
+        every { AgeSignalsManagerFactory.create(any()) } returns playManager
+        manager = AgeSignalsManagerImpl(mockk<Context>(relaxed = true))
+    }
+
+    @After
+    fun tearDown() = unmockkAll()
+
+    private fun playReturns(status: Int, lower: Int?, upper: Int?) {
+        val result = mockk<AgeSignalsResult>()
+        every { result.significantChangeStatus() } returns status
+        every { result.ageLower() } returns lower
+        every { result.ageUpper() } returns upper
+        coEvery { task.await() } returns result
     }
 
     @Test
-    fun `mapping APPROVED with age 13 should return CHILD`() {
-        val result = mockk<AgeSignalsResult>()
-        every { result.significantChangeStatus() } returns SignificantChangeStatus.APPROVED
-        every { result.ageLower() } returns 13
-        every { result.ageUpper() } returns 15
-
-        val status = mapStatus(result)
-        assertEquals(UserAgeStatus.CHILD, status)
+    fun `starts as not applicable before any refresh`() {
+        assertEquals(UserAgeStatus.NOT_APPLICABLE, manager.ageSignalInfo.value.status)
     }
 
     @Test
-    fun `mapping PENDING should return CHILD`() {
-        val result = mockk<AgeSignalsResult>()
-        every { result.significantChangeStatus() } returns SignificantChangeStatus.PENDING
-        every { result.ageLower() } returns 10
-        every { result.ageUpper() } returns 12
+    fun `approved adult is verified adult and keeps the age range`() = runTest {
+        playReturns(SignificantChangeStatus.APPROVED, lower = 18, upper = null)
 
-        val status = mapStatus(result)
-        assertEquals(UserAgeStatus.CHILD, status)
+        manager.refreshAgeSignals()
+
+        val info = manager.ageSignalInfo.value
+        assertEquals(UserAgeStatus.VERIFIED_ADULT, info.status)
+        assertEquals(18, info.ageLower)
+        assertNull(info.ageUpper)
+        assertNull(info.error)
     }
 
     @Test
-    fun `mapping DECLINED should return CHILD`() {
-        val result = mockk<AgeSignalsResult>()
-        every { result.significantChangeStatus() } returns SignificantChangeStatus.DECLINED
-        every { result.ageLower() } returns 10
-        every { result.ageUpper() } returns 12
+    fun `approved under 18 is a child`() = runTest {
+        playReturns(SignificantChangeStatus.APPROVED, lower = 13, upper = 15)
 
-        val status = mapStatus(result)
-        assertEquals(UserAgeStatus.CHILD, status)
+        manager.refreshAgeSignals()
+
+        assertEquals(UserAgeStatus.CHILD, manager.ageSignalInfo.value.status)
     }
 
     @Test
-    fun `mapping UNSPECIFIED should return UNKNOWN_NEED_VERIFICATION`() {
-        val result = mockk<AgeSignalsResult>()
-        every { result.significantChangeStatus() } returns SignificantChangeStatus.UNSPECIFIED
-        every { result.ageLower() } returns null
-        every { result.ageUpper() } returns null
+    fun `approved without an age is a child`() = runTest {
+        playReturns(SignificantChangeStatus.APPROVED, lower = null, upper = null)
 
-        val status = mapStatus(result)
-        assertEquals(UserAgeStatus.UNKNOWN_NEED_VERIFICATION, status)
+        manager.refreshAgeSignals()
+
+        assertEquals(UserAgeStatus.CHILD, manager.ageSignalInfo.value.status)
     }
 
-    // Helper to test mapping logic since the manager call involves Task.await() which is harder to mock.
-    // Mirrors AgeSignalsManagerImpl.refreshAgeSignals()'s mapping.
-    private fun mapStatus(result: AgeSignalsResult): UserAgeStatus {
-        return when (result.significantChangeStatus()) {
-            SignificantChangeStatus.APPROVED -> {
-                val lower = result.ageLower()
-                if (lower != null && lower >= 18) {
-                    UserAgeStatus.VERIFIED_ADULT
-                } else {
-                    UserAgeStatus.CHILD
-                }
-            }
-            SignificantChangeStatus.PENDING,
-            SignificantChangeStatus.DECLINED -> UserAgeStatus.CHILD
-            SignificantChangeStatus.UNSPECIFIED -> UserAgeStatus.UNKNOWN_NEED_VERIFICATION
-            else -> UserAgeStatus.NOT_APPLICABLE
+    @Test
+    fun `pending and declined stay restricted as child`() = runTest {
+        for (status in listOf(SignificantChangeStatus.PENDING, SignificantChangeStatus.DECLINED)) {
+            playReturns(status, lower = 10, upper = 12)
+            manager.refreshAgeSignals()
+            assertEquals("status $status", UserAgeStatus.CHILD, manager.ageSignalInfo.value.status)
         }
+    }
+
+    @Test
+    fun `unspecified needs verification`() = runTest {
+        playReturns(SignificantChangeStatus.UNSPECIFIED, lower = null, upper = null)
+
+        manager.refreshAgeSignals()
+
+        assertEquals(UserAgeStatus.UNKNOWN_NEED_VERIFICATION, manager.ageSignalInfo.value.status)
+    }
+
+    @Test
+    fun `unknown status code is not applicable`() = runTest {
+        playReturns(status = -1, lower = null, upper = null)
+
+        manager.refreshAgeSignals()
+
+        assertEquals(UserAgeStatus.NOT_APPLICABLE, manager.ageSignalInfo.value.status)
+    }
+
+    @Test
+    fun `a failing play call is reported as not applicable with the error message`() = runTest {
+        coEvery { task.await() } throws IllegalStateException("no play services")
+
+        manager.refreshAgeSignals()
+
+        val info = manager.ageSignalInfo.value
+        assertEquals(UserAgeStatus.NOT_APPLICABLE, info.status)
+        assertEquals("no play services", info.error)
     }
 }
