@@ -1,8 +1,8 @@
 # Kids Friendly Video Player
 
-[![Android CI](https://github.com/mazillka/kids-friendly-video-player/actions/workflows/android.yml/badge.svg)](https://github.com/mazillka/kids-friendly-video-player/actions/workflows/android.yml)
+[![Android CI](https://github.com/mazillka/KidoVid/actions/workflows/android.yml/badge.svg)](https://github.com/mazillka/KidoVid/actions/workflows/android.yml)
 
-**Website:** https://mazillka.github.io/kids-friendly-video-player/
+**Website:** https://mazillka.github.io/KidoVid/
 
 A lightweight, safe, and easy-to-use Android video player designed for children. It gives kids a simple, colorful way to browse and watch **local, offline** videos while parents stay in control.
 
@@ -34,7 +34,7 @@ A lightweight, safe, and easy-to-use Android video player designed for children.
 
 Every feature is free for everyone: unlimited videos and favorites, the daily screen-time limit, the sleep timer and the Dark, Light and OLED themes. No ads, no purchases. If you enjoy it, you can [support development on Ko-fi](https://ko-fi.com/mazillka).
 
-The [privacy policy](https://mazillka.github.io/kids-friendly-video-player/privacy-policy/) says exactly what the app does and does not collect.
+The [privacy policy](https://mazillka.github.io/KidoVid/privacy-policy/) says exactly what the app does and does not collect.
 
 <p align="center">
   <img src="docs/screenshots/settings-tools.jpg" alt="Settings: category images and cache tools" width="30%">
