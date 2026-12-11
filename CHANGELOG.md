@@ -13,7 +13,9 @@ All notable changes are listed here, newest first. Versions use the build number
 - `THIRD_PARTY_NOTICES.md` lists the libraries bundled in the app and their licenses.
 
 ### Changed
-- More generous free tier: 50 videos (was 10) and 10 favorites (was 3). The daily screen-time limit is now free. Premium still unlocks unlimited videos and favorites, the sleep timer, and the themes.
+- The app is now completely free. Unlimited videos and favorites, the sleep timer and the Dark, Light and OLED themes are unlocked for everyone, and the Premium card is gone from Settings.
+- The privacy policy now lives in this repository under `docs/privacy-policy/` (published with GitHub Pages) and no longer mentions purchases.
+- The Play listing text mentions the optional Ko-fi donation link.
 - Removed unused resources and cleaned most lint warnings (75 down to 12).
 - Internal cleanup: the video scanner is split into small steps with no duplicated file handling, and timing and size numbers have names.
 

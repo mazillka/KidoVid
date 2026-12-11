@@ -8,7 +8,7 @@ Guidance for AI coding agents (Claude Code, Codex, and others) working in this r
 
 ## Project
 
-Kids Friendly Video Player (`com.kidovid.offlinevideoplayer`) — an Android app for browsing and playing local/offline video files with a kid-safe UI and parental controls (folder-scoped library, parental lock, daily time limits, hidden folders/videos, premium tier via Play Billing).
+Kids Friendly Video Player (`com.kidovid.offlinevideoplayer`) — an Android app for browsing and playing local/offline video files with a kid-safe UI and parental controls (folder-scoped library, parental lock, daily time limits, hidden folders/videos, fully free; the old premium tier is unlocked for everyone, with leftover Play Billing code).
 
 Single Gradle module: `:app`. Kotlin + Jetpack Compose, Hilt for DI, Room for persistence, Media3/ExoPlayer for playback, Coil for thumbnails.
 
@@ -41,7 +41,7 @@ Package root: `com.kidovid.offlinevideoplayer`, under `app/src/main/java/com/kid
 
 - **`presentation/main`** — `MainActivity` + `MainViewModel`. The home screen: video grid grouped into categories (folders become categories), permission/folder-picker flow, sleep timer, parental gate entry point, Play Age Signals gating for content visibility.
 - **`presentation/player`** — `VideoPlayerActivity` + `VideoPlayerViewModel`. ExoPlayer-based playback screen. Receives the `VideoItem` to play and a `playlist_paths` list via Activity Intent extras, which `SavedStateHandle` picks up automatically (see gotcha below).
-- **`presentation/settings`** — `SettingsActivity` + `SettingsViewModel`. Folder management, premium upsell/restore, usage stats, feature toggles.
+- **`presentation/settings`** — `SettingsActivity` + `SettingsViewModel`. Folder management, usage stats, feature toggles.
 - **`presentation/components`** — shared Compose UI: `VideoCard`, `VideoOverlay`, `ParentalLockDialog` (math-problem gate with escalating lockout), `KidsTopBar`.
 - **`presentation/util`** — small cross-Activity extensions (`hideSystemBars()`, `showFavoriteLimitReachedToast()`) shared by `MainActivity` and `VideoPlayerActivity`.
 - **`data/local`** — `VideoDatabase` (Room): `VideoEntity` (`videos` table) and `UsageEntity` (`usage_stats` table) plus their DAOs, all in one file. Migrations are defined inline in `VideoDatabase.getDatabase()`.
@@ -50,7 +50,7 @@ Package root: `com.kidovid.offlinevideoplayer`, under `app/src/main/java/com/kid
 - **`data/manager`** — singletons for cross-cutting concerns: `SettingsManager`/Impl (SharedPreferences-backed settings/folders), `ProgressManager` (per-video playback position), `UsageManager` (watch-history writes), `TimeLimitManager` (daily screen-time tracking, ref-counts concurrent foreground Activities via `startTracking()`/`stopTracking()`), `BillingManager` (Play Billing; premium status is trusted client-side only — no server-side purchase verification), `AgeSignalsManager`/Impl (Play Age Signals API).
 - **`domain/model`** — `VideoItem` (`@Parcelize` data class passed between Activities), `VideoCategory`.
 - **`di`** — Hilt modules (`AppModule`).
-- **`ui/theme`** — `KidsFriendlyVideoPlayerTheme` with `ThemeMode` (`COLOR`, `DARK`, `LIGHT`, `OLED` — non-`COLOR` themes are premium-gated).
+- **`ui/theme`** — `KidsFriendlyVideoPlayerTheme` with `ThemeMode` (`COLOR`, `DARK`, `LIGHT`, `OLED` — all themes are available because `SettingsManager.isPremium()` always returns `true`).
 - **`App.kt`** — `@HiltAndroidApp` Application; also implements `Configuration.Provider` for Hilt-injected `WorkManager` workers (the manifest disables WorkManager's default auto-initializer accordingly — see `AndroidManifest.xml`'s `androidx.startup.InitializationProvider` override) and `ImageLoaderFactory` for Coil (video-frame thumbnails, disk+memory cache tuned in `App.kt`).
 
 ### Gotchas specific to this codebase

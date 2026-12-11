@@ -28,15 +28,11 @@ A lightweight, safe, and easy-to-use Android video player designed for children.
 - **Reactive scanning:** the library refreshes when folders change, with a progress indicator. Removing a folder removes its videos.
 - **Languages:** English, Spanish, Ukrainian, and Russian.
 
-### Free vs. Premium
+### Completely free
 
-| | Free | Premium |
-|---|---|---|
-| Videos in library | 50 | Unlimited |
-| Favorites | 10 | Unlimited |
-| Daily screen-time limit | Yes | Yes |
-| Sleep timer | – | Yes |
-| Themes (Dark, Light, OLED) | – | Yes |
+Every feature is free for everyone: unlimited videos and favorites, the daily screen-time limit, the sleep timer and the Dark, Light and OLED themes. No ads, no purchases. If you enjoy it, you can [support development on Ko-fi](https://ko-fi.com/mazillka).
+
+The [privacy policy](https://mazillka.github.io/kids-friendly-video-player/privacy-policy/) says exactly what the app does and does not collect.
 
 <p align="center">
   <img src="docs/screenshots/settings-tools.jpg" alt="Settings: category images and cache tools" width="30%">
@@ -50,7 +46,7 @@ A lightweight, safe, and easy-to-use Android video player designed for children.
 - **Thumbnails:** `MediaMetadataRetriever` with multi-frame sampling and brightness analysis, loaded with Coil.
 - **Architecture:** MVVM. Compose UI → Hilt `ViewModel`s → repositories → Room and managers, using Coroutines and `StateFlow`.
 - **Dependency injection:** Hilt.
-- **Billing and age signals:** Google Play Billing and the Play Age Signals API.
+- **Age signals:** the Play Age Signals API. Google Play Billing code remains from the old Premium tier but is no longer used.
 
 See [AGENTS.md](AGENTS.md) for a package-by-package architecture guide and codebase gotchas.
 
