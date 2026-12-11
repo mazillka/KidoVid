@@ -23,8 +23,3 @@ fun Activity.hideSystemBars() {
         window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
     }
 }
-
-/** Shown wherever a non-premium user hits the free-tier favorites cap. */
-fun Context.showFavoriteLimitReachedToast() {
-    Toast.makeText(this, R.string.premium_limit_favorites, Toast.LENGTH_LONG).show()
-}

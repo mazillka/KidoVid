@@ -17,14 +17,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class PlayerUiState(
     val currentVideo: VideoItem? = null,
     val playlist: List<VideoItem> = emptyList(),
     val isFavorite: Boolean = false,
-    val isPremium: Boolean = false,
     val isPlaying: Boolean = true,
     val showOverlay: Boolean = false,
     val isLocked: Boolean = false,
@@ -103,22 +101,16 @@ class VideoPlayerViewModel @Inject constructor(
         }
     }
 
-    fun toggleFavorite(video: VideoItem, onLimitReached: () -> Unit) {
+    fun toggleFavorite(video: VideoItem) {
         viewModelScope.launch(ioDispatcher) {
-            val toggled = videoRepository.toggleFavoriteWithLimit(video, settingsManager.isPremium())
-            if (!toggled) {
-                withContext(Dispatchers.Main) {
-                    onLimitReached()
-                }
-            } else {
-                _uiState.update { current ->
-                    if (current.currentVideo?.filePath == video.filePath) {
-                        current.copy(
-                            isFavorite = !video.isFavorite,
-                            currentVideo = current.currentVideo.copy(isFavorite = !video.isFavorite)
-                        )
-                    } else current
-                }
+            videoRepository.toggleFavorite(video)
+            _uiState.update { current ->
+                if (current.currentVideo?.filePath == video.filePath) {
+                    current.copy(
+                        isFavorite = !video.isFavorite,
+                        currentVideo = current.currentVideo.copy(isFavorite = !video.isFavorite)
+                    )
+                } else current
             }
         }
     }

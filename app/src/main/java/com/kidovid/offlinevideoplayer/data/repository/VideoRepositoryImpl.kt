@@ -92,12 +92,8 @@ class VideoRepositoryImpl @Inject constructor(
         videoDao.updateFavorite(filePath, isFavorite)
     }
 
-    override suspend fun toggleFavoriteWithLimit(video: VideoItem, isPremium: Boolean, freeLimit: Int): Boolean {
-        if (!video.isFavorite && !isPremium) {
-            return videoDao.favoriteIfUnderLimit(video.filePath, freeLimit) > 0
-        }
+    override suspend fun toggleFavorite(video: VideoItem) {
         videoDao.updateFavorite(video.filePath, !video.isFavorite)
-        return true
     }
 
     override suspend fun updateProgress(filePath: String, position: Long, duration: Long) {
@@ -140,10 +136,9 @@ class VideoRepositoryImpl @Inject constructor(
     override fun scanCategories(
         context: Context,
         folders: Set<String>,
-        isPremium: Boolean,
         forceRegenerate: Boolean
     ): Flow<ScanUpdate> {
-        return videoScanner.scanCategories(context, folders, isPremium, forceRegenerate)
+        return videoScanner.scanCategories(context, folders, forceRegenerate)
     }
 
     override suspend fun getThumbnailCacheSize(context: Context): Long {

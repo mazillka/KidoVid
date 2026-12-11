@@ -98,7 +98,6 @@ fun AnimatedVisibilityScope.VideoOverlay(
     onVideoSelected: (VideoItem) -> Unit = {},
     isLocked: Boolean = false,
     onLockClick: () -> Unit = {},
-    isPremium: Boolean = false,
     showFavorites: Boolean = true,
     showCast: Boolean = true,
     showLock: Boolean = true

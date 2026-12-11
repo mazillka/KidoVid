@@ -86,10 +86,6 @@ interface VideoDao {
     @Query("UPDATE videos SET isFavorite = :isFavorite WHERE filePath = :filePath")
     suspend fun updateFavorite(filePath: String, isFavorite: Boolean)
 
-    // Single statement, so the limit check and the write can't interleave with another tap.
-    @Query("UPDATE videos SET isFavorite = 1 WHERE filePath = :filePath AND (SELECT COUNT(*) FROM videos WHERE isFavorite = 1) < :limit")
-    suspend fun favoriteIfUnderLimit(filePath: String, limit: Int): Int
-
     @Query("UPDATE videos SET isHidden = :isHidden WHERE filePath = :filePath")
     suspend fun updateHidden(filePath: String, isHidden: Boolean)
 

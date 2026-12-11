@@ -63,7 +63,6 @@ class VideoCardTest {
                 VideoCard(
                     video = video,
                     getPlaylist = { listOf(video) },
-                    isPremium = false,
                     showFavorites = showFavorites,
                     onClickOverride = onClick,
                     onFavoriteToggle = onFavorite

@@ -90,7 +90,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import com.kidovid.offlinevideoplayer.R
-import com.kidovid.offlinevideoplayer.data.manager.BillingManager
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.presentation.components.KidsTopBar
@@ -98,7 +97,6 @@ import com.kidovid.offlinevideoplayer.presentation.components.ParentalLockDialog
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
 import com.kidovid.offlinevideoplayer.presentation.settings.SettingsActivity
 import com.kidovid.offlinevideoplayer.presentation.util.hideSystemBars
-import com.kidovid.offlinevideoplayer.presentation.util.showFavoriteLimitReachedToast
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
 import com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus
 import com.kidovid.offlinevideoplayer.ui.theme.DarkBackground
@@ -122,9 +120,6 @@ private const val SPLASH_DURATION_MILLIS = 2_500L
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject
-    lateinit var billingManager: BillingManager
-
-    @Inject
     lateinit var timeLimitManager: TimeLimitManager
 
     private val viewModel: MainViewModel by viewModels()
@@ -140,10 +135,9 @@ class MainActivity : AppCompatActivity() {
             val context = LocalContext.current
             val resources = LocalResources.current
             val state by viewModel.uiState.collectAsState()
-            val isPremiumOwned by billingManager.isPremiumOwned.collectAsState()
             val isTimeLimitReached by timeLimitManager.isTimeLimitReached.collectAsState()
 
-            val currentTheme = if (state.isPremium) state.themeMode else ThemeMode.COLOR
+            val currentTheme = state.themeMode
             
             KidsFriendlyVideoPlayerTheme(themeMode = currentTheme) {
                 if (isTimeLimitReached) {
@@ -229,14 +223,6 @@ class MainActivity : AppCompatActivity() {
                         viewModel.setPermissionGranted(hasPermission)
                     }
 
-                    LaunchedEffect(isPremiumOwned) {
-                        if (isPremiumOwned && !state.isPremium) {
-                            viewModel.setPremium(true)
-                        } else if (!isPremiumOwned && state.isPremium && !com.kidovid.offlinevideoplayer.BuildConfig.IS_TEST_MODE) {
-                            viewModel.setPremium(false)
-                        }
-                    }
-
                     splashScreen.setKeepOnScreenCondition { false }
 
                     MainScreen(
@@ -271,9 +257,7 @@ class MainActivity : AppCompatActivity() {
                         onRefresh = { viewModel.rescan() },
                         onClearLoading = { viewModel.clearLoading() },
                         onSplashFinished = { viewModel.onSplashFinished() },
-                        onFavoriteToggle = { video, onLimitReached -> 
-                            viewModel.toggleFavorite(video, onLimitReached)
-                        }
+                        onFavoriteToggle = { viewModel.toggleFavorite(it) }
                     )
                 }
             }
@@ -393,7 +377,7 @@ fun MainScreen(
     onRefresh: () -> Unit = {},
     onClearLoading: () -> Unit,
     onSplashFinished: () -> Unit,
-    onFavoriteToggle: (VideoItem, () -> Unit) -> Unit
+    onFavoriteToggle: (VideoItem) -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -559,13 +543,10 @@ fun MainScreen(
                                     VideoCard(
                                         video = video,
                                         getPlaylist = getPlaylist,
-                                        isPremium = state.isPremium,
                                         showFavorites = state.showFavorites,
                                         modifier = Modifier.fillMaxWidth(),
                                         onFavoriteToggle = {
-                                            onFavoriteToggle(video) {
-                                                context.showFavoriteLimitReachedToast()
-                                            }
+                                            onFavoriteToggle(video)
                                             scope.launch {
                                                 snackbarHostState.currentSnackbarData?.dismiss()
                                                 snackbarHostState.showSnackbar(
@@ -786,6 +767,6 @@ fun MainActivityPreview() {
         onShowLock = {},
         onClearLoading = {},
         onSplashFinished = {},
-        onFavoriteToggle = { _, _ -> }
+        onFavoriteToggle = {}
     )
 }

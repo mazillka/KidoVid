@@ -2,7 +2,6 @@
     <string name="sleep_timer_warning">Temporizador de sueño: la app se cerrará en 1 minuto</string>
     <string name="category_favorite">Favoritos</string>
     <string name="no_folders_added">No se han añadido carpetas. Ve a configuración para añadir carpetas de videos.</string>
-    <string name="premium_limit_favorites">Los usuarios sin Premium solo pueden tener 3 videos favoritos. Actualiza a Premium para añadir más.</string>
     <string name="added_to_favorite">Añadido a favoritos</string>
     <string name="removed_from_favorite">Eliminado de favoritos</string>
     <string name="file_picker_not_found">No se encontró el selector de archivos del sistema en este dispositivo</string>
@@ -20,17 +19,10 @@
     <string name="subtitle_landscape">(Horizontal)</string>
     <string name="time_format">%1$d:%2$02d</string>
     <string name="math_problem">%1$d × %2$d = ?</string>
-    <string name="premium_feature_unlimited_videos">Biblioteca de videos ilimitada (límite gratuito: %1$d)</string>
-    <string name="premium_feature_unlimited_favorites">Videos favoritos ilimitados (límite gratuito: %1$d)</string>
-    <string name="premium_feature_sleep_timer">Acceso al Temporizador de Sueño</string>
-    <string name="premium_feature_themes">Temas Premium Exclusivos</string>
-    <string name="button_unlock_premium">Desbloquear Funciones Premium</string>
-    <string name="button_restore_purchase">Restaurar Compra</string>
     <string name="label_sleep_timer">Temporizador de Sueño</string>
     <string name="subtitle_sleep_timer">Cerrar la app automáticamente</string>
     <string name="sleep_timer_off">Desactivado</string>
     <string name="label_theme">Tema</string>
-    <string name="premium_theme_toast">Los temas Premium son solo para usuarios Premium</string>
     <string name="unknown_folder">Carpeta Desconocida</string>
     <string name="content_desc_remove">Eliminar</string>
     <string name="button_add_folder">Añadir Carpeta</string>
@@ -94,12 +86,8 @@
     <string name="label_no_stats">Aún no hay datos de uso. ¡Mira algunos videos!</string>
     <string name="label_clear_stats">Borrar Estadísticas</string>
     <string name="section_parental_controls">Control Parental</string>
-    <string name="premium_active">PREMIUM ACTIVO</string>
-    <string name="thank_you_premium">¡Gracias por apoyar a KidoVid!</string>
-    <string name="get_premium_access">OBTENER ACCESO PREMIUM</string>
     <string name="stats_by_category">Por Categoría</string>
     <string name="stats_most_played">Más Reproducidos</string>
-    <string name="checking_purchases">Comprobando compras anteriores…</string>
     <string name="section_category_images">Imágenes de categorías</string>
     <string name="button_choose_image">Elegir</string>
     <string name="button_change_image">Cambiar</string>
@@ -113,5 +101,4 @@
     <string name="content_desc_next">Video siguiente</string>
     <string name="content_desc_play">Reproducir</string>
     <string name="content_desc_pause">Pausar</string>
-    <string name="content_desc_premium_feature">Función Premium</string>
 </resources>

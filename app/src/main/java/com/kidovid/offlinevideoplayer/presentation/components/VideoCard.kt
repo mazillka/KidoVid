@@ -69,7 +69,6 @@ fun VideoCard(
     video: VideoItem,
     getPlaylist: () -> List<VideoItem>,
     modifier: Modifier = Modifier,
-    isPremium: Boolean,
     showFavorites: Boolean = true,
     onClickOverride: (() -> Unit)? = null,
     onFavoriteToggle: (() -> Unit)? = null

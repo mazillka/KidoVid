@@ -10,8 +10,6 @@ import com.kidovid.offlinevideoplayer.data.local.VideoEntity
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
 import com.kidovid.offlinevideoplayer.data.scanner.VideoScanner
-import com.kidovid.offlinevideoplayer.domain.model.FREE_FAVORITE_LIMIT
-import com.kidovid.offlinevideoplayer.domain.model.FREE_VIDEO_LIMIT
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
@@ -37,7 +35,6 @@ data class MainUiState(
     val allVideos: List<VideoItem> = emptyList(),
     val selectedCategory: VideoCategory? = null,
     val showLock: Boolean = false,
-    val isPremium: Boolean = false,
     val randomPreviews: Boolean = false,
     val scanProcessed: Int = 0,
     val scanTotal: Int = 0,
@@ -71,25 +68,25 @@ class MainViewModel @Inject constructor(
 ) : AndroidViewModel(application) {
     private val context get() = getApplication<Application>()
 
-    private val _uiState = MutableStateFlow(
-        MainUiState(
-            themeMode = settingsManager.getThemeMode(),
-            folders = settingsManager.getRootFolders(),
-            isPremium = settingsManager.isPremium(),
-            randomPreviews = settingsManager.isRandomPreviewsEnabled(),
-            sleepTimer = settingsManager.getSleepTimer(),
-            showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
-            gridColumnsPortrait = settingsManager.getGridColumnsPortrait(),
-            gridColumnsLandscape = settingsManager.getGridColumnsLandscape(),
-            stickyTopBar = settingsManager.isStickyTopBarEnabled(),
-            showFavorites = settingsManager.isShowFavoritesEnabled(),
-            showCast = settingsManager.isShowCastEnabled(),
-            showLockSetting = settingsManager.isShowLockEnabled(),
-            dailyTimeLimit = settingsManager.getDailyTimeLimit(),
-            hiddenFolders = settingsManager.getHiddenFolders(),
-            categoryImages = settingsManager.getCategoryImages()
-        )
+    /** Copies every user-configurable setting from [settingsManager] into this state. */
+    private fun MainUiState.withCurrentSettings() = copy(
+        themeMode = settingsManager.getThemeMode(),
+        folders = settingsManager.getRootFolders(),
+        randomPreviews = settingsManager.isRandomPreviewsEnabled(),
+        sleepTimer = settingsManager.getSleepTimer(),
+        showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
+        gridColumnsPortrait = settingsManager.getGridColumnsPortrait(),
+        gridColumnsLandscape = settingsManager.getGridColumnsLandscape(),
+        stickyTopBar = settingsManager.isStickyTopBarEnabled(),
+        showFavorites = settingsManager.isShowFavoritesEnabled(),
+        showCast = settingsManager.isShowCastEnabled(),
+        showLockSetting = settingsManager.isShowLockEnabled(),
+        dailyTimeLimit = settingsManager.getDailyTimeLimit(),
+        hiddenFolders = settingsManager.getHiddenFolders(),
+        categoryImages = settingsManager.getCategoryImages()
     )
+
+    private val _uiState = MutableStateFlow(MainUiState().withCurrentSettings())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     private val _hiddenFolders = MutableStateFlow(settingsManager.getHiddenFolders())
@@ -130,40 +127,14 @@ class MainViewModel @Inject constructor(
         refreshScan(showLoading = true)
     }
 
-    fun setPremium(isPremium: Boolean) {
-        settingsManager.setPremium(isPremium)
-        refreshSettings()
-    }
-
     fun refreshSettings() {
-        val hiddenFolders = settingsManager.getHiddenFolders()
-        _hiddenFolders.value = hiddenFolders
-        
-        val oldPremium = _uiState.value.isPremium
-        val newPremium = settingsManager.isPremium()
+        _hiddenFolders.value = settingsManager.getHiddenFolders()
         val foldersChanged = _uiState.value.folders != settingsManager.getRootFolders()
 
-        _uiState.update { it.copy(
-            themeMode = settingsManager.getThemeMode(),
-            folders = settingsManager.getRootFolders(),
-            isPremium = newPremium,
-            randomPreviews = settingsManager.isRandomPreviewsEnabled(),
-            sleepTimer = settingsManager.getSleepTimer(),
-            showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
-            gridColumnsPortrait = settingsManager.getGridColumnsPortrait(),
-            gridColumnsLandscape = settingsManager.getGridColumnsLandscape(),
-            stickyTopBar = settingsManager.isStickyTopBarEnabled(),
-            showFavorites = settingsManager.isShowFavoritesEnabled(),
-            showCast = settingsManager.isShowCastEnabled(),
-            showLockSetting = settingsManager.isShowLockEnabled(),
-            dailyTimeLimit = settingsManager.getDailyTimeLimit(),
-            hiddenFolders = hiddenFolders,
-            categoryImages = settingsManager.getCategoryImages()
-        ) }
+        _uiState.update { it.withCurrentSettings() }
 
-        // If user just got premium, trigger a scan to unlock all videos
         // Folders can be added/removed in Settings; resync the library so removed folders disappear.
-        if ((newPremium && !oldPremium) || foldersChanged) {
+        if (foldersChanged) {
             refreshScan(showLoading = true)
         }
     }
@@ -197,7 +168,6 @@ class MainViewModel @Inject constructor(
 
     private data class StructureContext(
         val showFavorites: Boolean,
-        val isPremium: Boolean,
         val hiddenFolders: Set<String>
     )
 
@@ -256,24 +226,17 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun toggleFavorite(video: VideoItem, onLimitReached: () -> Unit) {
+    fun toggleFavorite(video: VideoItem) {
         viewModelScope.launch(ioDispatcher) {
-            val toggled = videoRepository.toggleFavoriteWithLimit(video, _uiState.value.isPremium)
-            if (!toggled) {
-                withContext(Dispatchers.Main) {
-                    onLimitReached()
-                }
-            }
+            videoRepository.toggleFavorite(video)
         }
     }
 
     private fun updateUiWithVideos(dbItems: List<VideoItem>) {
-        // Videos indexed while premium stay in the DB after it lapses; enforce the free cap here too.
-        val allItems = if (_uiState.value.isPremium) dbItems else dbItems.take(FREE_VIDEO_LIMIT)
-        val isPremium = _uiState.value.isPremium
+        val allItems = dbItems
         val hiddenFolders = settingsManager.getHiddenFolders()
         val showFavorites = _uiState.value.showFavorites
-        val structureContext = StructureContext(showFavorites, isPremium, hiddenFolders)
+        val structureContext = StructureContext(showFavorites, hiddenFolders)
 
         val newStructureKeys = allItems.associate {
             it.filePath to VideoStructureKey(it.categoryName, it.isFavorite, it.isHidden, it.folderPath)
@@ -298,12 +261,11 @@ class MainViewModel @Inject constructor(
             visibleItems = allItems.filter { !it.isHidden && !hiddenFolders.contains(it.folderPath) }
 
             val favorites = if (showFavorites) visibleItems.filter { it.isFavorite } else emptyList()
-            val favoritesToDisplay = if (!isPremium) favorites.take(FREE_FAVORITE_LIMIT) else favorites
 
-            val favoriteCategory = if (showFavorites && favoritesToDisplay.isNotEmpty()) {
+            val favoriteCategory = if (showFavorites && favorites.isNotEmpty()) {
                 VideoCategory(
                     name = favoriteCategoryName,
-                    videos = favoritesToDisplay
+                    videos = favorites
                 )
             } else null
 
@@ -351,7 +313,7 @@ class MainViewModel @Inject constructor(
         scanJob = viewModelScope.launch {
             val folders = _uiState.value.folders
             if (folders.isEmpty()) {
-                videoRepository.scanCategories(context, folders, _uiState.value.isPremium).collect {}
+                videoRepository.scanCategories(context, folders).collect {}
                 _uiState.update { 
                     val favoriteCategoryName = context.getString(R.string.category_favorite)
                     it.copy(
@@ -379,7 +341,7 @@ class MainViewModel @Inject constructor(
                 var lastProgressUpdateMillis = 0L
                 val progressThrottleInterval = 200L
 
-                videoRepository.scanCategories(context, folders, _uiState.value.isPremium)
+                videoRepository.scanCategories(context, folders)
                     .collect { update ->
                         when (update) {
                             is ScanUpdate.Progress -> {

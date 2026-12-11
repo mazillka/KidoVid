@@ -58,8 +58,7 @@ class SettingsScreenTest {
                     onGridColumnsPortraitChanged = {},
                     onGridColumnsLandscapeChanged = {},
                     onThemeModeChanged = {},
-                    onPremiumChanged = {},
-                    onRestorePurchase = {},
+
                     onSleepTimerChanged = {},
                     onRandomPreviewsChanged = {},
                     onShowPlayerArrowsChanged = {},

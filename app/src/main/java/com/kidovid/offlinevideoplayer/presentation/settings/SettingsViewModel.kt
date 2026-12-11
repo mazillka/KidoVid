@@ -26,7 +26,6 @@ import javax.inject.Inject
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.COLOR,
     val folders: Set<String> = emptySet(),
-    val isPremium: Boolean = false,
     val randomPreviews: Boolean = false,
     val sleepTimer: Int = 0,
     val showPlayerArrows: Boolean = true,
@@ -63,7 +62,6 @@ class SettingsViewModel @Inject constructor(
         SettingsUiState(
             themeMode = settingsManager.getThemeMode(),
             folders = settingsManager.getRootFolders(),
-            isPremium = settingsManager.isPremium(),
             randomPreviews = settingsManager.isRandomPreviewsEnabled(),
             sleepTimer = settingsManager.getSleepTimer(),
             showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
@@ -101,7 +99,7 @@ class SettingsViewModel @Inject constructor(
         
         // Trigger immediate scan for the new folder
         viewModelScope.launch(ioDispatcher) {
-            videoRepository.scanCategories(context, settingsManager.getRootFolders(), settingsManager.isPremium())
+            videoRepository.scanCategories(context, settingsManager.getRootFolders())
                 .collect {}
         }
     }
@@ -114,20 +112,6 @@ class SettingsViewModel @Inject constructor(
     fun setThemeMode(mode: ThemeMode) {
         settingsManager.setThemeMode(mode)
         _uiState.update { it.copy(themeMode = mode) }
-    }
-
-    fun setPremium(isPremium: Boolean) {
-        val oldPremium = settingsManager.isPremium()
-        settingsManager.setPremium(isPremium)
-        _uiState.update { it.copy(isPremium = isPremium) }
-        
-        // If user just got premium, trigger a scan to unlock restricted videos
-        if (isPremium && !oldPremium) {
-            viewModelScope.launch(ioDispatcher) {
-                videoRepository.scanCategories(context, settingsManager.getRootFolders(), true)
-                    .collect {}
-            }
-        }
     }
 
     fun setSleepTimer(timer: Int) {
@@ -227,7 +211,7 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(isRegeneratingThumbnails = true) }
         viewModelScope.launch(ioDispatcher) {
             try {
-                videoRepository.scanCategories(context, settingsManager.getRootFolders(), settingsManager.isPremium(), forceRegenerate = true)
+                videoRepository.scanCategories(context, settingsManager.getRootFolders(), forceRegenerate = true)
                     .collect {}
                 videoRepository.cleanupUnusedThumbnails(context)
             } finally {

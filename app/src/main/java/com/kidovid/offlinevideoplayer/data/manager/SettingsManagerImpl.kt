@@ -13,7 +13,6 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_GRID_COLUMNS_PORTRAIT = "grid_columns_portrait"
     private val KEY_GRID_COLUMNS_LANDSCAPE = "grid_columns_landscape"
     private val KEY_THEME_MODE = "theme_mode"
-    private val KEY_IS_PREMIUM = "is_premium"
     private val KEY_SLEEP_TIMER = "sleep_timer_minutes"
     private val KEY_RANDOM_PREVIEWS = "random_previews"
     private val KEY_SHOW_PLAYER_ARROWS = "show_player_arrows"
@@ -36,15 +35,6 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
         return cachedPrefs ?: context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).also {
             cachedPrefs = it
         }
-    }
-
-    override fun isPremium(): Boolean {
-        // The app is fully free: every former premium feature is always unlocked.
-        return true
-    }
-
-    override fun setPremium(premium: Boolean) {
-        getPrefs().edit { putBoolean(KEY_IS_PREMIUM, premium) }
     }
 
     override fun getSleepTimer(): Int {

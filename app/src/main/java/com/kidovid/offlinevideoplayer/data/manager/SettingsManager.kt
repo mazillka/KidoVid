@@ -3,8 +3,6 @@ package com.kidovid.offlinevideoplayer.data.manager
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 
 interface SettingsManager {
-    fun isPremium(): Boolean
-    fun setPremium(premium: Boolean)
     fun getSleepTimer(): Int
     fun setSleepTimer(minutes: Int)
     fun setThemeMode(mode: ThemeMode)

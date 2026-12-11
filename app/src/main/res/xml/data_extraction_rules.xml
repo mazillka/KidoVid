@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?><!--
    Restricts cloud backup / device-transfer of data that shouldn't leave the
    device without a parental-gate check: the video usage history (watch
-   history, timestamps) and parental settings (premium flag, hidden
+   history, timestamps) and parental settings (hidden
    folders/videos, time limits) stored in the Room database and shared prefs.
    See https://developer.android.com/about/versions/12/backup-restore#xml-changes
 -->

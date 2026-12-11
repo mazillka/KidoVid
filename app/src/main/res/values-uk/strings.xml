@@ -2,7 +2,6 @@
     <string name="sleep_timer_warning">Таймер сну: застосунок закриється через 1 хвилину</string>
     <string name="category_favorite">Улюблене</string>
     <string name="no_folders_added">Папки не додано. Перейдіть у налаштування, щоб додати папки з відео.</string>
-    <string name="premium_limit_favorites">Безкоштовні користувачі можуть мати лише 3 улюблених відео. Оновіться до Premium, щоб додати більше.</string>
     <string name="added_to_favorite">Додано в улюблене</string>
     <string name="removed_from_favorite">Видалено з улюбленого</string>
     <string name="file_picker_not_found">Системний вибір файлів не знайдено на цьому пристрої</string>
@@ -20,17 +19,10 @@
     <string name="subtitle_landscape">(альбом)</string>
     <string name="time_format">%1$d:%2$02d</string>
     <string name="math_problem">%1$d × %2$d = ?</string>
-    <string name="premium_feature_unlimited_videos">Необмежена бібліотека відео (безкоштовний ліміт: %1$d)</string>
-    <string name="premium_feature_unlimited_favorites">Необмежена кількість улюблених відео (безкоштовний ліміт: %1$d)</string>
-    <string name="premium_feature_sleep_timer">Доступ до таймера сну</string>
-    <string name="premium_feature_themes">Ексклюзивні теми Premium</string>
-    <string name="button_unlock_premium">Відкрити функції Premium</string>
-    <string name="button_restore_purchase">Відновити покупку</string>
     <string name="label_sleep_timer">Таймер сну</string>
     <string name="subtitle_sleep_timer">Автоматичне закриття застосунку</string>
     <string name="sleep_timer_off">Вимк.</string>
     <string name="label_theme">Тема</string>
-    <string name="premium_theme_toast">Теми Premium доступні лише для користувачів Premium</string>
     <string name="unknown_folder">Невідома папка</string>
     <string name="content_desc_remove">Видалити</string>
     <string name="button_add_folder">Додати папку</string>
@@ -94,12 +86,8 @@
     <string name="label_no_stats">Даних про використання ще немає. Перегляньте якісь відео!</string>
     <string name="label_clear_stats">Очистити статистику</string>
     <string name="section_parental_controls">Батьківський контроль</string>
-    <string name="premium_active">PREMIUM АКТИВНО</string>
-    <string name="thank_you_premium">Дякуємо за підтримку KidoVid!</string>
-    <string name="get_premium_access">ОТРИМАТИ ДОСТУП PREMIUM</string>
     <string name="stats_by_category">За категоріями</string>
     <string name="stats_most_played">Найпопулярніші</string>
-    <string name="checking_purchases">Перевірка попередніх покупок…</string>
     <string name="section_category_images">Зображення категорій</string>
     <string name="button_choose_image">Обрати</string>
     <string name="button_change_image">Змінити</string>
@@ -113,5 +101,4 @@
     <string name="content_desc_next">Наступне відео</string>
     <string name="content_desc_play">Відтворити</string>
     <string name="content_desc_pause">Пауза</string>
-    <string name="content_desc_premium_feature">Преміум-функція</string>
 </resources>

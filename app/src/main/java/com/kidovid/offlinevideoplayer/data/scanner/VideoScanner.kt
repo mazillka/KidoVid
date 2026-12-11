@@ -14,7 +14,6 @@ import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.local.VideoEntity
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
-import com.kidovid.offlinevideoplayer.domain.model.FREE_VIDEO_LIMIT
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -50,10 +49,9 @@ class VideoScanner(
     fun scanCategories(
         context: Context,
         rootUris: Set<String>,
-        isPremium: Boolean,
         forceRegenerate: Boolean = false
     ): Flow<ScanUpdate> = flow {
-        Log.d(LOG_TAG, "Starting scan for ${rootUris.size} root folders (Premium: $isPremium)")
+        Log.d(LOG_TAG, "Starting scan for ${rootUris.size} root folders")
 
         if (rootUris.isEmpty()) {
             // Last folder removed: drop everything that was indexed from it.
@@ -78,14 +76,11 @@ class VideoScanner(
 
         for (batch in videos.chunked(PARALLEL_WORKERS)) {
             yield()
-            if (isOverFreeLimit(isPremium, totalVideosFound)) break
-
             val results = processBatch(context, batch, existingByPath, isRandom, forceRegenerate)
 
             val newEntities = mutableListOf<VideoEntity>()
             var currentFolderName = ""
             for (result in results) {
-                if (isOverFreeLimit(isPremium, totalVideosFound)) break
                 currentFolderName = result.categoryName
                 totalVideosFound++
                 result.newEntity?.let(newEntities::add)
@@ -98,9 +93,6 @@ class VideoScanner(
 
         emit(ScanUpdate.Progress(totalToProcess, totalToProcess, ""))
     }.flowOn(Dispatchers.IO)
-
-    private fun isOverFreeLimit(isPremium: Boolean, videosFound: Int) =
-        !isPremium && videosFound >= FREE_VIDEO_LIMIT
 
     // region Finding videos
 

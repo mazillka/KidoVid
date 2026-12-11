@@ -2,7 +2,6 @@
     <string name="sleep_timer_warning">Sleep Timer: App will close in 1 minute</string>
     <string name="category_favorite">Favorite</string>
     <string name="no_folders_added">No folders added. Go to settings to add video folders.</string>
-    <string name="premium_limit_favorites">Non-Premium users can only have 3 favorite videos. Please upgrade to Premium to add more.</string>
     <string name="added_to_favorite">Added to Favorite</string>
     <string name="removed_from_favorite">Removed from Favorite</string>
     <string name="file_picker_not_found">System File Picker not found on this device</string>
@@ -20,17 +19,10 @@
     <string name="subtitle_landscape">(Landscape)</string>
     <string name="time_format">%1$d:%2$02d</string>
     <string name="math_problem">%1$d × %2$d = ?</string>
-    <string name="premium_feature_unlimited_videos">Unlimited video library (free limit: %1$d)</string>
-    <string name="premium_feature_unlimited_favorites">Unlimited favorite videos (free limit: %1$d)</string>
-    <string name="premium_feature_sleep_timer">Access to Sleep Timer</string>
-    <string name="premium_feature_themes">Exclusive Premium Themes</string>
-    <string name="button_unlock_premium">Unlock Premium Features</string>
-    <string name="button_restore_purchase">Restore Purchase</string>
     <string name="label_sleep_timer">Sleep Timer</string>
     <string name="subtitle_sleep_timer">Auto-close app</string>
     <string name="sleep_timer_off">Off</string>
     <string name="label_theme">Theme</string>
-    <string name="premium_theme_toast">Premium themes are for premium users only</string>
     <string name="unknown_folder">Unknown Folder</string>
     <string name="content_desc_remove">Remove</string>
     <string name="button_add_folder">Add Folder</string>
@@ -94,12 +86,8 @@
     <string name="label_no_stats">No usage data yet. Watch some videos!</string>
     <string name="label_clear_stats">Clear Statistics</string>
     <string name="section_parental_controls">Parental Controls</string>
-    <string name="premium_active">PREMIUM ACTIVE</string>
-    <string name="thank_you_premium">Thank you for supporting KidoVid!</string>
-    <string name="get_premium_access">GET PREMIUM ACCESS</string>
     <string name="stats_by_category">By Category</string>
     <string name="stats_most_played">Most Played</string>
-    <string name="checking_purchases">Checking for previous purchases…</string>
     <string name="section_category_images">Category Images</string>
     <string name="button_choose_image">Choose</string>
     <string name="button_change_image">Change</string>
@@ -113,5 +101,4 @@
     <string name="content_desc_next">Next video</string>
     <string name="content_desc_play">Play</string>
     <string name="content_desc_pause">Pause</string>
-    <string name="content_desc_premium_feature">Premium feature</string>
 </resources>

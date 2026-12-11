@@ -15,27 +15,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.R
-import com.kidovid.offlinevideoplayer.data.manager.BillingManager
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class SettingsActivity : ComponentActivity() {
 
     private val viewModel: SettingsViewModel by viewModels()
-    @Inject
-    lateinit var billingManager: BillingManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
             val state by viewModel.uiState.collectAsState()
-            val currentTheme = if (state.isPremium) state.themeMode else ThemeMode.COLOR
+            val currentTheme = state.themeMode
 
             val folderPickerLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.OpenDocumentTree()
@@ -85,17 +80,6 @@ class SettingsActivity : ComponentActivity() {
                     onGridColumnsPortraitChanged = { viewModel.setGridColumnsPortrait(it) },
                     onGridColumnsLandscapeChanged = { viewModel.setGridColumnsLandscape(it) },
                     onThemeModeChanged = { viewModel.setThemeMode(it) },
-                    onPremiumChanged = {
-                        if (BuildConfig.IS_TEST_MODE) {
-                            viewModel.setPremium(it)
-                        } else {
-                            billingManager.launchBillingFlow(this)
-                        }
-                    },
-                    onRestorePurchase = { 
-                        billingManager.restorePurchases()
-                        Toast.makeText(this, R.string.checking_purchases, Toast.LENGTH_SHORT).show()
-                    },
                     onSleepTimerChanged = { viewModel.setSleepTimer(it) },
                     onRandomPreviewsChanged = { viewModel.setRandomPreviews(it) },
                     onShowPlayerArrowsChanged = { viewModel.setShowPlayerArrows(it) },

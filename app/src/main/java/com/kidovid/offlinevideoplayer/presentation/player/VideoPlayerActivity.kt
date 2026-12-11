@@ -122,7 +122,6 @@ import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.presentation.components.VideoCard
 import com.kidovid.offlinevideoplayer.presentation.components.VideoOverlay
 import com.kidovid.offlinevideoplayer.presentation.util.hideSystemBars
-import com.kidovid.offlinevideoplayer.presentation.util.showFavoriteLimitReachedToast
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
@@ -221,7 +220,6 @@ class VideoPlayerActivity : AppCompatActivity() {
                 val configuration = LocalConfiguration.current
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val isTablet = configuration.smallestScreenWidthDp >= 600
-                val isPremium = state.isPremium
 
                 val watchTime = remember { WatchTimeTracker() }
                 // Listeners/observers outlive recompositions, so read the *current* video.
@@ -434,9 +432,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                                     isPlaying = isPlaying,
                                     isFavorite = isFavorite,
                                     onFavoriteToggle = {
-                                        viewModel.toggleFavorite(currentVideo, onLimitReached = {
-                                            context.showFavoriteLimitReachedToast()
-                                        })
+                                        viewModel.toggleFavorite(currentVideo)
                                     },
                                     currentPosition = currentPosition,
                                     totalDuration = totalDuration,
@@ -451,7 +447,6 @@ class VideoPlayerActivity : AppCompatActivity() {
                                     onBack = { finish() },
                                     isLandscape = true,
                                     isTablet = isTablet,
-                                    isPremium = isPremium,
                                     playlist = playlist,
                                     landscapeListState = landscapeListState,
                                     onVideoSelected = playVideo,
@@ -507,9 +502,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                                         isPlaying = isPlaying,
                                         isFavorite = isFavorite,
                                         onFavoriteToggle = {
-                                            viewModel.toggleFavorite(currentVideo, onLimitReached = {
-                                                context.showFavoriteLimitReachedToast()
-                                            })
+                                            viewModel.toggleFavorite(currentVideo)
                                         },
                                         currentPosition = currentPosition,
                                         totalDuration = totalDuration,
@@ -523,7 +516,6 @@ class VideoPlayerActivity : AppCompatActivity() {
                                         showArrows = showArrows,
                                         onBack = { finish() },
                                         isLandscape = false,
-                                        isPremium = isPremium,
                                         playlist = emptyList(),
                                         onVideoSelected = {},
                                         isLocked = isLocked,
@@ -574,7 +566,6 @@ class VideoPlayerActivity : AppCompatActivity() {
                                             VideoCard(
                                                 video = video,
                                                 getPlaylist = { playlistState },
-                                                isPremium = isPremium,
                                                 showFavorites = showFavoritesSetting,
                                                 modifier = Modifier.fillMaxWidth(),
                                                 onClickOverride = { playVideo(video) }
@@ -625,8 +616,7 @@ fun VideoPlayerLandscapePreview() {
                     VideoItem("path1", "Video 1", thumbnail = "", duration = 60000),
                     VideoItem("path2", "Video 2", thumbnail = "", duration = 180000)
                 ),
-                onVideoSelected = {},
-                isPremium = true
+                onVideoSelected = {}
             )
         }
     }

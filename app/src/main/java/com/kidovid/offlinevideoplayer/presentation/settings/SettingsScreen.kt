@@ -65,11 +65,7 @@ import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.local.CategoryUsageStats
 import com.kidovid.offlinevideoplayer.data.local.VideoUsageStats
-import com.kidovid.offlinevideoplayer.domain.model.FREE_FAVORITE_LIMIT
-import com.kidovid.offlinevideoplayer.domain.model.FREE_VIDEO_LIMIT
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
-import com.kidovid.offlinevideoplayer.ui.theme.PremiumGold
-import com.kidovid.offlinevideoplayer.ui.theme.PremiumGoldDark
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 import java.io.File
 
@@ -85,8 +81,6 @@ fun SettingsScreen(
     onGridColumnsPortraitChanged: (Int) -> Unit,
     onGridColumnsLandscapeChanged: (Int) -> Unit,
     onThemeModeChanged: (ThemeMode) -> Unit,
-    onPremiumChanged: (Boolean) -> Unit,
-    onRestorePurchase: () -> Unit,
     onSleepTimerChanged: (Int) -> Unit,
     onRandomPreviewsChanged: (Boolean) -> Unit,
     onShowPlayerArrowsChanged: (Boolean) -> Unit,
@@ -164,11 +158,9 @@ fun SettingsScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                PremiumFeatureRow(
+                SettingRow(
                     label = stringResource(R.string.label_sleep_timer),
-                    subtitle = stringResource(R.string.subtitle_sleep_timer),
-                    isPremium = state.isPremium,
-                    onLockedClick = { onPremiumChanged(true) }
+                    subtitle = stringResource(R.string.subtitle_sleep_timer)
                 ) {
                     ValueStepper(
                         value = state.sleepTimer,
@@ -183,7 +175,7 @@ fun SettingsScreen(
 
             // 4. Appearance
             SettingsGroup(title = stringResource(R.string.section_appearance)) {
-                ThemeSelectionRow(state.themeMode, onThemeModeChanged, state.isPremium)
+                ThemeSelectionRow(state.themeMode, onThemeModeChanged)
                 
                 Spacer(Modifier.height(24.dp))
                 
@@ -390,113 +382,6 @@ fun SettingsGroup(
 }
 
 @Composable
-fun PremiumSection(
-    isPremium: Boolean,
-    onPremiumChanged: (Boolean) -> Unit,
-    onRestorePurchase: () -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isPremium) MaterialTheme.colorScheme.primaryContainer 
-                             else PremiumGold.copy(alpha = 0.9f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isPremium) 0.dp else 4.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (isPremium) {
-                Icon(
-                    Icons.Default.Star,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp)
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.premium_active),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = stringResource(R.string.thank_you_premium),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
-                    fontSize = 14.sp,
-                    textAlign = TextAlign.Center
-                )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.Star,
-                        contentDescription = null,
-                        tint = PremiumGoldDark,
-                        modifier = Modifier.size(32.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(R.string.button_unlock_premium),
-                        color = PremiumGoldDark,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-                
-                Spacer(Modifier.height(16.dp))
-                Column(horizontalAlignment = Alignment.Start, modifier = Modifier.fillMaxWidth()) {
-                    // Each entry is a string and the free-tier limit it mentions (if any).
-                    listOf(
-                        R.string.premium_feature_unlimited_videos to FREE_VIDEO_LIMIT,
-                        R.string.premium_feature_unlimited_favorites to FREE_FAVORITE_LIMIT,
-                        R.string.premium_feature_sleep_timer to null,
-                        R.string.premium_feature_themes to null
-                    ).forEach { (featureId, freeLimit) ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                            Icon(Icons.Default.Done, null, tint = Color(0xFF2E7D32), modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            val text = if (freeLimit != null) stringResource(featureId, freeLimit) else stringResource(featureId)
-                            Text(text, fontSize = 14.sp, color = PremiumGoldDark.copy(alpha = 0.8f), fontWeight = FontWeight.Medium)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(20.dp))
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onPremiumChanged(true) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = PremiumGoldDark,
-                    shadowElevation = 4.dp
-                ) {
-                    Text(
-                        stringResource(R.string.get_premium_access),
-                        color = Color.White,
-                        modifier = Modifier.padding(vertical = 14.dp),
-                        textAlign = TextAlign.Center,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 16.sp
-                    )
-                }
-            }
-            
-            Text(
-                stringResource(R.string.button_restore_purchase),
-                color = if (isPremium) MaterialTheme.colorScheme.primary else PremiumGoldDark.copy(alpha = 0.7f),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .padding(top = 16.dp)
-                    .clickable { onRestorePurchase() }
-            )
-        }
-    }
-}
-
-@Composable
 fun SettingRow(
     label: String,
     subtitle: String? = null,
@@ -528,36 +413,6 @@ fun SwitchSettingRow(
 ) {
     SettingRow(label, subtitle) {
         Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.scale(0.8f))
-    }
-}
-
-@Composable
-fun PremiumFeatureRow(
-    label: String,
-    subtitle: String? = null,
-    isPremium: Boolean,
-    onLockedClick: () -> Unit,
-    content: @Composable () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(!isPremium) { onLockedClick() }
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-            }
-        }
-        if (isPremium) {
-            content()
-        } else {
-            Icon(Icons.Default.Lock, stringResource(R.string.content_desc_premium_feature), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
-        }
     }
 }
 
@@ -867,10 +722,8 @@ fun StorageOptimizationOption(
 @Composable
 fun ThemeSelectionRow(
     currentMode: ThemeMode,
-    onModeChanged: (ThemeMode) -> Unit,
-    isPremium: Boolean
+    onModeChanged: (ThemeMode) -> Unit
 ) {
-    val context = LocalContext.current
     Column {
         Text(stringResource(R.string.label_theme), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(12.dp))
@@ -879,8 +732,7 @@ fun ThemeSelectionRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ThemeMode.entries.forEach { mode ->
-                val isLocked = !isPremium && mode != ThemeMode.COLOR
-                val isSelected = if (isPremium) currentMode == mode else mode == ThemeMode.COLOR
+                val isSelected = currentMode == mode
                 
                 val themeLabel = when(mode) {
                     ThemeMode.DARK -> stringResource(R.string.theme_dark)
@@ -890,38 +742,21 @@ fun ThemeSelectionRow(
                 }
 
                 Surface(
-                    onClick = {
-                        if (isLocked) {
-                            Toast.makeText(context, R.string.premium_theme_toast, Toast.LENGTH_SHORT).show()
-                        } else {
-                            onModeChanged(mode)
-                        }
-                    },
+                    onClick = { onModeChanged(mode) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     Box(modifier = Modifier.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                themeLabel, 
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, 
-                                fontWeight = FontWeight.Bold, 
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (isLocked) {
-                                Spacer(Modifier.width(4.dp))
-                                Icon(
-                                    Icons.Default.Lock, 
-                                    null, 
-                                    modifier = Modifier.size(10.dp), 
-                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                )
-                            }
-                        }
+                        Text(
+                            themeLabel,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

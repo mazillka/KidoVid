@@ -165,8 +165,6 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Billing
-    implementation(libs.billing.ktx)
 
     // Age Signals
     implementation(libs.play.age.signals)
@@ -182,6 +180,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Android's org.json is a stub on the JVM; the real library lets tests cover JSON-backed settings.
+    testImplementation(libs.json)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

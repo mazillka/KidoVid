@@ -34,8 +34,6 @@ val ColorfulSecondary = Color(0xFF2196F3)  // Blue
 val ColorfulCard = Color(0xFFFCE4EC)       // Very light pink for secondary cards
 
 // Theme Specific Special Colors
-val PremiumGold = Color(0xFFFFD700)
-val PremiumGoldDark = Color(0xFF8B4513)
 
 // Standard Material Colors (Internal use)
 val KidsBackground = DarkBackground

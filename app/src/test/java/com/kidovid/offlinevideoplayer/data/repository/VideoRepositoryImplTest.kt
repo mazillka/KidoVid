@@ -53,31 +53,17 @@ class VideoRepositoryImplTest {
     }
 
     @Test
-    fun `free user cannot add a favorite after reaching the limit`() = runTest {
-        coEvery { videoDao.favoriteIfUnderLimit(any(), any()) } returns 0
+    fun `toggleFavorite marks a non favorite video as favorite`() = runTest {
+        repository.toggleFavorite(item(isFavorite = false))
 
-        val toggled = repository.toggleFavoriteWithLimit(item(isFavorite = false), false, 3)
-
-        assertFalse(toggled)
-        coVerify(exactly = 0) { videoDao.updateFavorite(any(), any()) }
-    }
-
-    @Test
-    fun `premium user can add a favorite regardless of free limit`() = runTest {
-        val toggled = repository.toggleFavoriteWithLimit(item(isFavorite = false), true, 3)
-
-        assertTrue(toggled)
         coVerify { videoDao.updateFavorite("video-1", true) }
-        coVerify(exactly = 0) { videoDao.getFavoriteCount() }
     }
 
     @Test
-    fun `free user can remove a favorite while at the limit`() = runTest {
-        val toggled = repository.toggleFavoriteWithLimit(item(isFavorite = true), false, 3)
+    fun `toggleFavorite removes an existing favorite`() = runTest {
+        repository.toggleFavorite(item(isFavorite = true))
 
-        assertTrue(toggled)
         coVerify { videoDao.updateFavorite("video-1", false) }
-        coVerify(exactly = 0) { videoDao.getFavoriteCount() }
     }
 
     @Test

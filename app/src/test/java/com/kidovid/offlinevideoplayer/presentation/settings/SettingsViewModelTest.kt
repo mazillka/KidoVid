@@ -45,7 +45,6 @@ class SettingsViewModelTest {
         Dispatchers.setMain(dispatcher)
         every { settingsManager.getThemeMode() } returns ThemeMode.COLOR
         every { settingsManager.getRootFolders() } returns setOf("folder")
-        every { settingsManager.isPremium() } returns false
         every { settingsManager.isRandomPreviewsEnabled() } returns true
         every { settingsManager.getSleepTimer() } returns 0
         every { settingsManager.isShowPlayerArrowsEnabled() } returns true
@@ -66,7 +65,7 @@ class SettingsViewModelTest {
             hiddenFolders = hiddenFolders - firstArg<String>()
         }
         every { videoRepository.observeAllVideos() } returns flowOf(emptyList())
-        every { videoRepository.scanCategories(any(), any(), any()) } returns emptyFlow()
+        every { videoRepository.scanCategories(any(), any()) } returns emptyFlow()
         coEvery { videoRepository.getThumbnailCacheSize(any()) } returns 1L
         coEvery { usageManager.getTopVideos() } returns emptyList()
         coEvery { usageManager.getCategoryStats() } returns emptyList()
@@ -85,7 +84,6 @@ class SettingsViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(ThemeMode.COLOR, state.themeMode)
         assertEquals(setOf("folder"), state.folders)
-        assertFalse(state.isPremium)
         assertEquals(3, state.gridColumnsPortrait)
         assertEquals(5, state.gridColumnsLandscape)
         assertEquals(30, state.dailyTimeLimit)
@@ -119,7 +117,7 @@ class SettingsViewModelTest {
         viewModel.regenerateThumbnails()
         advanceUntilIdle()
 
-        verify { videoRepository.scanCategories(any(), setOf("folder"), any(), true) }
+        verify { videoRepository.scanCategories(any(), setOf("folder"), true) }
         coVerify { videoRepository.cleanupUnusedThumbnails(any()) }
         assertFalse(viewModel.uiState.value.isRegeneratingThumbnails)
     }
@@ -134,28 +132,6 @@ class SettingsViewModelTest {
 
         verify { settingsManager.setCategoryImage("Cartoons", "content://img") }
         assertEquals("content://img", viewModel.uiState.value.categoryImages["Cartoons"])
-    }
-
-    @Test
-    fun `premium upgrade starts an unrestricted rescan`() = runTest(dispatcher) {
-        val viewModel = viewModel()
-
-        viewModel.setPremium(true)
-        advanceUntilIdle()
-
-        assertTrue(viewModel.uiState.value.isPremium)
-        verify { settingsManager.setPremium(true) }
-        verify { videoRepository.scanCategories(any(), setOf("folder"), true) }
-    }
-
-    @Test
-    fun `remaining non premium does not start premium rescan`() = runTest(dispatcher) {
-        val viewModel = viewModel()
-
-        viewModel.setPremium(false)
-        advanceUntilIdle()
-
-        verify(exactly = 0) { videoRepository.scanCategories(any(), any(), true) }
     }
 
     @Test

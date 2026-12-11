@@ -49,7 +49,6 @@ class VideoPlayerViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        every { settingsManager.isPremium() } returns false
         every { settingsManager.isShowPlayerArrowsEnabled() } returns true
         every { settingsManager.isShowFavoritesEnabled() } returns true
         every { settingsManager.isShowCastEnabled() } returns true
@@ -177,29 +176,15 @@ class VideoPlayerViewModelTest {
 
     @Test
     fun `successful favorite toggle updates current video state`() = runTest(testDispatcher) {
-        coEvery { videoRepository.toggleFavoriteWithLimit(first, false) } returns true
+        coEvery { videoRepository.toggleFavorite(first) } returns Unit
         val viewModel = buildViewModel(SavedStateHandle(mapOf("video" to first)))
         advanceUntilIdle()
 
-        viewModel.toggleFavorite(first) {}
+        viewModel.toggleFavorite(first)
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.isFavorite)
         assertTrue(viewModel.uiState.value.currentVideo?.isFavorite == true)
-    }
-
-    @Test
-    fun `blocked favorite toggle invokes limit callback without changing state`() = runTest(testDispatcher) {
-        coEvery { videoRepository.toggleFavoriteWithLimit(first, false) } returns false
-        val viewModel = buildViewModel(SavedStateHandle(mapOf("video" to first)))
-        advanceUntilIdle()
-        var limitReached = false
-
-        viewModel.toggleFavorite(first) { limitReached = true }
-        advanceUntilIdle()
-
-        assertTrue(limitReached)
-        assertFalse(viewModel.uiState.value.isFavorite)
     }
 
     @Test

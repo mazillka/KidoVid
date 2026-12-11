@@ -7,8 +7,6 @@ import com.kidovid.offlinevideoplayer.data.manager.AgeSignalsManager
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
-import com.kidovid.offlinevideoplayer.domain.model.FREE_FAVORITE_LIMIT
-import com.kidovid.offlinevideoplayer.domain.model.FREE_VIDEO_LIMIT
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import com.kidovid.offlinevideoplayer.domain.repository.VideoRepository
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
@@ -48,7 +46,6 @@ class MainViewModelTest {
         Dispatchers.setMain(testDispatcher)
         every { settingsManager.getThemeMode() } returns ThemeMode.COLOR
         every { settingsManager.getRootFolders() } returns emptySet()
-        every { settingsManager.isPremium() } returns false
         every { settingsManager.isRandomPreviewsEnabled() } returns false
         every { settingsManager.getSleepTimer() } returns 0
         every { settingsManager.isShowPlayerArrowsEnabled() } returns true
@@ -58,11 +55,12 @@ class MainViewModelTest {
         every { settingsManager.isShowFavoritesEnabled() } returns true
         every { settingsManager.isShowCastEnabled() } returns true
         every { settingsManager.isShowLockEnabled() } returns true
+        every { settingsManager.isAutoplayNextEnabled() } returns true
         every { settingsManager.getDailyTimeLimit() } returns 0
         every { settingsManager.getHiddenFolders() } answers { hiddenFolders }
         every { settingsManager.getCategoryImages() } returns emptyMap()
         every { videoRepository.observeAllVideos() } returns flowOf(emptyList())
-        every { videoRepository.scanCategories(any(), any(), any()) } returns emptyFlow()
+        every { videoRepository.scanCategories(any(), any()) } returns emptyFlow()
         coEvery { videoRepository.getThumbnailCacheSize(any()) } returns 0L
         every { ageSignalsManager.ageSignalInfo } returns ageInfo
         every { application.getString(R.string.category_favorite) } returns "Favorite"
@@ -108,36 +106,12 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `free users see at most the free favorite limit in the favorite category`() {
-        val viewModel = viewModel()
-        val total = FREE_FAVORITE_LIMIT + 2
-        val favorites = (1..total).map { video("favorite-$it", favorite = true) }
-
-        applyVideos(viewModel, favorites)
-
-        val favoriteCategory = viewModel.uiState.value.categories.first()
-        assertEquals("Favorite", favoriteCategory.name)
-        assertEquals(FREE_FAVORITE_LIMIT, favoriteCategory.videos.size)
-        assertEquals(total, viewModel.uiState.value.allVideos.size)
-    }
-
-    @Test
-    fun `free users see only the free video limit even if more are stored`() {
+    fun `every favorite is shown in the favorite category`() {
         val viewModel = viewModel()
 
-        applyVideos(viewModel, (1..FREE_VIDEO_LIMIT + 5).map { video("video-$it") })
+        applyVideos(viewModel, (1..25).map { video("favorite-$it", favorite = true) })
 
-        assertEquals(FREE_VIDEO_LIMIT, viewModel.uiState.value.allVideos.size)
-    }
-
-    @Test
-    fun `premium users see every favorite`() {
-        every { settingsManager.isPremium() } returns true
-        val viewModel = viewModel()
-
-        applyVideos(viewModel, (1..5).map { video("favorite-$it", favorite = true) })
-
-        assertEquals(5, viewModel.uiState.value.categories.first().videos.size)
+        assertEquals(25, viewModel.uiState.value.categories.first().videos.size)
     }
 
     @Test
@@ -161,15 +135,14 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `blocked favorite invokes limit callback`() = runTest(testDispatcher) {
-        coEvery { videoRepository.toggleFavoriteWithLimit(any(), false) } returns false
+    fun `toggleFavorite is delegated to the repository`() = runTest(testDispatcher) {
         val viewModel = viewModel()
-        var callbackCalled = false
+        val item = video("video")
 
-        viewModel.toggleFavorite(video("video")) { callbackCalled = true }
+        viewModel.toggleFavorite(item)
         advanceUntilIdle()
 
-        assertTrue(callbackCalled)
+        coVerify { videoRepository.toggleFavorite(item) }
     }
 
     @Test
@@ -192,7 +165,7 @@ class MainViewModelTest {
     @Test
     fun `completed scan progress is reflected and loading clears`() = runTest(testDispatcher) {
         every { settingsManager.getRootFolders() } returns setOf("folder")
-        every { videoRepository.scanCategories(any(), setOf("folder"), false) } returns
+        every { videoRepository.scanCategories(any(), setOf("folder")) } returns
             flowOf(ScanUpdate.Progress(4, 4, "Learning"))
         val viewModel = viewModel()
 

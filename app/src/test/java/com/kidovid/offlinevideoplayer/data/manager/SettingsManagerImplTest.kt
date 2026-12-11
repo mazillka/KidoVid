@@ -33,7 +33,6 @@ class SettingsManagerImplTest {
 
     @Test
     fun `default values match safe development settings`() {
-        assertTrue(manager.isPremium())
         assertEquals(ThemeMode.COLOR, manager.getThemeMode())
         assertTrue(manager.isRandomPreviewsEnabled())
         assertTrue(manager.isShowPlayerArrowsEnabled())
@@ -83,12 +82,10 @@ class SettingsManagerImplTest {
 
     @Test
     fun `setters write primitive values to expected keys`() {
-        manager.setPremium(false)
         manager.setSleepTimer(30)
         manager.setTodayTimeUsed(12_000L)
         manager.setLastUsageDate("2026-08-02")
 
-        verify { editor.putBoolean("is_premium", false) }
         verify { editor.putInt("sleep_timer_minutes", 30) }
         verify { editor.putLong("today_time_used", 12_000L) }
         verify { editor.putString("last_usage_date", "2026-08-02") }
