@@ -1,0 +1,9 @@
+// Turns on JaCoCo for JVM unit tests without touching the build files.
+// Use: gradlew --init-script scripts/coverage.init.gradle :app:createDevDebugUnitTestCoverageReport
+allprojects {
+    afterEvaluate {
+        if (plugins.hasPlugin("com.android.application")) {
+            android.buildTypes.debug.enableUnitTestCoverage = true
+        }
+    }
+}
