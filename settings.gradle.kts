@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "kids-friendly-video-player"
+rootProject.name = "KidoVid"
 include(":app")
