@@ -190,7 +190,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.refreshSettings()
         viewModel.refreshProgress()
     }
 

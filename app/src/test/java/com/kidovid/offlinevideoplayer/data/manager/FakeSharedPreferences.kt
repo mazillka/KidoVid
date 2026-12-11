@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 /** A real in-memory [SharedPreferences], so tests can write a value and read it back. */
 class FakeSharedPreferences : SharedPreferences {
     private val values = mutableMapOf<String, Any?>()
+    private val listeners = mutableSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()
 
     override fun getAll(): MutableMap<String, *> = values.toMutableMap()
     override fun getString(key: String, defValue: String?) = values[key] as String? ?: defValue
@@ -17,8 +18,12 @@ class FakeSharedPreferences : SharedPreferences {
     override fun getBoolean(key: String, defValue: Boolean) = values[key] as Boolean? ?: defValue
     override fun contains(key: String) = key in values
     override fun edit(): SharedPreferences.Editor = Editor()
-    override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
-    override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
+    override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {
+        listener?.let(listeners::add)
+    }
+    override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {
+        listener?.let(listeners::remove)
+    }
 
     private inner class Editor : SharedPreferences.Editor {
         private val pending = mutableMapOf<String, Any?>()
@@ -36,6 +41,7 @@ class FakeSharedPreferences : SharedPreferences {
         override fun apply() {
             if (clear) values.clear()
             pending.forEach { (key, value) -> if (value == null) values.remove(key) else values[key] = value }
+            pending.keys.forEach { key -> listeners.toList().forEach { it.onSharedPreferenceChanged(this@FakeSharedPreferences, key) } }
         }
     }
 }

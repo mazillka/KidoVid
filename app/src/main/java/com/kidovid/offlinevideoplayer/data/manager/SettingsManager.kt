@@ -1,8 +1,15 @@
 package com.kidovid.offlinevideoplayer.data.manager
 
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
+import kotlinx.coroutines.flow.Flow
 
 interface SettingsManager : TimeLimitStore {
+    /**
+     * Emits whenever a user setting changes, so screens can re-read settings instead of being told to.
+     * Time-limit bookkeeping (usage, last-seen clocks) is saved every minute and does not emit.
+     */
+    val changes: Flow<Unit>
+
     fun getSleepTimer(): Int
     fun setSleepTimer(minutes: Int)
     fun setThemeMode(mode: ThemeMode)

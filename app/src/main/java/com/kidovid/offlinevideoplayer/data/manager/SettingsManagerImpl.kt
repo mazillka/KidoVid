@@ -2,6 +2,10 @@ package com.kidovid.offlinevideoplayer.data.manager
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import javax.inject.Inject
 import javax.inject.Singleton
 import android.content.SharedPreferences
@@ -34,6 +38,8 @@ class SettingsManagerImpl @Inject constructor(@ApplicationContext private val co
     private val KEY_HIDDEN_FOLDERS = "hidden_folders"
     private val KEY_CATEGORY_IMAGES = "category_images"
 
+    private val TIME_TRACKING_KEYS = setOf(KEY_TODAY_TIME_USED, KEY_LAST_USAGE_DATE, KEY_LAST_SEEN_WALL, KEY_LAST_SEEN_ELAPSED)
+
     private var cachedPrefs: SharedPreferences? = null
 
     private fun getPrefs(): SharedPreferences {
@@ -41,6 +47,15 @@ class SettingsManagerImpl @Inject constructor(@ApplicationContext private val co
             cachedPrefs = it
         }
     }
+
+    override val changes: Flow<Unit> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key !in TIME_TRACKING_KEYS) trySend(Unit)
+        }
+        val prefs = getPrefs()
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.conflate()
 
     override fun getSleepTimer(): Int {
         return getPrefs().getInt(KEY_SLEEP_TIMER, 0)

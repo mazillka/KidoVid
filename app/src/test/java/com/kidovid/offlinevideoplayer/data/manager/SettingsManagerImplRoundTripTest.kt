@@ -8,6 +8,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /** Writes through the real [SettingsManagerImpl] and reads the value back from an in-memory store. */
@@ -21,6 +25,21 @@ class SettingsManagerImplRoundTripTest {
         every { context.applicationContext } returns context
         every { context.getSharedPreferences(any(), any()) } returns FakeSharedPreferences()
         manager = SettingsManagerImpl(context)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `changes emit for user settings but not for time tracking`() = runTest {
+        var emissions = 0
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { manager.changes.collect { emissions++ } }
+
+        manager.setTodayTimeUsed(5_000L)
+        manager.setLastSeen(1L, 2L)
+        assertEquals(0, emissions)
+
+        manager.setSleepTimer(15)
+        assertEquals(1, emissions)
+        job.cancel()
     }
 
     @Test

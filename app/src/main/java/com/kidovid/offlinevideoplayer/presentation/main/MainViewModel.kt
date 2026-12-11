@@ -97,6 +97,14 @@ class MainViewModel @Inject constructor(
         observeDatabaseAndScan()
         updateCacheSize()
         observeAgeSignals()
+        observeSettings()
+    }
+
+    // Settings changed on the Settings screen (or anywhere else) show up here without a manual refresh.
+    private fun observeSettings() {
+        viewModelScope.launch {
+            settingsManager.changes.collect { refreshSettings() }
+        }
     }
 
     private fun observeAgeSignals() {
@@ -129,7 +137,7 @@ class MainViewModel @Inject constructor(
         refreshScan(showLoading = true)
     }
 
-    fun refreshSettings() {
+    private fun refreshSettings() {
         _hiddenFolders.value = settingsManager.getHiddenFolders()
         val foldersChanged = _uiState.value.folders != settingsManager.getRootFolders()
 

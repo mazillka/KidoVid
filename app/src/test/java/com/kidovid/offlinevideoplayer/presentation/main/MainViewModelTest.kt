@@ -56,6 +56,7 @@ class MainViewModelTest {
         every { settingsManager.isShowCastEnabled() } returns true
         every { settingsManager.isShowLockEnabled() } returns true
         every { settingsManager.getParentPinHash() } returns null
+        every { settingsManager.changes } returns emptyFlow()
         every { settingsManager.isAutoplayNextEnabled() } returns true
         every { settingsManager.getDailyTimeLimit() } returns 0
         every { settingsManager.getHiddenFolders() } answers { hiddenFolders }
