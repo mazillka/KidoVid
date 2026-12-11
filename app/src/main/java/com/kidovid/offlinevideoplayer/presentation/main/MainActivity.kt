@@ -580,7 +580,8 @@ fun MainScreen(
                             onShowLock(false)
                             onShowSettings()
                         },
-                        isVerifiedAdult = state.userAgeStatus == UserAgeStatus.VERIFIED_ADULT
+                        isVerifiedAdult = state.userAgeStatus == UserAgeStatus.VERIFIED_ADULT,
+                        parentPinHash = state.parentPinHash
                     )
                 }
 

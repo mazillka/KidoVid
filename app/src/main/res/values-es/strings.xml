@@ -70,6 +70,12 @@
     <string name="subtitle_show_cast">Mostrar el botón de transmisión en el reproductor de video</string>
     <string name="label_show_lock">Botón de Control Parental</string>
     <string name="subtitle_show_lock">Mostrar el botón de bloqueo en el reproductor de video</string>
+    <string name="parental_gate_pin_prompt">Introduce el PIN parental</string>
+    <string name="label_parent_pin">PIN parental</string>
+    <string name="subtitle_parent_pin">Pedir un PIN de 4 dígitos en lugar de la operación al abrir los ajustes</string>
+    <string name="button_set_pin">Crear PIN</string>
+    <string name="button_remove_pin">Quitar PIN</string>
+    <string name="pin_dialog_title">Elige un PIN de 4 dígitos</string>
     <string name="label_autoplay_next">Reproducir el siguiente video automáticamente</string>
     <string name="subtitle_autoplay_next">Pasar al siguiente video cuando termine uno</string>
     <string name="toast_video_cannot_play">No se puede reproducir este video</string>

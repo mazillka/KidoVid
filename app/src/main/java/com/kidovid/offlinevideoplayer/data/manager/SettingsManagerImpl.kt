@@ -21,6 +21,7 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_SHOW_CAST = "show_cast"
     private val KEY_SHOW_LOCK = "show_lock"
     private val KEY_AUTOPLAY_NEXT = "autoplay_next"
+    private val KEY_PARENT_PIN_HASH = "parent_pin_hash"
     private val KEY_DAILY_TIME_LIMIT = "daily_time_limit"
     private val KEY_TODAY_TIME_USED = "today_time_used"
     private val KEY_LAST_USAGE_DATE = "last_usage_date"
@@ -132,6 +133,12 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
 
     override fun setShowLockEnabled(enabled: Boolean) {
         getPrefs().edit { putBoolean(KEY_SHOW_LOCK, enabled) }
+    }
+
+    override fun getParentPinHash(): String? = getPrefs().getString(KEY_PARENT_PIN_HASH, null)
+
+    override fun setParentPinHash(hash: String?) {
+        getPrefs().edit { if (hash == null) remove(KEY_PARENT_PIN_HASH) else putString(KEY_PARENT_PIN_HASH, hash) }
     }
 
     override fun isAutoplayNextEnabled(): Boolean {

@@ -54,6 +54,7 @@ data class MainUiState(
     val dailyTimeLimit: Int = 0,
     val hiddenFolders: Set<String> = emptySet(),
     val categoryImages: Map<String, String> = emptyMap(),
+    val parentPinHash: String? = null,
     val userAgeStatus: com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus = com.kidovid.offlinevideoplayer.data.manager.UserAgeStatus.NOT_APPLICABLE,
 )
 
@@ -83,7 +84,8 @@ class MainViewModel @Inject constructor(
         showLockSetting = settingsManager.isShowLockEnabled(),
         dailyTimeLimit = settingsManager.getDailyTimeLimit(),
         hiddenFolders = settingsManager.getHiddenFolders(),
-        categoryImages = settingsManager.getCategoryImages()
+        categoryImages = settingsManager.getCategoryImages(),
+        parentPinHash = settingsManager.getParentPinHash()
     )
 
     private val _uiState = MutableStateFlow(MainUiState().withCurrentSettings())

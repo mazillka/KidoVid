@@ -70,6 +70,12 @@
     <string name="subtitle_show_cast">Show cast button in video player</string>
     <string name="label_show_lock">Parental Lock Button</string>
     <string name="subtitle_show_lock">Show the lock button in the video player</string>
+    <string name="parental_gate_pin_prompt">Enter parent PIN</string>
+    <string name="label_parent_pin">Parent PIN</string>
+    <string name="subtitle_parent_pin">Ask for a 4-digit PIN instead of the math question when opening settings</string>
+    <string name="button_set_pin">Set PIN</string>
+    <string name="button_remove_pin">Remove PIN</string>
+    <string name="pin_dialog_title">Choose a 4-digit PIN</string>
     <string name="label_autoplay_next">Play next video automatically</string>
     <string name="subtitle_autoplay_next">Move on to the next video when one finishes</string>
     <string name="toast_video_cannot_play">This video can\'t be played</string>

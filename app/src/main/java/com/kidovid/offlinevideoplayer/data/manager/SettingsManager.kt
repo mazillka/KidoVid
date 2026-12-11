@@ -27,6 +27,9 @@ interface SettingsManager {
     fun isShowLockEnabled(): Boolean
     fun setShowLockEnabled(enabled: Boolean)
     /** Whether the player moves on to the next playlist video when one finishes. */
+    /** `salt:hash` of the parent PIN, or null when no PIN is set (the math gate is used instead). */
+    fun getParentPinHash(): String?
+    fun setParentPinHash(hash: String?)
     fun isAutoplayNextEnabled(): Boolean
     fun setAutoplayNextEnabled(enabled: Boolean)
 

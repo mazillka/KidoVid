@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.kidovid.offlinevideoplayer.data.local.CategoryUsageStats
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import com.kidovid.offlinevideoplayer.data.local.VideoUsageStats
+import com.kidovid.offlinevideoplayer.data.manager.ParentPin
 import com.kidovid.offlinevideoplayer.data.manager.SettingsManager
 import com.kidovid.offlinevideoplayer.data.manager.TimeLimitManager
 import com.kidovid.offlinevideoplayer.data.manager.UsageManager
@@ -36,6 +37,7 @@ data class SettingsUiState(
     val showCast: Boolean = true,
     val showLockSetting: Boolean = true,
     val autoplayNext: Boolean = true,
+    val hasParentPin: Boolean = false,
     val dailyTimeLimit: Int = 0,
     val hiddenFolders: Set<String> = emptySet(),
     val cacheSize: Long = 0L,
@@ -72,6 +74,7 @@ class SettingsViewModel @Inject constructor(
             showCast = settingsManager.isShowCastEnabled(),
             showLockSetting = settingsManager.isShowLockEnabled(),
             autoplayNext = settingsManager.isAutoplayNextEnabled(),
+            hasParentPin = settingsManager.getParentPinHash() != null,
             dailyTimeLimit = settingsManager.getDailyTimeLimit(),
             hiddenFolders = settingsManager.getHiddenFolders(),
             categoryImages = settingsManager.getCategoryImages()
@@ -157,6 +160,13 @@ class SettingsViewModel @Inject constructor(
     fun setShowLockSetting(show: Boolean) {
         settingsManager.setShowLockEnabled(show)
         _uiState.update { it.copy(showLockSetting = show) }
+    }
+
+    /** Sets a new 4-digit parent PIN, or removes it when [pin] is null. Invalid PINs are ignored. */
+    fun setParentPin(pin: String?) {
+        if (pin != null && !ParentPin.isValid(pin)) return
+        settingsManager.setParentPinHash(pin?.let { ParentPin.create(it) })
+        _uiState.update { it.copy(hasParentPin = pin != null) }
     }
 
     fun setAutoplayNext(enabled: Boolean) {

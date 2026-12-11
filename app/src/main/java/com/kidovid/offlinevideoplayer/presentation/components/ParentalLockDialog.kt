@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kidovid.offlinevideoplayer.R
+import com.kidovid.offlinevideoplayer.data.manager.ParentPin
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 
 private val FIRST_FACTOR_RANGE = 12..29
@@ -62,6 +63,7 @@ fun ParentalLockDialog(
     onDismiss: () -> Unit,
     onUnlocked: () -> Unit,
     isVerifiedAdult: Boolean = false,
+    parentPinHash: String? = null,
     lockout: ParentalLockout = SharedParentalLockout
 ) {
     val configuration = LocalConfiguration.current
@@ -85,8 +87,11 @@ fun ParentalLockDialog(
         while (lockout.secondsRemaining().also { lockoutSeconds = it } > 0) delay(LOCKOUT_TICK_MS)
     }
 
+    val maxDigits = if (parentPinHash != null) ParentPin.LENGTH else MAX_ANSWER_DIGITS
+
     val onOkClick = {
-        if (input == problem.answer) {
+        val correct = if (parentPinHash != null) ParentPin.matches(input, parentPinHash) else input == problem.answer
+        if (correct) {
             lockout.reset()
             onUnlocked()
         } else {
@@ -99,7 +104,7 @@ fun ParentalLockDialog(
 
     val numberPad = @Composable {
         NumberPadView(
-            onNumberClick = { if (input.length < MAX_ANSWER_DIGITS) input += it },
+            onNumberClick = { if (input.length < maxDigits) input += it },
             onClearClick = { input = "" },
             onOkClick = onOkClick,
             buttonSize = when {
@@ -164,13 +169,13 @@ fun ParentalLockDialog(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.weight(1f)
                         ) {
-                            ProblemAndAnswer(problem, input, lockoutSeconds, isLandscape = true)
+                            ProblemAndAnswer(problem, input, lockoutSeconds, isLandscape = true, askForPin = parentPinHash != null)
                         }
                         Box(modifier = Modifier.padding(start = 16.dp)) { numberPad() }
                     }
                 } else {
                     Spacer(Modifier.height(24.dp))
-                    ProblemAndAnswer(problem, input, lockoutSeconds, isLandscape = false)
+                    ProblemAndAnswer(problem, input, lockoutSeconds, isLandscape = false, askForPin = parentPinHash != null)
                     Spacer(Modifier.height(24.dp))
                     numberPad()
                 }
@@ -181,13 +186,20 @@ fun ParentalLockDialog(
 
 /** The multiplication question (or lockout countdown) above the typed answer box. */
 @Composable
-private fun ProblemAndAnswer(problem: MathProblem, input: String, lockoutSeconds: Int, isLandscape: Boolean) {
+private fun ProblemAndAnswer(
+    problem: MathProblem,
+    input: String,
+    lockoutSeconds: Int,
+    isLandscape: Boolean,
+    askForPin: Boolean
+) {
     val isLockedOut = lockoutSeconds > 0
     Text(
         if (isLockedOut) stringResource(R.string.parental_gate_locked_out, lockoutSeconds)
+        else if (askForPin) stringResource(R.string.parental_gate_pin_prompt)
         else stringResource(R.string.math_problem, problem.first, problem.second),
         fontSize = when {
-            isLockedOut -> if (isLandscape) 16.sp else 18.sp
+            isLockedOut || askForPin -> if (isLandscape) 16.sp else 18.sp
             else -> if (isLandscape) 32.sp else 44.sp
         },
         fontWeight = FontWeight.ExtraBold,

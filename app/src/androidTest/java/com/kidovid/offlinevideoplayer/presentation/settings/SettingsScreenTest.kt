@@ -67,6 +67,7 @@ class SettingsScreenTest {
                     onShowCastChanged = {},
                     onShowLockSettingChanged = {},
                     onAutoplayNextChanged = {},
+                    onParentPinChanged = {},
                     onDailyTimeLimitChanged = {},
                     onToggleFolderHidden = {},
                     onToggleVideoHidden = {},

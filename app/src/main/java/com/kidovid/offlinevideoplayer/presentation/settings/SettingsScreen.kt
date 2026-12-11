@@ -44,6 +44,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.TextButton
+import com.kidovid.offlinevideoplayer.presentation.components.ParentPinDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +91,7 @@ fun SettingsScreen(
     onShowCastChanged: (Boolean) -> Unit,
     onShowLockSettingChanged: (Boolean) -> Unit,
     onAutoplayNextChanged: (Boolean) -> Unit,
+    onParentPinChanged: (String?) -> Unit,
     onDailyTimeLimitChanged: (Int) -> Unit,
     onToggleFolderHidden: (String) -> Unit,
     onToggleVideoHidden: (VideoItem) -> Unit,
@@ -99,6 +102,17 @@ fun SettingsScreen(
     onClearCategoryImage: (String) -> Unit
 ) {
     val context = LocalContext.current
+    var showPinDialog by remember { mutableStateOf(false) }
+
+    if (showPinDialog) {
+        ParentPinDialog(
+            onDismiss = { showPinDialog = false },
+            onPinChosen = {
+                onParentPinChanged(it)
+                showPinDialog = false
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -142,6 +156,15 @@ fun SettingsScreen(
 
             // 3. Parental Controls
             SettingsGroup(title = stringResource(R.string.section_parental_controls)) {
+                SettingRow(
+                    label = stringResource(R.string.label_parent_pin),
+                    subtitle = stringResource(R.string.subtitle_parent_pin)
+                ) {
+                    TextButton(onClick = { if (state.hasParentPin) onParentPinChanged(null) else showPinDialog = true }) {
+                        Text(stringResource(if (state.hasParentPin) R.string.button_remove_pin else R.string.button_set_pin))
+                    }
+                }
+
                 SettingRow(
                     label = stringResource(R.string.label_daily_limit),
                     subtitle = stringResource(R.string.subtitle_daily_limit)
