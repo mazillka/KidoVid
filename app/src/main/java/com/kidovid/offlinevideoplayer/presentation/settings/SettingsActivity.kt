@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
@@ -29,7 +30,7 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            val state by viewModel.uiState.collectAsState()
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
             val currentTheme = state.themeMode
 
             val folderPickerLauncher = rememberLauncherForActivityResult(

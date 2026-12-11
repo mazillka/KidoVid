@@ -113,6 +113,7 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.size.Precision
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.gms.cast.framework.CastButtonFactory
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.data.manager.ProgressManager
@@ -181,21 +182,21 @@ class VideoPlayerActivity : AppCompatActivity() {
         }
 
         setContent {
-            val isTimeLimitReached by timeLimitManager.isTimeLimitReached.collectAsState()
+            val isTimeLimitReached by timeLimitManager.isTimeLimitReached.collectAsStateWithLifecycle()
             if (isTimeLimitReached) {
                 LaunchedEffect(Unit) {
                     finish()
                 }
             }
 
-            val isTimeRunningLow by timeLimitManager.isTimeRunningLow.collectAsState()
+            val isTimeRunningLow by timeLimitManager.isTimeRunningLow.collectAsStateWithLifecycle()
             LaunchedEffect(isTimeRunningLow) {
                 if (isTimeRunningLow) {
                     Toast.makeText(this@VideoPlayerActivity, R.string.toast_time_running_low, Toast.LENGTH_LONG).show()
                 }
             }
 
-            val state by viewModel.uiState.collectAsState()
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
             val currentVideo = state.currentVideo
             if (currentVideo == null) {
                 LaunchedEffect(Unit) { finish() }

@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.domain.model.VideoCategory
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
@@ -134,8 +135,8 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val context = LocalContext.current
             val resources = LocalResources.current
-            val state by viewModel.uiState.collectAsState()
-            val isTimeLimitReached by timeLimitManager.isTimeLimitReached.collectAsState()
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val isTimeLimitReached by timeLimitManager.isTimeLimitReached.collectAsStateWithLifecycle()
 
             val currentTheme = state.themeMode
             
