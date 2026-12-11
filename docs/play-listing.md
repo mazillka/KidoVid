@@ -52,9 +52,9 @@ EASY TO SET UP
 2. Open KidoVid and choose your video folder. Subfolders become categories.
 3. Hand the device to your child.
 
-FREE AND PREMIUM
-Free: up to 50 videos and 10 favorites, plus the daily time limit.
-Premium (one-time purchase, no subscription): unlimited videos and favorites, sleep timer, and Dark, Light and OLED themes.
+COMPLETELY FREE
+Unlimited videos and favorites, sleep timer, the daily time limit, and Dark, Light and OLED themes. No ads, no purchases.
+Enjoy KidoVid? You can support its development with an optional donation: https://ko-fi.com/mazillka
 
 Works offline. Supports casting with Google Cast.
 Available in English, Spanish, Ukrainian and Russian.
@@ -100,9 +100,9 @@ FÁCIL DE CONFIGURAR
 2. Abre KidoVid y elige tu carpeta de videos. Las subcarpetas se convierten en categorías.
 3. Entrega el dispositivo a tu hijo.
 
-GRATIS Y PREMIUM
-Gratis: hasta 50 videos y 10 favoritos, además del límite diario de tiempo.
-Premium (compra única, sin suscripción): videos y favoritos ilimitados, temporizador de sueño y temas Oscuro, Claro y OLED.
+TOTALMENTE GRATIS
+Videos y favoritos ilimitados, temporizador de sueño, límite diario de tiempo y temas Oscuro, Claro y OLED. Sin anuncios ni compras.
+¿Te gusta KidoVid? Puedes apoyar su desarrollo con una donación opcional: https://ko-fi.com/mazillka
 
 Funciona sin conexión. Compatible con transmisión mediante Google Cast.
 Disponible en inglés, español, ucraniano y ruso.
@@ -148,9 +148,9 @@ KidoVid — це простий і яскравий відеоплеєр, ств
 2. Відкрийте KidoVid і виберіть папку з відео. Підпапки стануть категоріями.
 3. Дайте пристрій дитині.
 
-БЕЗКОШТОВНО І PREMIUM
-Безкоштовно: до 50 відео та 10 улюблених, а також денний ліміт часу.
-Premium (одноразова покупка, без підписки): необмежена кількість відео й улюблених, таймер сну та теми «Темна», «Світла» й OLED.
+ПОВНІСТЮ БЕЗКОШТОВНО
+Необмежена кількість відео й улюблених, таймер сну, денний ліміт часу та теми «Темна», «Світла» й OLED. Без реклами та покупок.
+Подобається KidoVid? Ви можете підтримати розробку добровільним внеском: https://ko-fi.com/mazillka
 
 Працює без інтернету. Підтримує трансляцію через Google Cast.
 Доступно англійською, іспанською, українською та російською мовами.
@@ -196,9 +196,9 @@ KidoVid — простой и яркий видеоплеер, созданны�
 2. Откройте KidoVid и выберите папку с видео. Подпапки станут категориями.
 3. Отдайте устройство ребёнку.
 
-БЕСПЛАТНО И PREMIUM
-Бесплатно: до 50 видео и 10 избранных, а также дневной лимит времени.
-Premium (разовая покупка, без подписки): неограниченное количество видео и избранного, таймер сна и темы «Тёмная», «Светлая» и OLED.
+ПОЛНОСТЬЮ БЕСПЛАТНО
+Неограниченное количество видео и избранного, таймер сна, дневной лимит времени и темы «Тёмная», «Светлая» и OLED. Без рекламы и покупок.
+Нравится KidoVid? Вы можете поддержать разработку добровольным пожертвованием: https://ko-fi.com/mazillka
 
 Работает без интернета. Поддерживает трансляцию через Google Cast.
 Доступно на английском, испанском, украинском и русском языках.
