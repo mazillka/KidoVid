@@ -1,2 +1,5 @@
-Big news: KidoVid is now completely free! Unlimited videos and favorites, the sleep timer, and the Dark, Light and OLED themes are unlocked for everyone.
-Enjoy it? You can support development with an optional donation: ko-fi.com/mazillka
+New: set a 4-digit parent PIN in Settings to open settings instead of answering a math question.
+New: a switch to stop playing the next video automatically.
+New: a gentle heads-up when about 5 minutes of daily watch time are left.
+Improved: videos that can't play are skipped with a message.
+Fixed: the parental gate lockout can no longer be skipped by reopening it.

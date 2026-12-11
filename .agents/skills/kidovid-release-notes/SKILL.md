@@ -26,6 +26,8 @@ Explain what changed for the people who use the app (parents and kids), not for 
 
 - **Google Play "What's new":** at most 500 characters per language. Provide every language the app ships: `en-US`, `es-419`, `uk`, `ru-RU`. Translate naturally, do not transliterate. Check the character count before finalizing.
 - **GitHub Release body:** short intro sentence plus the grouped list. The release workflow currently auto-generates notes; paste the human version over them when you want better wording.
+- **`CHANGELOG.md`:** the same human text, newest first, under a heading per release (`## 22 - 2026-12-11`) with **New / Improved / Fixed** groups. Keep a `## Coming next` section for unreleased work and rename it when tagging. Leave out tests, CI, skills and refactors.
+- **Existing GitHub Releases:** the workflow only generates a "Full Changelog" link. After a release is published, paste the matching changelog section over it with `gh release edit v<number> --notes-file <file>`, keeping the compare link at the end. Do this only when the user asks.
 - **Tag message / commit:** one summary line, then a blank line, then bullets if needed.
 
 ## Example (Play, en-US)

@@ -5,7 +5,7 @@ Releases are automated with GitHub Actions. Pushing a version tag builds one sig
 ## Release checklist
 
 1. Make sure `main` is green (the **Android CI** workflow, which also builds the release variant).
-2. Write the release notes in `distribution/whatsnew/` (`whatsnew-en-US`, `whatsnew-es-419`, `whatsnew-uk`, `whatsnew-ru-RU`, 500 characters each). See the `kidovid-release-notes` skill. Move the finished entries in `CHANGELOG.md` under the new version.
+2. Write the release notes in `distribution/whatsnew/` (`whatsnew-en-US`, `whatsnew-es-419`, `whatsnew-uk`, `whatsnew-ru-RU`, 500 characters each). See the `kidovid-release-notes` skill. Rename the `Coming next` section in `CHANGELOG.md` to the new version and date. After the tag builds, paste that section into the GitHub Release (`gh release edit v<number> --notes-file <file>`).
 3. Commit and push to `main`.
 4. Tag the commit with the **next build number** and push the tag:
 

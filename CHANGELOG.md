@@ -1,53 +1,58 @@
 # Changelog
 
-All notable changes are listed here, newest first. Versions use the build number (`versionCode`), matching the Git tag `v<number>`.
+What changed in each KidoVid release, written for parents. Versions use the build number (`versionCode`), matching the Git tag `v<number>`. Changes that are not visible in the app (tests, build tools, code cleanup) are not listed here.
 
-## [Unreleased]
+## Coming next
 
-### Added
-- Settings shows the app version at the bottom.
-- Screen readers now announce the player's previous, play/pause and next buttons, and the lock icon on Premium features.
-- Play listing text in four languages (`docs/play-listing.md`), a feature graphic, and five captioned 1080 × 1920 promo screenshots.
-- Release tags set the app's version code automatically, and release notes are uploaded to Google Play from `distribution/whatsnew/`.
-- CI also builds the release variant, and Dependabot proposes weekly dependency and GitHub Actions updates.
-- `THIRD_PARTY_NOTICES.md` lists the libraries bundled in the app and their licenses.
+### New
+- **Parent PIN.** Set a 4-digit PIN in Settings and KidoVid will ask for it, instead of the multiplication question, before opening settings. The PIN is never stored as plain text.
+- **Play next video automatically** can now be switched off in Settings, so a video ends and the screen stops.
+- **A friendly heads-up** appears in the player when about five minutes of the daily watch time are left.
 
-### Changed
-- The app is now completely free. Unlimited videos and favorites, the sleep timer and the Dark, Light and OLED themes are unlocked for everyone, and the Premium card is gone from Settings.
-- The privacy policy now lives in this repository under `docs/privacy-policy/` (published with GitHub Pages) and no longer mentions purchases.
-- The Play listing text mentions the optional Ko-fi donation link.
-- Removed unused resources and cleaned most lint warnings (75 down to 12).
-- Internal cleanup: the video scanner is split into small steps with no duplicated file handling, and timing and size numbers have names.
-
-## [20] - 2026-11-23
-
-### Added
-- Settings: **Re-create Thumbnails** regenerates every video preview.
-- Settings: choose a **picture for each category**, shown on the category button.
-- Automated releases: pushing a version tag uploads to Google Play internal testing and creates a GitHub Release.
-- Continuous integration now runs unit tests, lint, and the debug build.
-
-### Changed
-- The parental gate now asks a multiplication question instead of addition.
-- Updated Gradle, the Android Gradle Plugin, Kotlin, Compose, Media3, Coil, Room, and other libraries. The app now compiles against Android API 37.1.
-- Free users see at most 10 videos, even if more were indexed while Premium was active.
+### Improved
+- If a video can't be played, KidoVid says so and moves on to the next one instead of showing a black screen.
 
 ### Fixed
-- Watch statistics are credited to the video actually watched and count only time spent playing.
-- The daily time limit can no longer be reset by changing the device clock, and a session that spans midnight no longer carries yesterday's time over.
-- Removing a folder in Settings now removes its videos from the library.
-- Rapidly tapping favorite can no longer exceed the free favorite limit.
+- Closing and reopening the parental gate no longer gives a child fresh guesses after wrong answers. The waiting time now carries over.
+- The daily time limit saves watch time every minute, so nothing is lost if the app is closed suddenly, and it ignores changes to the phone's clock.
 
-## [19] - 2026-11-15
+## 22 - 2026-12-11
 
-### Added
-- A refresh button that rescans folders and regenerates missing thumbnails.
-- Google Play deployment when a version tag is pushed.
+### New
+- **KidoVid is now completely free.** Unlimited videos and favorites, the sleep timer, and the Dark, Light and OLED themes are open to everyone. There are no ads and no purchases.
+- An optional link to support the developer with a donation, for families who enjoy the app.
 
-## Earlier releases (July–August 2026)
+### Improved
+- The privacy policy and the app's web page now describe the free app.
 
-- Added Ukrainian, Spanish, and Russian translations.
-- Upgraded Google Play Billing to 9.1.0.
-- Playback progress is stored separately from video metadata.
-- Fixed player crashes and race conditions, and a database migration crash on upgrade.
-- Added automated tests and the first Google Play deployment workflow.
+## 21 - 2026-11-23
+
+### Improved
+- The free version became more generous: up to 50 videos and 10 favorites.
+- Screen readers now announce the player's previous, play and next buttons, so the app is easier to use with TalkBack.
+- Settings shows the app version at the bottom.
+
+## 20 - 2026-11-23
+
+### New
+- **Pick a picture for each category.** The picture is shown on the category button.
+- **Re-create Thumbnails** in Settings rebuilds every video preview.
+
+### Improved
+- The parental gate now asks a multiplication question instead of addition, which is harder for young children to guess.
+
+### Fixed
+- The daily time limit can no longer be reset by changing the phone's clock, and a session that runs past midnight no longer carries over yesterday's time.
+- Watch statistics now count only the time a video is actually playing, and credit the right video.
+- Removing a folder in Settings now removes its videos from your library right away.
+
+## 19 - 2026-11-15
+
+### New
+- A refresh button that rescans your folders and rebuilds any missing previews.
+
+## Earlier releases (July to August 2026)
+
+- Added Ukrainian, Spanish and Russian translations.
+- Playback progress is remembered more reliably.
+- Fixed several player crashes and a crash that could happen after updating the app.
