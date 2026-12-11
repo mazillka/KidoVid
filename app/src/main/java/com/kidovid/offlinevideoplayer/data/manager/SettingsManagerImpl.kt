@@ -38,7 +38,8 @@ class SettingsManagerImpl @Inject constructor(@ApplicationContext private val co
     private val KEY_HIDDEN_FOLDERS = "hidden_folders"
     private val KEY_CATEGORY_IMAGES = "category_images"
 
-    private val TIME_TRACKING_KEYS = setOf(KEY_TODAY_TIME_USED, KEY_LAST_USAGE_DATE, KEY_LAST_SEEN_WALL, KEY_LAST_SEEN_ELAPSED)
+    private val timeTrackingKeys =
+        setOf(KEY_TODAY_TIME_USED, KEY_LAST_USAGE_DATE, KEY_LAST_SEEN_WALL, KEY_LAST_SEEN_ELAPSED)
 
     private var cachedPrefs: SharedPreferences? = null
 
@@ -50,7 +51,7 @@ class SettingsManagerImpl @Inject constructor(@ApplicationContext private val co
 
     override val changes: Flow<Unit> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key !in TIME_TRACKING_KEYS) trySend(Unit)
+            if (key !in timeTrackingKeys) trySend(Unit)
         }
         val prefs = getPrefs()
         prefs.registerOnSharedPreferenceChangeListener(listener)

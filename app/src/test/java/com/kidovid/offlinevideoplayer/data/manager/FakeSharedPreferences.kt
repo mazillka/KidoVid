@@ -18,10 +18,14 @@ class FakeSharedPreferences : SharedPreferences {
     override fun getBoolean(key: String, defValue: Boolean) = values[key] as Boolean? ?: defValue
     override fun contains(key: String) = key in values
     override fun edit(): SharedPreferences.Editor = Editor()
-    override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {
+    override fun registerOnSharedPreferenceChangeListener(
+        listener: SharedPreferences.OnSharedPreferenceChangeListener?
+    ) {
         listener?.let(listeners::add)
     }
-    override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {
+    override fun unregisterOnSharedPreferenceChangeListener(
+        listener: SharedPreferences.OnSharedPreferenceChangeListener?
+    ) {
         listener?.let(listeners::remove)
     }
 
@@ -41,7 +45,9 @@ class FakeSharedPreferences : SharedPreferences {
         override fun apply() {
             if (clear) values.clear()
             pending.forEach { (key, value) -> if (value == null) values.remove(key) else values[key] = value }
-            pending.keys.forEach { key -> listeners.toList().forEach { it.onSharedPreferenceChanged(this@FakeSharedPreferences, key) } }
+            pending.keys.forEach { key ->
+                listeners.toList().forEach { it.onSharedPreferenceChanged(this@FakeSharedPreferences, key) }
+            }
         }
     }
 }
