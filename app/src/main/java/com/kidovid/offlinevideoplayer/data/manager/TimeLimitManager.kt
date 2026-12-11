@@ -21,7 +21,7 @@ import kotlin.time.Duration.Companion.minutes
 
 @Singleton
 class TimeLimitManager internal constructor(
-    private val settingsManager: SettingsManager,
+    private val store: TimeLimitStore,
     private val nowMillis: () -> Long,
     private val todayProvider: () -> String,
     dispatcher: CoroutineDispatcher,
@@ -29,8 +29,8 @@ class TimeLimitManager internal constructor(
     private val elapsedMillis: () -> Long = nowMillis
 ) {
     @Inject
-    constructor(settingsManager: SettingsManager) : this(
-        settingsManager = settingsManager,
+    constructor(store: TimeLimitStore) : this(
+        store = store,
         nowMillis = System::currentTimeMillis,
         todayProvider = {
             SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -84,7 +84,7 @@ class TimeLimitManager internal constructor(
     private fun commitSessionTime() {
         if (startTime <= 0) return
         val now = elapsedMillis()
-        settingsManager.setTodayTimeUsed(settingsManager.getTodayTimeUsed() + (now - startTime))
+        store.setTodayTimeUsed(store.getTodayTimeUsed() + (now - startTime))
         startTime = now
     }
 
@@ -103,7 +103,7 @@ class TimeLimitManager internal constructor(
 
     fun checkLimit() {
         checkAndResetDailyLimit()
-        val limitMinutes = settingsManager.getDailyTimeLimit()
+        val limitMinutes = store.getDailyTimeLimit()
         if (limitMinutes <= 0) {
             _isTimeLimitReached.value = false
             _isTimeRunningLow.value = false
@@ -112,7 +112,7 @@ class TimeLimitManager internal constructor(
 
         val limitMillis = limitMinutes.minutes.inWholeMilliseconds
         val currentSessionUsed = if (startTime > 0) elapsedMillis() - startTime else 0L
-        val totalUsed = settingsManager.getTodayTimeUsed() + currentSessionUsed
+        val totalUsed = store.getTodayTimeUsed() + currentSessionUsed
         val remainingMillis = limitMillis - totalUsed
 
         _isTimeLimitReached.value = remainingMillis <= 0
@@ -121,25 +121,25 @@ class TimeLimitManager internal constructor(
 
     private fun checkAndResetDailyLimit() {
         val today = todayProvider()
-        if (today != settingsManager.getLastUsageDate()) {
+        if (today != store.getLastUsageDate()) {
             if (!dayChangeIsTrusted()) return // looks like a clock edit: keep today's usage
-            settingsManager.setTodayTimeUsed(0L)
-            settingsManager.setLastUsageDate(today)
+            store.setTodayTimeUsed(0L)
+            store.setLastUsageDate(today)
             // A session spanning midnight must not carry yesterday's time into the new day.
             if (startTime > 0) startTime = elapsedMillis()
             _isTimeLimitReached.value = false
         }
-        settingsManager.setLastSeen(nowMillis(), elapsedMillis())
+        store.setLastSeen(nowMillis(), elapsedMillis())
     }
 
     // The date changed. Believe it only if the wall clock advanced about as much as the
     // monotonic clock did (a real day passing), not if someone moved the clock.
     private fun dayChangeIsTrusted(): Boolean {
-        val lastWall = settingsManager.getLastSeenWallMillis()
+        val lastWall = store.getLastSeenWallMillis()
         if (lastWall == 0L) return true // first run
         val wallDelta = nowMillis() - lastWall
         if (wallDelta < 0) return false // clock moved backwards
-        val elapsedDelta = elapsedMillis() - settingsManager.getLastSeenElapsedMillis()
+        val elapsedDelta = elapsedMillis() - store.getLastSeenElapsedMillis()
         if (elapsedDelta < 0) return true // rebooted, can't compare
         // Escape hatch so legitimate NTP drift can't lock the limit forever.
         return elapsedDelta >= DAY_MILLIS || wallDelta - elapsedDelta <= CLOCK_TOLERANCE_MILLIS

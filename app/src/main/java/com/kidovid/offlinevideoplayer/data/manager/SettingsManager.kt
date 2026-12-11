@@ -2,7 +2,7 @@ package com.kidovid.offlinevideoplayer.data.manager
 
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 
-interface SettingsManager {
+interface SettingsManager : TimeLimitStore {
     fun getSleepTimer(): Int
     fun setSleepTimer(minutes: Int)
     fun setThemeMode(mode: ThemeMode)
@@ -33,16 +33,6 @@ interface SettingsManager {
     fun isAutoplayNextEnabled(): Boolean
     fun setAutoplayNextEnabled(enabled: Boolean)
 
-    fun getDailyTimeLimit(): Int
-    fun setDailyTimeLimit(minutes: Int)
-    fun getTodayTimeUsed(): Long
-    fun setTodayTimeUsed(millis: Long)
-    fun getLastUsageDate(): String
-    fun setLastUsageDate(date: String)
-    /** Wall-clock and elapsed-realtime snapshots used to detect clock tampering. */
-    fun getLastSeenWallMillis(): Long
-    fun getLastSeenElapsedMillis(): Long
-    fun setLastSeen(wallMillis: Long, elapsedMillis: Long)
 
     fun getHiddenFolders(): Set<String>
     fun addHiddenFolder(uri: String)

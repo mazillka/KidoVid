@@ -127,7 +127,7 @@ class TimeLimitManagerTest {
     private var elapsed = 1_000L
 
     private fun manager() = TimeLimitManager(
-        settingsManager = settingsManager,
+        store = settingsManager,
         nowMillis = { now },
         todayProvider = { today },
         dispatcher = dispatcher,
