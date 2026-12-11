@@ -2,6 +2,8 @@
 
 [![Android CI](https://github.com/mazillka/kids-friendly-video-player/actions/workflows/android.yml/badge.svg)](https://github.com/mazillka/kids-friendly-video-player/actions/workflows/android.yml)
 
+**Website:** https://mazillka.github.io/kids-friendly-video-player/
+
 A lightweight, safe, and easy-to-use Android video player designed for children. It gives kids a simple, colorful way to browse and watch **local, offline** videos while parents stay in control.
 
 <p align="center">

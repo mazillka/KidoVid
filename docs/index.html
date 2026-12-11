@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KidoVid - Offline Video Player for Kids</title>
+    <meta name="description" content="KidoVid is a free, safe, offline video player for kids with parental controls, a daily screen-time limit and no ads.">
+    <style>
+        :root { --accent: #ff6f3c; --ink: #2b2b3a; --soft: #fff4ec; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); line-height: 1.6; }
+        main, header, footer { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+        header { text-align: center; padding-top: 56px; padding-bottom: 40px; }
+        h1 { font-size: 2.4rem; margin: 0 0 8px; }
+        h2 { margin-top: 48px; }
+        .tagline { font-size: 1.2rem; margin: 0 0 24px; }
+        .button { display: inline-block; margin: 6px; padding: 12px 24px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+        .button.secondary { background: var(--soft); color: var(--accent); }
+        .shots { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+        .shots img { height: 420px; width: auto; border-radius: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, .15); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; padding: 0; list-style: none; }
+        .grid li { background: var(--soft); border-radius: 16px; padding: 16px 20px; }
+        footer { text-align: center; padding: 40px 20px; color: #666; font-size: .9rem; }
+        a { color: var(--accent); }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>KidoVid</h1>
+        <p class="tagline">A safe, offline video player for kids. Completely free, no ads.</p>
+        <a class="button" href="https://play.google.com/store/apps/details?id=com.kidovid.offlinevideoplayer">Get it on Google Play</a>
+        <a class="button secondary" href="https://github.com/mazillka/kids-friendly-video-player">Source code</a>
+    </header>
+
+    <main>
+        <div class="shots">
+            <img src="screenshots/home.jpg" alt="Home screen with video categories and thumbnails">
+            <img src="screenshots/player.jpg" alt="Video player with big, simple controls">
+            <img src="screenshots/parental-gate.jpg" alt="Parental gate math question">
+            <img src="screenshots/settings.jpg" alt="Settings screen">
+        </div>
+
+        <h2>Why parents like it</h2>
+        <ul class="grid">
+            <li><strong>No ads, no tracking, no accounts.</strong> It plays videos already on your device and collects no personal information.</li>
+            <li><strong>Parental gate.</strong> Settings are protected by a math question kids cannot skip.</li>
+            <li><strong>Daily screen-time limit.</strong> Playback stops at the limit and resets the next day.</li>
+            <li><strong>You choose what is visible.</strong> Pick the folders your child can see and hide any folder or video.</li>
+        </ul>
+
+        <h2>Why kids like it</h2>
+        <ul class="grid">
+            <li><strong>Big, colorful buttons</strong> and a play icon on every video.</li>
+            <li><strong>Smart previews</strong> show a recognizable picture instead of a black screen.</li>
+            <li><strong>Categories from your folders,</strong> each with a picture you pick.</li>
+            <li><strong>Picks up where you left off,</strong> and the next video plays automatically.</li>
+        </ul>
+
+        <h2>Set up in a minute</h2>
+        <ol>
+            <li>Put your videos in folders on your device.</li>
+            <li>Open KidoVid and choose your video folder. Subfolders become categories.</li>
+            <li>Hand the device to your child.</li>
+        </ol>
+
+        <p>Works offline and supports casting with Google Cast. Available in English, Spanish, Ukrainian and Russian.</p>
+
+        <h2>Support KidoVid</h2>
+        <p>KidoVid is free and open source. If your family enjoys it, you can <a href="https://ko-fi.com/mazillka">support development on Ko-fi</a>.</p>
+    </main>
+
+    <footer>
+        <a href="privacy-policy/">Privacy policy</a> ·
+        <a href="https://github.com/mazillka/kids-friendly-video-player">GitHub</a> ·
+        <a href="https://ko-fi.com/mazillka">Ko-fi</a>
+    </footer>
+</body>
+</html>
