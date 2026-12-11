@@ -45,62 +45,81 @@ import androidx.compose.ui.window.DialogProperties
 import com.kidovid.offlinevideoplayer.R
 import com.kidovid.offlinevideoplayer.ui.theme.KidsFriendlyVideoPlayerTheme
 
+private val FIRST_FACTOR_RANGE = 12..29
+private val SECOND_FACTOR_RANGE = 3..9
+private const val MAX_ANSWER_DIGITS = 3
+private const val TABLET_MIN_WIDTH_DP = 600
+private const val LOCKOUT_TICK_MS = 1000L
+
+private data class MathProblem(val first: Int, val second: Int) {
+    val answer: String get() = (first * second).toString()
+}
+
+private fun newMathProblem() = MathProblem(FIRST_FACTOR_RANGE.random(), SECOND_FACTOR_RANGE.random())
+
 @Composable
-fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit, isVerifiedAdult: Boolean = false) {
+fun ParentalLockDialog(
+    onDismiss: () -> Unit,
+    onUnlocked: () -> Unit,
+    isVerifiedAdult: Boolean = false,
+    lockout: ParentalLockout = SharedParentalLockout
+) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val isTablet = configuration.smallestScreenWidthDp >= 600
+    val isTablet = configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP
 
     LaunchedEffect(isVerifiedAdult) {
         if (isVerifiedAdult) {
             onUnlocked()
         }
     }
-    
+
     if (isVerifiedAdult) return
 
-    var num1 by remember { mutableIntStateOf((12..29).random()) }
-    var num2 by remember { mutableIntStateOf((3..9).random()) }
-    var result by remember { mutableIntStateOf(num1 * num2) }
+    var problem by remember { mutableStateOf(newMathProblem()) }
     var input by remember { mutableStateOf("") }
-    var wrongAttempts by remember { mutableIntStateOf(0) }
-    var lockoutSecondsRemaining by remember { mutableIntStateOf(0) }
+    var lockoutSeconds by remember { mutableIntStateOf(lockout.secondsRemaining()) }
 
-    fun refreshProblem() {
-        num1 = (12..29).random()
-        num2 = (3..9).random()
-        result = num1 * num2
-        input = ""
+    val isLockedOut = lockoutSeconds > 0
+    LaunchedEffect(isLockedOut) {
+        while (lockout.secondsRemaining().also { lockoutSeconds = it } > 0) delay(LOCKOUT_TICK_MS)
     }
 
-    // Escalating lockout after repeated wrong guesses, so a curious kid can't just
-    // brute-force a multiplication problem by tapping through guesses quickly.
-    LaunchedEffect(lockoutSecondsRemaining) {
-        if (lockoutSecondsRemaining > 0) {
-            delay(1000)
-            lockoutSecondsRemaining -= 1
+    val onOkClick = {
+        if (input == problem.answer) {
+            lockout.reset()
+            onUnlocked()
+        } else {
+            lockout.recordWrongAttempt()
+            lockoutSeconds = lockout.secondsRemaining()
+            problem = newMathProblem()
+            input = ""
         }
     }
 
-    val isLockedOut = lockoutSecondsRemaining > 0
-
-    val buttonSize = when {
-        isTablet && isLandscape -> 80.dp
-        isTablet -> 96.dp
-        isLandscape -> 56.dp
-        else -> 72.dp
-    }
-
-    val fontSize = when {
-        isTablet -> 32.sp
-        isLandscape -> 20.sp
-        else -> 26.sp
+    val numberPad = @Composable {
+        NumberPadView(
+            onNumberClick = { if (input.length < MAX_ANSWER_DIGITS) input += it },
+            onClearClick = { input = "" },
+            onOkClick = onOkClick,
+            buttonSize = when {
+                isTablet && isLandscape -> 80.dp
+                isTablet -> 96.dp
+                isLandscape -> 56.dp
+                else -> 72.dp
+            },
+            fontSize = when {
+                isTablet -> 32.sp
+                isLandscape -> 20.sp
+                else -> 26.sp
+            },
+            enabled = !isLockedOut
+        )
     }
 
     val dialogWidth = when {
         isTablet && isLandscape -> 700.dp
-        isTablet -> 500.dp
-        isLandscape -> 500.dp
+        isTablet || isLandscape -> 500.dp
         else -> 320.dp
     }
 
@@ -145,107 +164,53 @@ fun ParentalLockDialog(onDismiss: () -> Unit, onUnlocked: () -> Unit, isVerified
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(
-                                if (isLockedOut) stringResource(R.string.parental_gate_locked_out, lockoutSecondsRemaining)
-                                else stringResource(R.string.math_problem, num1, num2),
-                                fontSize = if (isLockedOut) 16.sp else 32.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (isLockedOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .width(80.dp)
-                                    .height(40.dp)
-                                    .background(
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                                        RoundedCornerShape(8.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (input.isNotEmpty()) {
-                                    Text(
-                                        input,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        fontSize = 24.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
+                            ProblemAndAnswer(problem, input, lockoutSeconds, isLandscape = true)
                         }
-
-                        Box(modifier = Modifier.padding(start = 16.dp)) {
-                            NumberPadView(
-                                onNumberClick = { if (input.length < 3) input += it },
-                                onClearClick = { input = "" },
-                                onOkClick = {
-                                    if (input == result.toString()) {
-                                        onUnlocked()
-                                    } else {
-                                        wrongAttempts += 1
-                                        if (wrongAttempts >= 3) {
-                                            lockoutSecondsRemaining = (15 shl (wrongAttempts - 3)).coerceAtMost(120)
-                                        }
-                                        refreshProblem()
-                                    }
-                                },
-                                buttonSize = buttonSize,
-                                fontSize = fontSize,
-                                enabled = !isLockedOut
-                            )
-                        }
+                        Box(modifier = Modifier.padding(start = 16.dp)) { numberPad() }
                     }
                 } else {
                     Spacer(Modifier.height(24.dp))
-                    Text(
-                        if (isLockedOut) stringResource(R.string.parental_gate_locked_out, lockoutSecondsRemaining)
-                        else stringResource(R.string.math_problem, num1, num2),
-                        fontSize = if (isLockedOut) 18.sp else 44.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isLockedOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Box(
-                        modifier = Modifier
-                            .width(120.dp)
-                            .height(56.dp)
-                            .background(
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                                RoundedCornerShape(12.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (input.isNotEmpty()) {
-                            Text(
-                                input,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 36.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    ProblemAndAnswer(problem, input, lockoutSeconds, isLandscape = false)
                     Spacer(Modifier.height(24.dp))
-
-                    NumberPadView(
-                        onNumberClick = { if (input.length < 3) input += it },
-                        onClearClick = { input = "" },
-                        onOkClick = {
-                            if (input == result.toString()) {
-                                onUnlocked()
-                            } else {
-                                wrongAttempts += 1
-                                if (wrongAttempts >= 3) {
-                                    lockoutSecondsRemaining = (15 shl (wrongAttempts - 3)).coerceAtMost(120)
-                                }
-                                refreshProblem()
-                            }
-                        },
-                        buttonSize = buttonSize,
-                        fontSize = fontSize,
-                        enabled = !isLockedOut
-                    )
+                    numberPad()
                 }
             }
+        }
+    }
+}
+
+/** The multiplication question (or lockout countdown) above the typed answer box. */
+@Composable
+private fun ProblemAndAnswer(problem: MathProblem, input: String, lockoutSeconds: Int, isLandscape: Boolean) {
+    val isLockedOut = lockoutSeconds > 0
+    Text(
+        if (isLockedOut) stringResource(R.string.parental_gate_locked_out, lockoutSeconds)
+        else stringResource(R.string.math_problem, problem.first, problem.second),
+        fontSize = when {
+            isLockedOut -> if (isLandscape) 16.sp else 18.sp
+            else -> if (isLandscape) 32.sp else 44.sp
+        },
+        fontWeight = FontWeight.ExtraBold,
+        color = if (isLockedOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    )
+    Spacer(Modifier.height(if (isLandscape) 8.dp else 12.dp))
+    Box(
+        modifier = Modifier
+            .width(if (isLandscape) 80.dp else 120.dp)
+            .height(if (isLandscape) 40.dp else 56.dp)
+            .background(
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                RoundedCornerShape(if (isLandscape) 8.dp else 12.dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (input.isNotEmpty()) {
+            Text(
+                input,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = if (isLandscape) 24.sp else 36.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
