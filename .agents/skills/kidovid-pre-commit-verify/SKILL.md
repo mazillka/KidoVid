@@ -15,6 +15,12 @@ Run in one Gradle invocation from the repo root:
 .\gradlew.bat :app:testDevDebugUnitTest :app:lintDevDebug :app:assembleDevDebug -q
 ```
 
+Then run the repo checks (the same ones CI runs in `repo-checks.yml`):
+
+```powershell
+python scripts/check_fake_tests.py; python scripts/check_localization.py; python scripts/check_store_and_site.py
+```
+
 Read failures from `app/build/intermediates/lint_intermediate_text_report/devDebug/lintReportDevDebug/lint-results-devDebug.txt`. If lint fails, compare against a clean tree (`git stash`) before assuming the change caused it.
 
 ## Known pitfalls
