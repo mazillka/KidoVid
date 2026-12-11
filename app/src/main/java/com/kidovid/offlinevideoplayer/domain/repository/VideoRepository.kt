@@ -1,6 +1,5 @@
 package com.kidovid.offlinevideoplayer.domain.repository
 
-import android.content.Context
 import com.kidovid.offlinevideoplayer.data.scanner.ScanUpdate
 import com.kidovid.offlinevideoplayer.domain.model.VideoItem
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +22,7 @@ interface VideoRepository {
     suspend fun getVideosByPaths(paths: List<String>): List<VideoItem>
     
     // Scanner functions
-    fun scanCategories(context: Context, folders: Set<String>, forceRegenerate: Boolean = false): Flow<ScanUpdate>
-    suspend fun getThumbnailCacheSize(context: Context): Long
-    suspend fun cleanupUnusedThumbnails(context: Context)
+    fun scanCategories(folders: Set<String>, forceRegenerate: Boolean = false): Flow<ScanUpdate>
+    suspend fun getThumbnailCacheSize(): Long
+    suspend fun cleanupUnusedThumbnails()
 }

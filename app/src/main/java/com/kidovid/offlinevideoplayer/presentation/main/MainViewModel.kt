@@ -147,7 +147,7 @@ class MainViewModel @Inject constructor(
 
     private fun updateCacheSize() {
         viewModelScope.launch(ioDispatcher) {
-            val size = videoRepository.getThumbnailCacheSize(context)
+            val size = videoRepository.getThumbnailCacheSize()
             _uiState.update { it.copy(cacheSize = size) }
         }
     }
@@ -315,7 +315,7 @@ class MainViewModel @Inject constructor(
         scanJob = viewModelScope.launch {
             val folders = _uiState.value.folders
             if (folders.isEmpty()) {
-                videoRepository.scanCategories(context, folders).collect {}
+                videoRepository.scanCategories(folders).collect {}
                 _uiState.update { 
                     val favoriteCategoryName = context.getString(R.string.category_favorite)
                     it.copy(
@@ -343,7 +343,7 @@ class MainViewModel @Inject constructor(
                 var lastProgressUpdateMillis = 0L
                 val progressThrottleInterval = 200L
 
-                videoRepository.scanCategories(context, folders)
+                videoRepository.scanCategories(folders)
                     .collect { update ->
                         when (update) {
                             is ScanUpdate.Progress -> {

@@ -1,6 +1,5 @@
 package com.kidovid.offlinevideoplayer.data.repository
 
-import android.content.Context
 import com.kidovid.offlinevideoplayer.data.local.ProgressDao
 import com.kidovid.offlinevideoplayer.data.local.ProgressEntity
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
@@ -133,19 +132,12 @@ class VideoRepositoryImpl @Inject constructor(
         return entities.map { it.toVideoItem(progressByPath[it.filePath]) }
     }
 
-    override fun scanCategories(
-        context: Context,
-        folders: Set<String>,
-        forceRegenerate: Boolean
-    ): Flow<ScanUpdate> {
-        return videoScanner.scanCategories(context, folders, forceRegenerate)
-    }
+    override fun scanCategories(folders: Set<String>, forceRegenerate: Boolean): Flow<ScanUpdate> =
+        videoScanner.scanCategories(folders, forceRegenerate)
 
-    override suspend fun getThumbnailCacheSize(context: Context): Long {
-        return videoScanner.getThumbnailCacheSize(context)
-    }
+    override suspend fun getThumbnailCacheSize(): Long = videoScanner.getThumbnailCacheSize()
 
-    override suspend fun cleanupUnusedThumbnails(context: Context) {
-        videoScanner.cleanupUnusedThumbnails(context)
+    override suspend fun cleanupUnusedThumbnails() {
+        videoScanner.cleanupUnusedThumbnails()
     }
 }

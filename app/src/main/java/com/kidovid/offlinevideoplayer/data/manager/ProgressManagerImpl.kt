@@ -5,8 +5,11 @@ import com.kidovid.offlinevideoplayer.data.local.ProgressEntity
 import com.kidovid.offlinevideoplayer.data.local.VideoDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class ProgressManagerImpl(
+@Singleton
+class ProgressManagerImpl @Inject constructor(
     private val videoDao: VideoDao,
     private val progressDao: ProgressDao
 ) : ProgressManager {

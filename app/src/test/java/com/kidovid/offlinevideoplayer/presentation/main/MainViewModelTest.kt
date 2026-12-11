@@ -61,8 +61,8 @@ class MainViewModelTest {
         every { settingsManager.getHiddenFolders() } answers { hiddenFolders }
         every { settingsManager.getCategoryImages() } returns emptyMap()
         every { videoRepository.observeAllVideos() } returns flowOf(emptyList())
-        every { videoRepository.scanCategories(any(), any()) } returns emptyFlow()
-        coEvery { videoRepository.getThumbnailCacheSize(any()) } returns 0L
+        every { videoRepository.scanCategories(any()) } returns emptyFlow()
+        coEvery { videoRepository.getThumbnailCacheSize() } returns 0L
         every { ageSignalsManager.ageSignalInfo } returns ageInfo
         every { application.getString(R.string.category_favorite) } returns "Favorite"
         every { application.getString(R.string.category_all) } returns "All"
@@ -166,7 +166,7 @@ class MainViewModelTest {
     @Test
     fun `completed scan progress is reflected and loading clears`() = runTest(testDispatcher) {
         every { settingsManager.getRootFolders() } returns setOf("folder")
-        every { videoRepository.scanCategories(any(), setOf("folder")) } returns
+        every { videoRepository.scanCategories(setOf("folder")) } returns
             flowOf(ScanUpdate.Progress(4, 4, "Learning"))
         val viewModel = viewModel()
 

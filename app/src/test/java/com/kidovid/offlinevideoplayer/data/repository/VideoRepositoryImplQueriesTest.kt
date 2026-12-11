@@ -126,14 +126,14 @@ class VideoRepositoryImplQueriesTest {
     @Test
     fun `scanning and thumbnail cache work are delegated to the scanner`() = runTest {
         val updates = flowOf(ScanUpdate.Progress(1, 2, "Folder"))
-        every { videoScanner.scanCategories(context, setOf("f"), true) } returns updates
-        coEvery { videoScanner.getThumbnailCacheSize(context) } returns 1_234L
+        every { videoScanner.scanCategories(setOf("f"), true) } returns updates
+        coEvery { videoScanner.getThumbnailCacheSize() } returns 1_234L
 
-        assertTrue(repository.scanCategories(context, setOf("f"), true).first() is ScanUpdate.Progress)
-        assertEquals(1_234L, repository.getThumbnailCacheSize(context))
-        repository.cleanupUnusedThumbnails(context)
+        assertTrue(repository.scanCategories(setOf("f"), true).first() is ScanUpdate.Progress)
+        assertEquals(1_234L, repository.getThumbnailCacheSize())
+        repository.cleanupUnusedThumbnails()
 
-        coVerify { videoScanner.cleanupUnusedThumbnails(context) }
+        coVerify { videoScanner.cleanupUnusedThumbnails() }
     }
 
     private fun entity(path: String, duration: Long = 10_000L) = VideoEntity(

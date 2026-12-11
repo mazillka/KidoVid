@@ -1,12 +1,16 @@
 package com.kidovid.offlinevideoplayer.data.manager
 
 import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.kidovid.offlinevideoplayer.BuildConfig
 import com.kidovid.offlinevideoplayer.ui.theme.ThemeMode
 
-class SettingsManagerImpl(private val context: Context) : SettingsManager {
+@Singleton
+class SettingsManagerImpl @Inject constructor(@ApplicationContext private val context: Context) : SettingsManager {
 
     private val PREFS_NAME = "settings_prefs"
     private val KEY_ROOT_FOLDERS = "root_folders"

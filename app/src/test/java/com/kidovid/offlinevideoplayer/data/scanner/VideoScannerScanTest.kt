@@ -35,7 +35,7 @@ class VideoScannerScanTest {
     private val videoDao = mockk<VideoDao>(relaxed = true)
     private val settings = mockk<SettingsManager>()
     private val context = mockk<Context>()
-    private val scanner = VideoScanner(videoDao, settings)
+    private val scanner = VideoScanner(videoDao, settings, context)
 
     @Before
     fun setUp() {
@@ -66,7 +66,7 @@ class VideoScannerScanTest {
         File(this, name).also { it.parentFile.mkdirs(); it.writeBytes(ByteArray(bytes)) }
 
     private suspend fun scan(root: File, force: Boolean = false) =
-        scanner.scanCategories(context, setOf(root.absolutePath), force).toList()
+        scanner.scanCategories(setOf(root.absolutePath), force).toList()
 
     private fun insertedEntities(): List<VideoEntity> {
         val captured = slot<List<VideoEntity>>()
@@ -78,7 +78,7 @@ class VideoScannerScanTest {
     fun `no folders deletes everything that was indexed and reports empty progress`() = runTest {
         coEvery { videoDao.getAllPaths() } returns listOf("/old/a.mp4", "/old/b.mp4")
 
-        val updates = scanner.scanCategories(context, emptySet()).toList()
+        val updates = scanner.scanCategories(emptySet()).toList()
 
         assertEquals(listOf(ScanUpdate.Progress(0, 0, "")), updates)
         coVerify { videoDao.deleteVideosByPaths(listOf("/old/a.mp4", "/old/b.mp4")) }
@@ -188,7 +188,7 @@ class VideoScannerScanTest {
 
     @Test
     fun `a missing folder is skipped without failing the scan`() = runTest {
-        val updates = scanner.scanCategories(context, setOf("/does/not/exist")).toList()
+        val updates = scanner.scanCategories(setOf("/does/not/exist")).toList()
 
         assertEquals(ScanUpdate.Progress(0, 0, ""), updates.last())
         coVerify(exactly = 0) { videoDao.insertVideos(any()) }

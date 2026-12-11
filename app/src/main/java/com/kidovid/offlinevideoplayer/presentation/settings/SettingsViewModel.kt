@@ -102,7 +102,7 @@ class SettingsViewModel @Inject constructor(
         
         // Trigger immediate scan for the new folder
         viewModelScope.launch(ioDispatcher) {
-            videoRepository.scanCategories(context, settingsManager.getRootFolders())
+            videoRepository.scanCategories(settingsManager.getRootFolders())
                 .collect {}
         }
     }
@@ -221,9 +221,9 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(isRegeneratingThumbnails = true) }
         viewModelScope.launch(ioDispatcher) {
             try {
-                videoRepository.scanCategories(context, settingsManager.getRootFolders(), forceRegenerate = true)
+                videoRepository.scanCategories(settingsManager.getRootFolders(), forceRegenerate = true)
                     .collect {}
-                videoRepository.cleanupUnusedThumbnails(context)
+                videoRepository.cleanupUnusedThumbnails()
             } finally {
                 _uiState.update { it.copy(isRegeneratingThumbnails = false) }
                 updateCacheSize()
@@ -233,14 +233,14 @@ class SettingsViewModel @Inject constructor(
 
     fun cleanupCache() {
         viewModelScope.launch(ioDispatcher) {
-            videoRepository.cleanupUnusedThumbnails(context)
+            videoRepository.cleanupUnusedThumbnails()
             updateCacheSize()
         }
     }
 
     fun updateCacheSize() {
         viewModelScope.launch(ioDispatcher) {
-            val size = videoRepository.getThumbnailCacheSize(context)
+            val size = videoRepository.getThumbnailCacheSize()
             _uiState.update { it.copy(cacheSize = size) }
         }
     }

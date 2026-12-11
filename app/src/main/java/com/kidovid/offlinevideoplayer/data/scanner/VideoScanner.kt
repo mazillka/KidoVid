@@ -1,6 +1,9 @@
 package com.kidovid.offlinevideoplayer.data.scanner
 
 import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -35,9 +38,11 @@ sealed class ScanUpdate {
  * Finds videos in the folders a parent selected, keeps the database in sync with them,
  * and creates preview thumbnails. Progress is reported through [scanCategories].
  */
-class VideoScanner(
+@Singleton
+class VideoScanner @Inject constructor(
     private val videoDao: VideoDao,
-    private val settingsManager: SettingsManager
+    private val settingsManager: SettingsManager,
+    @ApplicationContext private val context: Context
 ) {
 
     /** A video found on disk, together with the category (folder name) it belongs to. */
@@ -47,7 +52,6 @@ class VideoScanner(
     private class ScanResult(val categoryName: String, val newEntity: VideoEntity?)
 
     fun scanCategories(
-        context: Context,
         rootUris: Set<String>,
         forceRegenerate: Boolean = false
     ): Flow<ScanUpdate> = flow {
@@ -351,14 +355,14 @@ class VideoScanner(
         return (red + green + blue) / COLOR_CHANNELS
     }
 
-    suspend fun cleanupUnusedThumbnails(context: Context) {
+    suspend fun cleanupUnusedThumbnails() {
         val activeThumbnails = videoDao.getAllThumbnails().toSet()
         thumbnailFiles(context)
             .filter { it.absolutePath !in activeThumbnails }
             .forEach { it.delete() }
     }
 
-    fun getThumbnailCacheSize(context: Context): Long = thumbnailFiles(context).sumOf { it.length() }
+    fun getThumbnailCacheSize(): Long = thumbnailFiles(context).sumOf { it.length() }
 
     private fun thumbnailFiles(context: Context): List<File> =
         context.cacheDir.listFiles { file ->

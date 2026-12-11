@@ -13,7 +13,7 @@ class VideoScannerTest {
 
     private val videoDao = mockk<VideoDao>()
     private val settingsManager = mockk<SettingsManager>()
-    private val scanner = VideoScanner(videoDao, settingsManager)
+    private val scanner = VideoScanner(videoDao, settingsManager, mockk())
 
     @Test
     fun `extensionsMatch should return true for supported extensions`() {

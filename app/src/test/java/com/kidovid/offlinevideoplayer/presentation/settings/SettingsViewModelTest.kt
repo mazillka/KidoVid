@@ -66,8 +66,8 @@ class SettingsViewModelTest {
             hiddenFolders = hiddenFolders - firstArg<String>()
         }
         every { videoRepository.observeAllVideos() } returns flowOf(emptyList())
-        every { videoRepository.scanCategories(any(), any()) } returns emptyFlow()
-        coEvery { videoRepository.getThumbnailCacheSize(any()) } returns 1L
+        every { videoRepository.scanCategories(any()) } returns emptyFlow()
+        coEvery { videoRepository.getThumbnailCacheSize() } returns 1L
         coEvery { usageManager.getTopVideos() } returns emptyList()
         coEvery { usageManager.getCategoryStats() } returns emptyList()
     }
@@ -118,8 +118,8 @@ class SettingsViewModelTest {
         viewModel.regenerateThumbnails()
         advanceUntilIdle()
 
-        verify { videoRepository.scanCategories(any(), setOf("folder"), true) }
-        coVerify { videoRepository.cleanupUnusedThumbnails(any()) }
+        verify { videoRepository.scanCategories(setOf("folder"), true) }
+        coVerify { videoRepository.cleanupUnusedThumbnails() }
         assertFalse(viewModel.uiState.value.isRegeneratingThumbnails)
     }
 
@@ -187,14 +187,14 @@ class SettingsViewModelTest {
 
     @Test
     fun `cleanupCache refreshes cache size after deletion`() = runTest(dispatcher) {
-        coEvery { videoRepository.getThumbnailCacheSize(any()) } returnsMany listOf(1L, 2L)
+        coEvery { videoRepository.getThumbnailCacheSize() } returnsMany listOf(1L, 2L)
         val viewModel = viewModel()
         advanceUntilIdle()
 
         viewModel.cleanupCache()
         advanceUntilIdle()
 
-        coVerify { videoRepository.cleanupUnusedThumbnails(any()) }
+        coVerify { videoRepository.cleanupUnusedThumbnails() }
         assertEquals(2L, viewModel.uiState.value.cacheSize)
     }
 
