@@ -19,11 +19,13 @@ class TimeLimitManagerTest {
     private val dispatcher = StandardTestDispatcher()
     private var now = 1_000L
     private var today = "2026-08-02"
+    private var persistedUsed = 0L
 
     @Before
     fun setUp() {
         every { settingsManager.getDailyTimeLimit() } returns 0
-        every { settingsManager.getTodayTimeUsed() } returns 0L
+        every { settingsManager.getTodayTimeUsed() } answers { persistedUsed }
+        every { settingsManager.setTodayTimeUsed(any()) } answers { persistedUsed = firstArg() }
         every { settingsManager.getLastUsageDate() } returns today
     }
 
@@ -64,7 +66,7 @@ class TimeLimitManagerTest {
         val manager = manager()
         manager.startTracking()
         manager.startTracking()
-        now = 61_000L
+        elapsed = 61_000L
 
         manager.stopTracking()
         verify(exactly = 0) { settingsManager.setTodayTimeUsed(any()) }
@@ -78,13 +80,39 @@ class TimeLimitManagerTest {
         every { settingsManager.getDailyTimeLimit() } returns 1
         val manager = manager()
         manager.startTracking()
-        now = 61_001L
+        elapsed = 61_001L
 
         advanceTimeBy(60_000L)
         runCurrent()
 
         assertTrue(manager.isTimeLimitReached.value)
         manager.stopTracking()
+    }
+
+    @Test
+    fun `each tick saves the session so far`() = runTest(dispatcher) {
+        every { settingsManager.getDailyTimeLimit() } returns 60
+        val manager = manager()
+        manager.startTracking()
+        elapsed = 61_000L
+
+        advanceTimeBy(60_000L)
+        runCurrent()
+
+        verify { settingsManager.setTodayTimeUsed(60_000L) }
+        manager.stopTracking()
+    }
+
+    @Test
+    fun `last five minutes before the limit flag running low`() {
+        every { settingsManager.getDailyTimeLimit() } returns 10
+        persistedUsed = 6 * 60_000L
+        val manager = manager()
+
+        manager.checkLimit()
+
+        assertTrue(manager.isTimeRunningLow.value)
+        assertFalse(manager.isTimeLimitReached.value)
     }
 
     @Test

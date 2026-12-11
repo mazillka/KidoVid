@@ -42,6 +42,10 @@ class TimeLimitManager internal constructor(
     private val _isTimeLimitReached = MutableStateFlow(false)
     val isTimeLimitReached: StateFlow<Boolean> = _isTimeLimitReached.asStateFlow()
 
+    /** True during the last few minutes before the daily limit, so the UI can give a heads-up. */
+    private val _isTimeRunningLow = MutableStateFlow(false)
+    val isTimeRunningLow: StateFlow<Boolean> = _isTimeRunningLow.asStateFlow()
+
     private var startTime: Long = 0
     private var activeActivities = 0
     private var trackingJob: Job? = null
@@ -55,7 +59,8 @@ class TimeLimitManager internal constructor(
     fun startTracking() {
         checkAndResetDailyLimit()
         if (activeActivities == 0) {
-            startTime = nowMillis()
+            // Monotonic clock: moving the device clock must not change time used.
+            startTime = elapsedMillis()
             startJob()
         }
         activeActivities++
@@ -67,9 +72,20 @@ class TimeLimitManager internal constructor(
         trackingJob = scope.launch {
             while (true) {
                 delay(LIMIT_CHECK_INTERVAL)
+                // Save time as we go so a killed process loses at most one interval.
+                checkAndResetDailyLimit()
+                commitSessionTime()
                 checkLimit()
             }
         }
+    }
+
+    /** Moves the running session's time into today's saved total and restarts the session. */
+    private fun commitSessionTime() {
+        if (startTime <= 0) return
+        val now = elapsedMillis()
+        settingsManager.setTodayTimeUsed(settingsManager.getTodayTimeUsed() + (now - startTime))
+        startTime = now
     }
 
     fun stopTracking() {
@@ -78,13 +94,9 @@ class TimeLimitManager internal constructor(
             activeActivities = 0
             trackingJob?.cancel()
             trackingJob = null
-            
-            if (startTime > 0) {
-                val used = nowMillis() - startTime
-                val totalUsed = settingsManager.getTodayTimeUsed() + used
-                settingsManager.setTodayTimeUsed(totalUsed)
-                startTime = 0
-            }
+
+            commitSessionTime()
+            startTime = 0
         }
         checkLimit()
     }
@@ -94,14 +106,17 @@ class TimeLimitManager internal constructor(
         val limitMinutes = settingsManager.getDailyTimeLimit()
         if (limitMinutes <= 0) {
             _isTimeLimitReached.value = false
+            _isTimeRunningLow.value = false
             return
         }
 
         val limitMillis = limitMinutes.minutes.inWholeMilliseconds
-        val currentSessionUsed = if (startTime > 0) nowMillis() - startTime else 0L
+        val currentSessionUsed = if (startTime > 0) elapsedMillis() - startTime else 0L
         val totalUsed = settingsManager.getTodayTimeUsed() + currentSessionUsed
+        val remainingMillis = limitMillis - totalUsed
 
-        _isTimeLimitReached.value = totalUsed >= limitMillis
+        _isTimeLimitReached.value = remainingMillis <= 0
+        _isTimeRunningLow.value = remainingMillis in 1..LOW_TIME_WARNING_MILLIS
     }
 
     private fun checkAndResetDailyLimit() {
@@ -111,7 +126,7 @@ class TimeLimitManager internal constructor(
             settingsManager.setTodayTimeUsed(0L)
             settingsManager.setLastUsageDate(today)
             // A session spanning midnight must not carry yesterday's time into the new day.
-            if (startTime > 0) startTime = nowMillis()
+            if (startTime > 0) startTime = elapsedMillis()
             _isTimeLimitReached.value = false
         }
         settingsManager.setLastSeen(nowMillis(), elapsedMillis())
@@ -134,5 +149,6 @@ class TimeLimitManager internal constructor(
         val LIMIT_CHECK_INTERVAL = 1.minutes
         val DAY_MILLIS = 1.days.inWholeMilliseconds
         val CLOCK_TOLERANCE_MILLIS = 5.minutes.inWholeMilliseconds
+        val LOW_TIME_WARNING_MILLIS = 5.minutes.inWholeMilliseconds
     }
 }
