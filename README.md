@@ -9,6 +9,7 @@
   <a href="https://github.com/mazillka/KidoVid/actions/workflows/android.yml"><img alt="Android CI" src="https://github.com/mazillka/KidoVid/actions/workflows/android.yml/badge.svg"></a>
   <a href="https://github.com/mazillka/KidoVid/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/mazillka/KidoVid?label=release"></a>
   <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Android TV" src="https://img.shields.io/badge/Android-TV-4285F4?logo=androidtv&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white">
   <img alt="Free, no ads" src="https://img.shields.io/badge/price-free%2C%20no%20ads-brightgreen">
@@ -51,6 +52,7 @@ Most kids' video apps stream from the internet, show ads, or let a child wander 
 - **Folders become categories.** Pick folders on the device and each subfolder becomes a category, sorted alphabetically. Give each category its own picture.
 - **Random "All" mode.** A sun-icon category that reshuffles the whole library every time.
 - **Seamless playback.** Remembers progress for every video, plays the next one automatically (switch it off in Settings), and skips a video that can't be played instead of showing a black screen.
+- **Android TV.** Appears on the TV launcher and works with a remote: clear focus highlight, D-pad navigation and media keys (play/pause, next, previous, rewind, fast-forward).
 - **Favorites, dark themes and four languages.** Dark, Light and OLED themes, and English, Spanish, Ukrainian and Russian.
 
 ### Parental controls

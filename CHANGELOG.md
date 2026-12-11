@@ -10,6 +10,7 @@ What changed in each KidoVid release, written for parents. Versions use the buil
 - **A friendly heads-up** appears in the player when about five minutes of the daily watch time are left.
 
 ### Improved
+- **Android TV.** KidoVid now appears on the Android TV home screen and can be used with a remote: the selected button is highlighted, the arrow keys move around, and the play, pause, next, previous and fast-forward keys control the video. Touch-only buttons are hidden on TV.
 - If a video can't be played, KidoVid says so and moves on to the next one instead of showing a black screen.
 
 ### Fixed
