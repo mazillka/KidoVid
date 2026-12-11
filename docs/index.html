@@ -5,10 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KidoVid - Offline Video Player for Kids</title>
     <meta name="description" content="KidoVid is a free, safe, offline video player for kids with parental controls, a daily screen-time limit and no ads.">
-    <meta property="og:title" content="KidoVid - Offline Video Player for Kids">
-    <meta property="og:description" content="A safe, offline video player for kids. Completely free, no ads.">
-    <meta property="og:image" content="https://mazillka.github.io/kids-friendly-video-player/feature-graphic.png">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#ff6f3c">
+    <link rel="canonical" href="https://mazillka.github.io/kids-friendly-video-player/">
     <link rel="icon" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KidoVid">
+    <meta property="og:url" content="https://mazillka.github.io/kids-friendly-video-player/">
+    <meta property="og:title" content="KidoVid - Offline Video Player for Kids">
+    <meta property="og:description" content="A safe, offline video player for kids with parental controls. Completely free, no ads.">
+    <meta property="og:image" content="https://mazillka.github.io/kids-friendly-video-player/feature-graphic.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="500">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KidoVid - Offline Video Player for Kids">
+    <meta name="twitter:description" content="A safe, offline video player for kids with parental controls. Completely free, no ads.">
+    <meta name="twitter:image" content="https://mazillka.github.io/kids-friendly-video-player/feature-graphic.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "MobileApplication",
+        "name": "KidoVid - Offline Video Player",
+        "operatingSystem": "ANDROID",
+        "applicationCategory": "MultimediaApplication",
+        "description": "A safe, offline video player for kids with parental controls, a daily screen-time limit and no ads.",
+        "url": "https://mazillka.github.io/kids-friendly-video-player/",
+        "downloadUrl": "https://play.google.com/store/apps/details?id=com.kidovid.offlinevideoplayer",
+        "image": "https://mazillka.github.io/kids-friendly-video-player/icon.png",
+        "inLanguage": ["en", "es", "uk", "ru"],
+        "audience": {"@type": "PeopleAudience", "suggestedMaxAge": 12},
+        "isAccessibleForFree": true,
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "author": {"@type": "Person", "name": "Andrii Shevchuk-Yuhanets", "url": "https://github.com/mazillka"}
+    }
+    </script>
     <style>
         :root {
             --accent: #ff6f3c;
@@ -77,12 +108,35 @@
         footer { text-align: center; padding: 48px 24px; color: var(--muted); font-size: .92rem; }
         footer a { margin: 0 8px; text-decoration: none; }
         footer a:hover { text-decoration: underline; }
+
+        @media (max-width: 720px) {
+            .wrap { padding: 0 16px; }
+            .hero { padding: 40px 0 28px; }
+            .hero img.icon { width: 88px; height: 88px; border-radius: 20px; }
+            .hero .tagline { font-size: 1.1rem; }
+            .badges { gap: 8px; margin-bottom: 24px; }
+            .pill { font-size: .82rem; padding: 5px 11px; }
+            .button { display: block; margin: 10px auto; max-width: 320px; padding: 15px 20px; }
+            .shots { justify-content: flex-start; gap: 14px; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 8px 16px 16px; -webkit-overflow-scrolling: touch; }
+            .shots img { height: 380px; border-width: 5px; border-radius: 22px; scroll-snap-align: center; }
+            .shots img:nth-child(odd) { margin-bottom: 0; }
+            section { padding-top: 40px; }
+            h2 { font-size: 1.5rem; margin-bottom: 18px; }
+            .grid { grid-template-columns: 1fr; gap: 12px; }
+            .grid li { padding: 18px; }
+            .support { padding: 24px 18px; margin-top: 40px; border-radius: 20px; }
+            footer { padding: 32px 16px; line-height: 2; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .button { transition: none; }
+        }
     </style>
 </head>
 <body>
     <header class="hero">
         <div class="wrap">
-            <img class="icon" src="icon.png" alt="KidoVid app icon">
+            <img class="icon" src="icon.png" alt="KidoVid app icon" width="112" height="112">
             <h1>KidoVid</h1>
             <p class="tagline">A safe, offline video player for kids. Completely free, no ads.</p>
             <div class="badges">
@@ -99,10 +153,10 @@
 
     <main class="wrap">
         <div class="shots">
-            <img src="screenshots/home.jpg" alt="Home screen with video categories and thumbnails">
-            <img src="screenshots/player.jpg" alt="Video player with big, simple controls">
-            <img src="screenshots/parental-gate.jpg" alt="Parental gate math question">
-            <img src="screenshots/settings.jpg" alt="Settings screen">
+            <img src="screenshots/home.jpg" width="600" height="1336" alt="Home screen with video categories and thumbnails">
+            <img loading="lazy" src="screenshots/player.jpg" width="600" height="1336" alt="Video player with big, simple controls">
+            <img loading="lazy" src="screenshots/parental-gate.jpg" width="600" height="1336" alt="Parental gate math question">
+            <img loading="lazy" src="screenshots/settings.jpg" width="600" height="1336" alt="Settings screen">
         </div>
 
         <section>
