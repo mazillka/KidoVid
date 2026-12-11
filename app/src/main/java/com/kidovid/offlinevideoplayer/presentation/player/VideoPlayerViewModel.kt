@@ -33,7 +33,8 @@ data class PlayerUiState(
     val showPlayerArrows: Boolean = true,
     val showFavorites: Boolean = true,
     val showCast: Boolean = true,
-    val showLockSetting: Boolean = true
+    val showLockSetting: Boolean = true,
+    val autoplayNext: Boolean = true
 )
 
 @HiltViewModel
@@ -50,14 +51,14 @@ class VideoPlayerViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(
         PlayerUiState(
-            isPremium = settingsManager.isPremium(),
             currentVideo = initialVideo,
             isFavorite = initialVideo?.isFavorite ?: false,
             currentPosition = initialVideo?.lastPosition ?: 0L,
             showPlayerArrows = settingsManager.isShowPlayerArrowsEnabled(),
             showFavorites = settingsManager.isShowFavoritesEnabled(),
             showCast = settingsManager.isShowCastEnabled(),
-            showLockSetting = settingsManager.isShowLockEnabled()
+            showLockSetting = settingsManager.isShowLockEnabled(),
+            autoplayNext = settingsManager.isAutoplayNextEnabled()
         )
     )
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()

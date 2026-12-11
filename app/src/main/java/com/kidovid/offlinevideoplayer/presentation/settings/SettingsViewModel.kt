@@ -36,6 +36,7 @@ data class SettingsUiState(
     val showFavorites: Boolean = true,
     val showCast: Boolean = true,
     val showLockSetting: Boolean = true,
+    val autoplayNext: Boolean = true,
     val dailyTimeLimit: Int = 0,
     val hiddenFolders: Set<String> = emptySet(),
     val cacheSize: Long = 0L,
@@ -72,6 +73,7 @@ class SettingsViewModel @Inject constructor(
             showFavorites = settingsManager.isShowFavoritesEnabled(),
             showCast = settingsManager.isShowCastEnabled(),
             showLockSetting = settingsManager.isShowLockEnabled(),
+            autoplayNext = settingsManager.isAutoplayNextEnabled(),
             dailyTimeLimit = settingsManager.getDailyTimeLimit(),
             hiddenFolders = settingsManager.getHiddenFolders(),
             categoryImages = settingsManager.getCategoryImages()
@@ -171,6 +173,11 @@ class SettingsViewModel @Inject constructor(
     fun setShowLockSetting(show: Boolean) {
         settingsManager.setShowLockEnabled(show)
         _uiState.update { it.copy(showLockSetting = show) }
+    }
+
+    fun setAutoplayNext(enabled: Boolean) {
+        settingsManager.setAutoplayNextEnabled(enabled)
+        _uiState.update { it.copy(autoplayNext = enabled) }
     }
 
     fun setDailyTimeLimit(minutes: Int) {

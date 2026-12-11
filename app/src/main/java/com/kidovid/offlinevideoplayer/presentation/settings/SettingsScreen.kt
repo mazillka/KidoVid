@@ -94,6 +94,7 @@ fun SettingsScreen(
     onShowFavoritesChanged: (Boolean) -> Unit,
     onShowCastChanged: (Boolean) -> Unit,
     onShowLockSettingChanged: (Boolean) -> Unit,
+    onAutoplayNextChanged: (Boolean) -> Unit,
     onDailyTimeLimitChanged: (Int) -> Unit,
     onToggleFolderHidden: (String) -> Unit,
     onToggleVideoHidden: (VideoItem) -> Unit,
@@ -252,6 +253,13 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.subtitle_show_lock),
                     checked = state.showLockSetting,
                     onCheckedChange = onShowLockSettingChanged
+                )
+
+                SwitchSettingRow(
+                    label = stringResource(R.string.label_autoplay_next),
+                    subtitle = stringResource(R.string.subtitle_autoplay_next),
+                    checked = state.autoplayNext,
+                    onCheckedChange = onAutoplayNextChanged
                 )
             }
 

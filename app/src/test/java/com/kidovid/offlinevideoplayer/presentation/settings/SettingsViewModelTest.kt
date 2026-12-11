@@ -55,6 +55,7 @@ class SettingsViewModelTest {
         every { settingsManager.isShowFavoritesEnabled() } returns true
         every { settingsManager.isShowCastEnabled() } returns true
         every { settingsManager.isShowLockEnabled() } returns true
+        every { settingsManager.isAutoplayNextEnabled() } returns true
         every { settingsManager.getDailyTimeLimit() } returns 30
         every { settingsManager.getHiddenFolders() } answers { hiddenFolders }
         every { settingsManager.getCategoryImages() } returns emptyMap()

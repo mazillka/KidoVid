@@ -28,6 +28,9 @@ interface SettingsManager {
     fun setShowCastEnabled(enabled: Boolean)
     fun isShowLockEnabled(): Boolean
     fun setShowLockEnabled(enabled: Boolean)
+    /** Whether the player moves on to the next playlist video when one finishes. */
+    fun isAutoplayNextEnabled(): Boolean
+    fun setAutoplayNextEnabled(enabled: Boolean)
 
     fun getDailyTimeLimit(): Int
     fun setDailyTimeLimit(minutes: Int)

@@ -78,6 +78,10 @@
     <string name="subtitle_show_cast">Show cast button in video player</string>
     <string name="label_show_lock">Parental Lock Button</string>
     <string name="subtitle_show_lock">Show the lock button in the video player</string>
+    <string name="label_autoplay_next">Play next video automatically</string>
+    <string name="subtitle_autoplay_next">Move on to the next video when one finishes</string>
+    <string name="toast_video_cannot_play">This video can\'t be played</string>
+    <string name="toast_time_running_low">Almost time to stop – only a few minutes left today</string>
     <string name="label_daily_limit">Daily Time Limit</string>
     <string name="subtitle_daily_limit">Limit total screen time per day</string>
     <string name="time_to_rest">Time to Rest!</string>

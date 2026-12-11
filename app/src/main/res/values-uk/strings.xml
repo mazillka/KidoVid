@@ -78,6 +78,10 @@
     <string name="subtitle_show_cast">Показувати кнопку трансляції у відеоплеєрі</string>
     <string name="label_show_lock">Кнопка батьківського контролю</string>
     <string name="subtitle_show_lock">Показувати кнопку блокування у відеоплеєрі</string>
+    <string name="label_autoplay_next">Автоматично вмикати наступне відео</string>
+    <string name="subtitle_autoplay_next">Переходити до наступного відео, коли поточне закінчиться</string>
+    <string name="toast_video_cannot_play">Це відео не вдається відтворити</string>
+    <string name="toast_time_running_low">Незабаром час завершувати: на сьогодні лишилось кілька хвилин</string>
     <string name="label_daily_limit">Денний ліміт часу</string>
     <string name="subtitle_daily_limit">Обмежити загальний час перегляду за день</string>
     <string name="time_to_rest">Час відпочити!</string>

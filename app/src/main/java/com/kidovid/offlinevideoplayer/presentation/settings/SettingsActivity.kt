@@ -103,6 +103,7 @@ class SettingsActivity : ComponentActivity() {
                     onShowFavoritesChanged = { viewModel.setShowFavorites(it) },
                     onShowCastChanged = { viewModel.setShowCast(it) },
                     onShowLockSettingChanged = { viewModel.setShowLockSetting(it) },
+                    onAutoplayNextChanged = { viewModel.setAutoplayNext(it) },
                     onDailyTimeLimitChanged = { viewModel.setDailyTimeLimit(it) },
                     onToggleFolderHidden = { viewModel.toggleFolderHidden(it) },
                     onToggleVideoHidden = { viewModel.toggleVideoHidden(it) },

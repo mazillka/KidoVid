@@ -102,6 +102,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -185,6 +186,13 @@ class VideoPlayerActivity : AppCompatActivity() {
             if (isTimeLimitReached) {
                 LaunchedEffect(Unit) {
                     finish()
+                }
+            }
+
+            val isTimeRunningLow by timeLimitManager.isTimeRunningLow.collectAsState()
+            LaunchedEffect(isTimeRunningLow) {
+                if (isTimeRunningLow) {
+                    Toast.makeText(this@VideoPlayerActivity, R.string.toast_time_running_low, Toast.LENGTH_LONG).show()
                 }
             }
 
@@ -317,10 +325,18 @@ class VideoPlayerActivity : AppCompatActivity() {
                                 viewModel.updatePosition(exoPlayer.currentPosition, exoPlayer.duration)
                             } else if (state == Player.STATE_ENDED) {
                                 viewModel.recordUsage(latestVideo, watchTime.takeWatchedMs())
-                                playNext()
+                                if (viewModel.uiState.value.autoplayNext) playNext()
                                 viewModel.savePlaybackProgress(0L, exoPlayer.duration)
                                 viewModel.setShowOverlay(true)
                             }
+                        }
+
+                        override fun onPlayerError(error: PlaybackException) {
+                            // A corrupt or deleted file would otherwise leave a blank screen.
+                            Log.e("PlayerActivity", "Playback failed for ${latestVideo.filePath}", error)
+                            Toast.makeText(context, R.string.toast_video_cannot_play, Toast.LENGTH_SHORT).show()
+                            viewModel.setShowOverlay(true)
+                            playNext()
                         }
                     }
                     exoPlayer.addListener(listener)

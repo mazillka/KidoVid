@@ -21,6 +21,7 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     private val KEY_SHOW_FAVORITES = "show_favorites"
     private val KEY_SHOW_CAST = "show_cast"
     private val KEY_SHOW_LOCK = "show_lock"
+    private val KEY_AUTOPLAY_NEXT = "autoplay_next"
     private val KEY_DAILY_TIME_LIMIT = "daily_time_limit"
     private val KEY_TODAY_TIME_USED = "today_time_used"
     private val KEY_LAST_USAGE_DATE = "last_usage_date"
@@ -141,6 +142,14 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
 
     override fun setShowLockEnabled(enabled: Boolean) {
         getPrefs().edit { putBoolean(KEY_SHOW_LOCK, enabled) }
+    }
+
+    override fun isAutoplayNextEnabled(): Boolean {
+        return getPrefs().getBoolean(KEY_AUTOPLAY_NEXT, true)
+    }
+
+    override fun setAutoplayNextEnabled(enabled: Boolean) {
+        getPrefs().edit { putBoolean(KEY_AUTOPLAY_NEXT, enabled) }
     }
 
     override fun getDailyTimeLimit(): Int {

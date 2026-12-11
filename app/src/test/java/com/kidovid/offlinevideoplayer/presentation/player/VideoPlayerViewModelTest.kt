@@ -54,6 +54,7 @@ class VideoPlayerViewModelTest {
         every { settingsManager.isShowFavoritesEnabled() } returns true
         every { settingsManager.isShowCastEnabled() } returns true
         every { settingsManager.isShowLockEnabled() } returns true
+        every { settingsManager.isAutoplayNextEnabled() } returns true
         coEvery { progressManager.getProgress(any()) } returns (5_000L to 60_000L)
     }
 
