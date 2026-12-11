@@ -18,7 +18,7 @@ Create clear, responsive UI without moving business rules out of their existing 
 
 - Hoist state and callbacks to the narrowest stable owner. Avoid duplicating ViewModel state with unkeyed `remember`.
 - Preserve synchronous first-frame state for any value that gates whether a screen renders or an Activity remains open.
-- Keep parental settings and destructive or premium actions behind the existing parental and entitlement checks.
+- Keep parental settings and destructive actions behind the existing parental checks.
 - Make child-facing actions visually distinct, easy to hit, and hard to trigger accidentally. Provide meaningful accessibility labels for icon-only controls.
 - Preserve system-bar and immersive-player behavior owned by the Activities.
 - Keep list and grid keys stable and avoid expensive scanning, bitmap work, database access, or player operations during composition.
@@ -27,7 +27,7 @@ Create clear, responsive UI without moving business rules out of their existing 
 
 ## Verify
 
-1. Check loading, empty, error or blocked, free-tier, premium, and large-content states relevant to the change.
+1. Check loading, empty, error or blocked, and large-content states relevant to the change.
 2. Add a focused ViewModel test through the `kidovid-android-testing` skill when UI behavior depends on state transformation.
 3. Run:
 

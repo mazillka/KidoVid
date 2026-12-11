@@ -28,7 +28,7 @@ Implement Android changes without weakening the app's kid-safety, data, or flavo
 
 - Keep package code under `com.kidovid.offlinevideoplayer` and follow the existing MVVM, StateFlow, coroutine, and Hilt patterns.
 - Seed UI-gating state synchronously. If the first Compose frame needs a value from `SavedStateHandle`, place it in the initial `StateFlow` value rather than a later launched coroutine.
-- Keep parental lock, hidden-content filtering, daily time limits, premium limits, and age-signal checks fail-safe. Do not bypass them to simplify a feature or test.
+- Keep parental lock, hidden-content filtering, daily time limits, and age-signal checks fail-safe. Do not bypass them to simplify a feature or test.
 - Keep `TimeLimitManager` activity reference counting balanced across lifecycle callbacks.
 - Preserve both SAF `content://` folders and supported legacy file paths when changing scanning or playback.
 - Treat Room entity or index changes as migration work. Route substantial schema or startup work through the `kidovid-startup-crash` skill.

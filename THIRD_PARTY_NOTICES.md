@@ -253,12 +253,10 @@ The libraries below are licensed under the [Apache License, Version 2.0](https:/
 
 ## Google SDKs under their own terms
 
-These Google libraries are provided under Google's SDK terms rather than an open-source license. They are used for Google Play purchases, Google Cast, and the Play Age Signals API.
+These Google libraries are provided under Google's SDK terms rather than an open-source license. They are used for Google Cast, and the Play Age Signals API.
 
 | Library | Version | Terms |
 |---|---|---|
-| `com.android.billingclient:billing` | 9.1.0 | [Android Software Development Kit License](https://developer.android.com/studio/terms) |
-| `com.android.billingclient:billing-ktx` | 9.1.0 | [Android Software Development Kit License](https://developer.android.com/studio/terms) |
 | `com.google.android.gms:play-services-base` | 18.11.0 | [Android Software Development Kit License](https://developer.android.com/studio/terms) |
 | `com.google.android.gms:play-services-basement` | 18.12.0 | [Android Software Development Kit License](https://developer.android.com/studio/terms) |
 | `com.google.android.gms:play-services-cast` | 23.0.0 | [Android Software Development Kit License](https://developer.android.com/studio/terms) |

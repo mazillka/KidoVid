@@ -8,7 +8,7 @@ Guidance for AI coding agents (Claude Code, Codex, and others) working in this r
 
 ## Project
 
-Kids Friendly Video Player (`com.kidovid.offlinevideoplayer`) — an Android app for browsing and playing local/offline video files with a kid-safe UI and parental controls (folder-scoped library, parental lock, daily time limits, hidden folders/videos, fully free; the old premium tier is unlocked for everyone, with leftover Play Billing code).
+Kids Friendly Video Player (`com.kidovid.offlinevideoplayer`) — an Android app for browsing and playing local/offline video files with a kid-safe UI and parental controls (folder-scoped library, parental lock, daily time limits, hidden folders/videos, fully free: no ads, no purchases, no billing code).
 
 Single Gradle module: `:app`. Kotlin + Jetpack Compose, Hilt for DI, Room for persistence, Media3/ExoPlayer for playback, Coil for thumbnails.
 
@@ -47,10 +47,10 @@ Package root: `com.kidovid.offlinevideoplayer`, under `app/src/main/java/com/kid
 - **`data/local`** — `VideoDatabase` (Room): `VideoEntity` (`videos` table) and `UsageEntity` (`usage_stats` table) plus their DAOs, all in one file. Migrations are defined inline in `VideoDatabase.getDatabase()`.
 - **`data/repository`** — `VideoRepository` (domain interface, in `domain/repository`) + `VideoRepositoryImpl`, sitting between DAOs and ViewModels; owns the free-tier favorite-limit check (`toggleFavoriteWithLimit`).
 - **`data/scanner`** — `VideoScanner`: walks user-selected folders (both SAF `content://` tree URIs and, pre-API 30, legacy `File` paths), generates thumbnails via `MediaMetadataRetriever` with brightness-based frame selection (`isBitmapMeaningful`), and emits `ScanUpdate` progress through a `Flow` that `MainViewModel` collects directly (there is no separate background `WorkManager` worker — a prior duplicate-scan worker was removed).
-- **`data/manager`** — singletons for cross-cutting concerns: `SettingsManager`/Impl (SharedPreferences-backed settings/folders), `ProgressManager` (per-video playback position), `UsageManager` (watch-history writes), `TimeLimitManager` (daily screen-time tracking, ref-counts concurrent foreground Activities via `startTracking()`/`stopTracking()`), `BillingManager` (Play Billing; premium status is trusted client-side only — no server-side purchase verification), `AgeSignalsManager`/Impl (Play Age Signals API).
+- **`data/manager`** — singletons for cross-cutting concerns: `SettingsManager`/Impl (SharedPreferences-backed settings/folders), `ProgressManager` (per-video playback position), `UsageManager` (watch-history writes), `TimeLimitManager` (daily screen-time tracking, saved every minute on the monotonic clock, ref-counts concurrent foreground Activities via `startTracking()`/`stopTracking()`), `AgeSignalsManager`/Impl (Play Age Signals API).
 - **`domain/model`** — `VideoItem` (`@Parcelize` data class passed between Activities), `VideoCategory`.
 - **`di`** — Hilt modules (`AppModule`).
-- **`ui/theme`** — `KidsFriendlyVideoPlayerTheme` with `ThemeMode` (`COLOR`, `DARK`, `LIGHT`, `OLED` — all themes are available because `SettingsManager.isPremium()` always returns `true`).
+- **`ui/theme`** — `KidsFriendlyVideoPlayerTheme` with `ThemeMode` (`COLOR`, `DARK`, `LIGHT`, `OLED` — all themes are available to everyone).
 - **`App.kt`** — `@HiltAndroidApp` Application; also implements `Configuration.Provider` for Hilt-injected `WorkManager` workers (the manifest disables WorkManager's default auto-initializer accordingly — see `AndroidManifest.xml`'s `androidx.startup.InitializationProvider` override) and `ImageLoaderFactory` for Coil (video-frame thumbnails, disk+memory cache tuned in `App.kt`).
 
 ### Gotchas specific to this codebase

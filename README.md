@@ -48,7 +48,7 @@ The [privacy policy](https://mazillka.github.io/KidoVid/privacy-policy/) says ex
 - **Thumbnails:** `MediaMetadataRetriever` with multi-frame sampling and brightness analysis, loaded with Coil.
 - **Architecture:** MVVM. Compose UI → Hilt `ViewModel`s → repositories → Room and managers, using Coroutines and `StateFlow`.
 - **Dependency injection:** Hilt.
-- **Age signals:** the Play Age Signals API. Google Play Billing code remains from the old Premium tier but is no longer used.
+- **Age signals:** the Play Age Signals API.
 
 See [AGENTS.md](AGENTS.md) for a package-by-package architecture guide and codebase gotchas.
 
