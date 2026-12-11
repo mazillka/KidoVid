@@ -38,7 +38,8 @@ class SettingsManagerImpl(private val context: Context) : SettingsManager {
     }
 
     override fun isPremium(): Boolean {
-        return getPrefs().getBoolean(KEY_IS_PREMIUM, BuildConfig.IS_TEST_MODE)
+        // The app is fully free: every former premium feature is always unlocked.
+        return true
     }
 
     override fun setPremium(premium: Boolean) {

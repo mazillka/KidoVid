@@ -140,13 +140,6 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // 1. Premium Section
-            PremiumSection(
-                isPremium = state.isPremium,
-                onPremiumChanged = onPremiumChanged,
-                onRestorePurchase = onRestorePurchase
-            )
-
             // 2. Video Folders
             SettingsGroup(title = stringResource(R.string.section_video_folders)) {
                 VideoFoldersSection(state.folders, context, onAddFolderClick, onRemoveFolder)

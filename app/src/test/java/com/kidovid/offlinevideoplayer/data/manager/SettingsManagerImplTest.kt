@@ -33,7 +33,7 @@ class SettingsManagerImplTest {
 
     @Test
     fun `default values match safe development settings`() {
-        assertEquals(BuildConfig.IS_TEST_MODE, manager.isPremium())
+        assertTrue(manager.isPremium())
         assertEquals(ThemeMode.COLOR, manager.getThemeMode())
         assertTrue(manager.isRandomPreviewsEnabled())
         assertTrue(manager.isShowPlayerArrowsEnabled())
