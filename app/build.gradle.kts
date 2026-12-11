@@ -27,6 +27,11 @@ base {
     archivesName.set("$appName-v$appVersionName")
 }
 
+// Room writes a schema JSON per database version here so migrations can be tested against it.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 android {
     namespace = packageName
     compileSdk {

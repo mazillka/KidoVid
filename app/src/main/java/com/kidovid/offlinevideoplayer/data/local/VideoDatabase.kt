@@ -165,7 +165,7 @@ interface UsageDao {
     suspend fun clearAllUsage()
 }
 
-@Database(entities = [VideoEntity::class, UsageEntity::class, ProgressEntity::class], version = 10, exportSchema = false)
+@Database(entities = [VideoEntity::class, UsageEntity::class, ProgressEntity::class], version = 10, exportSchema = true)
 abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
     abstract fun usageDao(): UsageDao
@@ -280,6 +280,8 @@ abstract class VideoDatabase : RoomDatabase() {
             }
         }
 
+        private val UNMIGRATABLE_VERSIONS = intArrayOf(1, 2, 3)
+
         internal val ALL_MIGRATIONS = arrayOf(
             MIGRATION_4_5,
             MIGRATION_5_6,
@@ -297,7 +299,10 @@ abstract class VideoDatabase : RoomDatabase() {
                     "video_database"
                 )
                     .addMigrations(*ALL_MIGRATIONS)
-                    .fallbackToDestructiveMigration(true)
+                    // Only databases older than the first migration have no upgrade path. Any
+                    // newer version must migrate, so a missing migration fails loudly instead
+                    // of silently wiping favorites and hidden videos.
+                    .fallbackToDestructiveMigrationFrom(true, *UNMIGRATABLE_VERSIONS)
                     .build()
                 INSTANCE = instance
                 instance
