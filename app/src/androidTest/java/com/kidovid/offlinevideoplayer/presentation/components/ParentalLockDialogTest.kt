@@ -44,7 +44,8 @@ class ParentalLockDialogTest {
         val numbers = Regex("\\d+").findAll(equation).map { it.value.toInt() }.toList()
         val answer = (numbers[0] * numbers[1]).toString()
 
-        answer.forEach { composeRule.onNodeWithText(it.toString()).performClick() }
+        // Only the number pad buttons: the typed answer box shows the same digits as plain text.
+        answer.forEach { composeRule.onNode(hasText(it.toString()) and hasClickAction()).performClick() }
         composeRule.onNodeWithText("OK").performClick()
 
         assertEquals(1, unlocked)
@@ -68,7 +69,8 @@ class ParentalLockDialogTest {
     private fun setDialog(onUnlocked: () -> Unit) {
         composeRule.setContent {
             KidsFriendlyVideoPlayerTheme {
-                ParentalLockDialog(onDismiss = {}, onUnlocked = onUnlocked)
+                // A fresh lockout per test, so one test's wrong answers can't lock the next one out.
+                ParentalLockDialog(onDismiss = {}, onUnlocked = onUnlocked, lockout = ParentalLockout())
             }
         }
     }
