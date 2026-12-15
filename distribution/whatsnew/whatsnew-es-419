@@ -1,5 +1,4 @@
-Nuevo: crea un PIN parental de 4 dígitos en Ajustes para abrirlos sin resolver una operación.
-Nuevo: un interruptor para no reproducir automáticamente el siguiente video.
-Nuevo: un aviso amable cuando quedan unos 5 minutos del tiempo diario.
+KidoVid ahora es totalmente gratis: videos y favoritos ilimitados, temporizador de sueño y todos los temas para todos.
+Nuevo: PIN parental de 4 dígitos en Ajustes, interruptor para no reproducir automáticamente el siguiente video y aviso cuando quedan unos 5 minutos del tiempo diario.
 Mejorado: los videos que no se pueden reproducir se omiten con un mensaje.
-Corregido: la espera tras respuestas incorrectas ya no se evita al reabrir el control parental.
+Corregido: la espera tras respuestas incorrectas ya no se evita.

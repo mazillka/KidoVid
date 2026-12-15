@@ -2,7 +2,7 @@
 
 What changed in each KidoVid release, written for parents. Versions use the build number (`versionCode`), matching the Git tag `v<number>`. Changes that are not visible in the app (tests, build tools, code cleanup) are not listed here.
 
-## Coming next
+## 23 - 2026-12-15
 
 ### New
 - **Parent PIN.** Set a 4-digit PIN in Settings and KidoVid will ask for it, instead of the multiplication question, before opening settings. The PIN is never stored as plain text.
