@@ -24,7 +24,7 @@ Write small deterministic tests around observable behavior and the regression bo
 - Arrange explicit initial state, perform one meaningful action, and assert the resulting state or collaborator effect.
 - Use the coroutine test scheduler consistently. Advance queued work only when the production behavior is asynchronous.
 - Mock external boundaries, not the unit's internal methods. Verify important writes or limit enforcement without over-specifying incidental call order.
-- Cover both success and the highest-risk edge case, especially missing `SavedStateHandle` values, hidden content, free-tier limits, inaccessible videos, and age-signal fallbacks.
+- Cover both success and the highest-risk edge case, especially missing `SavedStateHandle` values, hidden content, the daily time limit, inaccessible videos, and age-signal fallbacks.
 - Keep test fixtures minimal and avoid real credentials, device-specific paths, wall-clock dependence, network access, and shared mutable state.
 - Reproduce a reported bug with a failing regression test when feasible, then confirm the test passes because of the implementation fix.
 

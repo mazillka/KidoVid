@@ -19,7 +19,7 @@ Keep persistence contracts consistent from Room schema through repository models
 - Keep DAO work suspendable or reactive and off the main thread according to existing Room patterns.
 - Make query ordering and filtering explicit when UI behavior depends on it.
 - Preserve atomicity for multi-step state changes such as limits, counters, or related records.
-- Keep free-tier favorite limits and hidden-content rules in their existing repository or manager boundary rather than duplicating them in SQL or UI.
+- Keep hidden-content rules in their existing repository or manager boundary rather than duplicating them in SQL or UI.
 - Update repository interfaces, implementations, mappers, Hilt providers, callers, and test doubles together when a contract changes.
 - Avoid returning mutable persistence objects as UI state.
 

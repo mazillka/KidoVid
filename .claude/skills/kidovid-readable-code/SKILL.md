@@ -14,7 +14,7 @@ Write for the next human who opens the file, not for the compiler. A change is n
 3. **Keep logic out of Compose bodies.** State machines, time math, and rules belong in a plain Kotlin class or ViewModel that a JVM test can drive. A composable should read state and emit UI.
 4. **Short and flat.** Prefer early returns over nesting. If a function does not fit on one screen, extract named steps. Avoid long parameter lists and boolean flag parameters that change behavior in surprising ways.
 5. **Comment the why, not the what.** Explain non-obvious constraints, trade-offs, and platform quirks (clock tampering, SAF permissions, Coil cache keys). Delete comments that restate the code, and never leave commented-out code.
-6. **No duplication of rules.** One source of truth per constant or rule (for example the free-tier limit). Reuse what exists before writing a second copy.
+6. **No duplication of rules.** One source of truth per constant or rule (for example the daily time-limit step). Reuse what exists before writing a second copy.
 7. **Explicit over clever.** Skip tricks that need a second read. Prefer clear `if`/`when` over dense chains of scope functions.
 8. **Small, honest diffs.** Do not mix refactors with behavior changes unless the refactor is what makes the change readable. Do not leave dead code, unused parameters, or stale imports.
 9. **Tests document behavior.** Name each test as the behavior it proves (`moving the clock backwards does not reset usage`). One scenario per test.

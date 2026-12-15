@@ -1,6 +1,6 @@
 ---
 name: kidovid-android-development
-description: Plan and implement cross-cutting KidoVid Android features, fixes, or refactors spanning multiple app layers. Use for broad Kotlin, Hilt, scanner, settings, billing, age-signal, parental-control, or ViewModel work that is not confined to one specialist workflow. Route focused Compose UI, Room persistence, Media3 playback, testing, startup-crash, and Play release work to their dedicated KidoVid skills.
+description: Plan and implement cross-cutting KidoVid Android features, fixes, or refactors spanning multiple app layers. Use for broad Kotlin, Hilt, scanner, settings, age-signal, parental-control, or ViewModel work that is not confined to one specialist workflow. Route focused Compose UI, Room persistence, Media3 playback, testing, startup-crash, and Play release work to their dedicated KidoVid skills.
 ---
 
 # KidoVid Android Development
