@@ -57,7 +57,7 @@ Unlimited videos and favorites, sleep timer, the daily time limit, and Dark, Lig
 Enjoy KidoVid? You can support its development with an optional donation: https://ko-fi.com/mazillka
 
 Works offline. Supports casting with Google Cast.
-Available in English, Spanish, Ukrainian and Russian.
+Available in 18 languages: English, Spanish, Ukrainian, Russian, French, German, Portuguese, Italian, Polish, Turkish, Dutch, Czech, Romanian, Swedish, Indonesian, Japanese, Korean and Chinese.
 ```
 
 ---
@@ -105,7 +105,7 @@ Videos y favoritos ilimitados, temporizador de sueño, límite diario de tiempo 
 ¿Te gusta KidoVid? Puedes apoyar su desarrollo con una donación opcional: https://ko-fi.com/mazillka
 
 Funciona sin conexión. Compatible con transmisión mediante Google Cast.
-Disponible en inglés, español, ucraniano y ruso.
+Disponible en 18 idiomas: inglés, español, ucraniano, ruso, francés, alemán, portugués, italiano, polaco, turco, neerlandés, checo, rumano, sueco, indonesio, japonés, coreano y chino.
 ```
 
 ---
@@ -153,7 +153,7 @@ KidoVid — це простий і яскравий відеоплеєр, ств
 Подобається KidoVid? Ви можете підтримати розробку добровільним внеском: https://ko-fi.com/mazillka
 
 Працює без інтернету. Підтримує трансляцію через Google Cast.
-Доступно англійською, іспанською, українською та російською мовами.
+Доступно 18 мовами: англійською, іспанською, українською, російською, французькою, німецькою, португальською, італійською, польською, турецькою, нідерландською, чеською, румунською, шведською, індонезійською, японською, корейською та китайською.
 ```
 
 ---
@@ -201,5 +201,5 @@ KidoVid — простой и яркий видеоплеер, созданны�
 Нравится KidoVid? Вы можете поддержать разработку добровольным пожертвованием: https://ko-fi.com/mazillka
 
 Работает без интернета. Поддерживает трансляцию через Google Cast.
-Доступно на английском, испанском, украинском и русском языках.
+Доступно на 18 языках: английском, испанском, украинском, русском, французском, немецком, португальском, итальянском, польском, турецком, нидерландском, чешском, румынском, шведском, индонезийском, японском, корейском и китайском.
 ```
