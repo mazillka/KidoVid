@@ -53,7 +53,7 @@ Most kids' video apps stream from the internet, show ads, or let a child wander 
 - **Random "All" mode.** A sun-icon category that reshuffles the whole library every time.
 - **Seamless playback.** Remembers progress for every video, plays the next one automatically (switch it off in Settings), and skips a video that can't be played instead of showing a black screen.
 - **Android TV.** Appears on the TV launcher and works with a remote: clear focus highlight, D-pad navigation and media keys (play/pause, next, previous, rewind, fast-forward).
-- **Favorites, dark themes and four languages.** Dark, Light and OLED themes, and English, Spanish, Ukrainian and Russian.
+- **Favorites, dark themes and eighteen languages.** Dark, Light and OLED themes, and English, Spanish, Ukrainian, Russian, French, German, Portuguese, Italian, Polish, Turkish, Dutch, Czech, Romanian, Swedish, Indonesian, Japanese, Korean and Chinese.
 
 ### Parental controls
 - **Parental gate.** Settings open only after a new multiplication question, or a 4-digit PIN you set yourself. Wrong answers trigger an escalating wait that survives closing and reopening the dialog.

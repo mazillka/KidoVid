@@ -17,7 +17,7 @@ Run the full local check. CI runs the same commands:
 ```
 
 - Add or update unit tests for behavior you change (JUnit, MockK, coroutines-test).
-- Add every new user-facing string to **all four** locales: `values`, `values-es`, `values-uk`, `values-ru`. A missing translation fails release lint.
+- Add every new user-facing string to **all eighteen** locales: `values` plus `values-es`, `-uk`, `-ru`, `-fr`, `-de`, `-pt`, `-it`, `-pl`, `-tr`, `-nl`, `-cs`, `-ro`, `-sv`, `-id`, `-ja`, `-ko`, `-zh`. A missing translation fails release lint.
 - Changing a Room entity or index needs a database version bump **and** an explicit migration.
 - In composables, use `stringResource(...)` or `LocalResources.current`, not `LocalContext.current.getString(...)`.
 
